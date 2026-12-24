@@ -1,5 +1,8 @@
 (() => {
   document.documentElement.classList.add("js");
+  document.querySelectorAll('.site-header nav a, .admin-nav a').forEach(link => {
+    if (link.getAttribute('href') === location.pathname) link.setAttribute('aria-current','page');
+  });
   const toggle = document.querySelector('.nav-toggle');
   const nav = document.querySelector('#site-nav');
   toggle?.addEventListener('click', () => {
@@ -7,6 +10,15 @@
     toggle.setAttribute('aria-expanded', String(open));
     nav.classList.toggle('open', open);
   });
+  document.querySelector('.drawer-close')?.addEventListener('click', () => { toggle.click(); toggle.focus(); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && toggle?.getAttribute('aria-expanded') === 'true') {
+      toggle.click(); toggle.focus();
+    }
+  });
+  nav?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+    if (toggle?.getAttribute('aria-expanded') === 'true') toggle.click();
+  }));
   const timer = document.querySelector('[data-start]');
   if (timer) {
     const tick = () => {

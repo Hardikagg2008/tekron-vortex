@@ -43,7 +43,13 @@ def admin(role):
     return decorate
 
 def home(request):
-    return page(request,"Tekron Vortex Esports",home=True,events=Tournament.objects.all(),next_event=Tournament.objects.filter(open=True,starts__gt=timezone.now()).order_by("starts").first())
+    upcoming=Tournament.objects.filter(open=True,starts__gt=timezone.now()).order_by("starts")
+    return render(request,"league/home.html",{"title":"Tekron Vortex Esports","home":True,
+        "events":upcoming,"next_event":upcoming.first()})
+
+def tournament_detail(request,pk):
+    event=get_object_or_404(Tournament,pk=pk)
+    return render(request,"league/detail.html",{"title":event.name,"event":event})
 
 def info(request,page_name=None,page=None):
     name=page or page_name

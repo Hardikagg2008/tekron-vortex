@@ -83,6 +83,15 @@ class PlatformTests(TestCase):
         self.client.force_login(self.user)
         for route in ["/admin","/admin/registrations","/admin/tournaments","/admin/payments"]:
             self.assertEqual(self.client.get(route).status_code,200)
+    def test_cinematic_event_detail(self):
+        response=self.client.get(f"/tournament/{self.event.pk}")
+        self.assertContains(response,self.event.name)
+        self.assertContains(response,"Player requirements")
+        self.assertEqual(self.client.get("/tournament/999999").status_code,404)
+    def test_home_cinematic_sections(self):
+        response=self.client.get("/")
+        for label in ["Enter the","Choose your formation","Reach the podium","Road to the finals"]:
+            self.assertContains(response,label)
     def test_pages(self):
         for path in ["/","/about","/tournament","/rules","/schedule","/register","/register/bgmi","/signup","/login","/verify-email","/forgot-password","/contact"]:
             self.assertEqual(self.client.get(path).status_code,200,path)

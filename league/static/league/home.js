@@ -12,16 +12,18 @@ async function mountHero() {
   try {
     const { createScene } = await renderer();
     if (reduced.matches || !hero.isConnected) return;
-    heroScene = createScene(hero, {weak});
-    hero.classList.add('ready');
+    heroScene = createScene(hero, {weak, onReady: () => hero.classList.add('ready')});
+    if (dialog.open) heroScene.pause();
   } catch { hero.classList.remove('ready'); }
 }
 function closeIntro() {
   generation++;
   clearTimeout(timer);
   introScene?.dispose(); introScene = null;
+  heroScene?.resume();
   dialog.querySelector('.intro-scene').classList.remove('ready');
   dialog.classList.remove('reveal');
+  dialog.classList.remove('leaving');
   if (dialog.open) dialog.close();
   saveSeen();
 }
@@ -35,10 +37,12 @@ async function playIntro() {
   const current = ++generation;
   dialog.querySelector('#intro-stage').textContent = 'Supply drop incoming';
   dialog.showModal();
-  timer = setTimeout(closeIntro, 6500);
+  heroScene?.pause();
+  timer = setTimeout(closeIntro, 5000);
   try {
     const { createScene } = await renderer();
     if (current !== generation || !dialog.open) return;
+    clearTimeout(timer); timer = setTimeout(closeIntro, 4200);
     const surface = dialog.querySelector('.intro-scene');
     introScene = createScene(surface, {intro:true, weak, stage: progress => {
       if (progress > .65) {

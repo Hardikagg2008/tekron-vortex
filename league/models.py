@@ -18,6 +18,10 @@ class Tournament(models.Model):
     open = models.BooleanField(default=False)
     match_info = models.TextField(blank=True)
     announcement = models.TextField(blank=True)
+    @property
+    def fee_rupees(self):
+        from decimal import Decimal
+        return Decimal(self.fee) / 100
     class Meta:
         constraints = [models.CheckConstraint(condition=Q(allocated__lte=models.F("slots")), name="slot_capacity")]
 

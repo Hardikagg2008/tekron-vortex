@@ -82,3 +82,15 @@ For sample events in local development, run `DEBUG=1 .venv/bin/python manage.py 
 ## Cinematic interface
 
 The homepage loads a local Three.js renderer on demand. Procedural geometry, surface grain, lighting and smoke are generated in the browser. A static SVG is available when WebGL or motion is unavailable. Three.js is vendored under its MIT license in league/static/league/vendor. Intro playback is limited to once per browser session and can be replayed or skipped.
+
+## Cinematic homepage and deployment
+
+The homepage uses an original procedural Three.js crate, city geometry, lighting and particle effects. Original SVG skyline and podium art provide lightweight static scenery. Event banners can be supplied through the organizer console. No third-party game artwork is bundled. The four-second intro plays once per browser session, with manual replay and a reduced-motion fallback. The scene loads only on the homepage.
+
+Run `DEBUG=1 python manage.py test` and `DEBUG=1 python manage.py collectstatic --noinput` before deployment. Existing Docker and Vercel instructions remain in this README and VERCEL.md. Vercel requires a separately hosted worker and scheduler for email and Sheets jobs. Run database migrations before starting the application.
+
+### Local performance observations
+
+A read-only homepage benchmark against the Django development server and SQLite used 2,000 requests with eight client threads. All 2,000 succeeded in 2.51 seconds, approximately 795 requests/second, with 9.9 ms median and 13.0 ms p95 latency. A 64-thread attempt produced connection resets and is unsuitable for capacity estimation. These measurements exclude browser rendering, login, registration and payments. They do not establish support for 2,000 concurrent active users.
+
+For production capacity validation, run the k6 scenarios in `load/` against an isolated PostgreSQL/Redis deployment with the intended worker and web topology. Observe database lock waits, pool saturation, CPU and queue lag. Use the documented test-only rate-limit override. Test on representative GPUs for 60 FPS validation.

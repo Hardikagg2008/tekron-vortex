@@ -1,8 +1,10 @@
 import * as THREE from './vendor/three.module.min.js';
 
 // All geometry is generated locally. No model or texture downloads are required.
-export function createScene(container, {intro=false, weak=false, stage=()=>{}}={}) {
+export function createScene(container, {intro=false, weak=false, stage=()=>{}, onReady=()=>{}}={}) {
   const renderer = new THREE.WebGLRenderer({alpha:true, antialias:!weak, powerPreference:'low-power'});
+  const gl=renderer.getContext(), debug=gl.getExtension('WEBGL_debug_renderer_info');
+  if(debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))) weak=true;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, weak ? 1 : 1.5));
   renderer.shadowMap.enabled = !weak;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -11,7 +13,7 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}}={
   renderer.toneMappingExposure = 1.15;
   container.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x160d24,.047);
+  scene.fog = new THREE.FogExp2(0x160d24,.032);
   const camera = new THREE.PerspectiveCamera(40,1,.1,80);
   const sky = new THREE.HemisphereLight(0xd9c8ff,0x1c102b,2.1);
   scene.add(sky);
@@ -109,6 +111,18 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}}={
       scene.add(sprite);smoke.push(sprite);
     }
   }
+  const landingDust=[];
+  if(intro){
+    const dustCanvas=document.createElement('canvas');dustCanvas.width=dustCanvas.height=64;
+    const c=dustCanvas.getContext('2d'),g=c.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,'rgba(190,170,210,.48)');g.addColorStop(1,'rgba(190,170,210,0)');
+    c.fillStyle=g;c.fillRect(0,0,64,64);
+    const tex=new THREE.CanvasTexture(dustCanvas);
+    for(let i=0;i<8;i++){
+      const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0,depthWrite:false}));
+      scene.add(sprite);landingDust.push(sprite);
+    }
+  }
   const ground=mesh(new THREE.PlaneGeometry(100,100),mat(0x21172c,1,0),scene,0,-.03,0);
   ground.rotation.x=-Math.PI/2;
   // Soft contact shadow uses a procedural radial texture.
@@ -122,12 +136,39 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}}={
   shadow.rotation.x=-Math.PI/2;
   let seed=31;
   const random=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
-  const rock=mat(0x2a2038,1,0);
-  for(let i=0;i<24;i++){
-    const m=mesh(new THREE.IcosahedronGeometry(1,1),rock,scene,(random()-.5)*55,-1,-15-random()*22);
-    m.scale.set(3+random()*5,1+random()*3,2+random()*4);
-    m.rotation.y=random()*6;
+  // Distant city and broken structures share instanced geometry.
+  const architecture=mat(0x282133,.92,.18);
+  const units=[],windows=[];
+  const unit=(x,y,z,w,h,d)=>units.push([x,y,z,w,h,d]);
+  for(let i=0;i<32;i++){
+    const x=-36+i*1.5, z=-14-random()*10, h=2+random()*5, w=.7+random()*1.1;
+    unit(x,h/2,z,w,h,1.3);
+    unit(x-w*.22,h+.18,z,w*.4,.36,1.1);
+    if(i%4===0) unit(x,h+.65,z,.045,1.3,.045);
+    for(let y=1;y<h-.3;y+=.52){
+      if(random()>.35) windows.push([x+w*.15,y,z+.66,w*.34,.045,.015]);
+    }
   }
+  for(let i=0;i<9;i++){
+    const x=-14+i*1.5,z=-6-random()*3,h=.6+random()*2;
+    unit(x,h/2,z,.27,h,.32);
+    if(i%3!==0)unit(x+.55,h-.12,z,1.25,.22,.32);
+  }
+  function instances(items,material){
+    const geo=new THREE.BoxGeometry(1,1,1);
+    const obj=new THREE.InstancedMesh(geo,material,items.length);
+    const transform=new THREE.Object3D();
+    items.forEach(([x,y,z,w,h,d],i)=>{
+      transform.position.set(x,y,z);transform.scale.set(w,h,d);transform.updateMatrix();
+      obj.setMatrixAt(i,transform.matrix);
+    });
+    scene.add(obj);
+  }
+  instances(units,architecture);
+  instances(windows,new THREE.MeshBasicMaterial({color:0x8c70b4}));
+  ground.material.map=grain.clone();
+  ground.material.map.repeat.set(45,45);
+  ground.material.map.needsUpdate=true;
   const count=weak?45:130, positions=new Float32Array(count*3);
   for(let i=0;i<count;i++){
     positions[i*3]=(random()-.5)*15;
@@ -144,11 +185,11 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}}={
     renderer.setSize(w,h,false); camera.aspect=w/h;camera.updateProjectionMatrix();
   };
   const observer=new ResizeObserver(resize);observer.observe(container);resize();
-  let raf=0,visible=true,disposed=false,start=performance.now(),last=0;
+  let raf=0,visible=true,paused=false,disposed=false,start=performance.now(),last=0;
   const syncLoop=()=>{
     if(disposed)return;
-    if(visible && !document.hidden && !raf) raf=requestAnimationFrame(frame);
-    else if((!visible || document.hidden) && raf){cancelAnimationFrame(raf);raf=0;}
+    if(visible && !paused && !document.hidden && !raf) raf=requestAnimationFrame(frame);
+    else if((!visible || paused || document.hidden) && raf){cancelAnimationFrame(raf);raf=0;}
   };
   const intersection=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;syncLoop();});
   intersection.observe(container);
@@ -156,13 +197,14 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}}={
   const pointer={x:0,y:0};
   const move=e=>{pointer.x=(e.clientX/innerWidth-.5)*.45;pointer.y=(e.clientY/innerHeight-.5)*.22;};
   if(!intro&&!weak) window.addEventListener('pointermove',move,{passive:true});
+  let firstFrame=true;
   function frame(now){
     raf=0;
-    if(disposed||!visible||document.hidden)return;
+    if(disposed||!visible||paused||document.hidden)return;
     raf=requestAnimationFrame(frame);
     if(now-last<(weak?33:16))return;
     last=now;
-    const t=(now-start)/1000, progress=Math.min(t/6.2,1);
+    const t=(now-start)/1000, progress=Math.min(t/4,1);
     if(intro){
       const fall=Math.max(0,1-progress/.48);
       crate.position.y=fall*5;
@@ -170,6 +212,12 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}}={
       lid.rotation.x=-Math.min(1,Math.max(0,(progress-.48)/.18))*1.7;
       light.intensity= Math.max(0,(progress-.48)*42);
       dustMat.opacity=.25+progress*.6;
+      landingDust.forEach((sprite,i)=>{
+        const age=Math.max(0,Math.min(1,(progress-.46)/.32)),a=i*Math.PI/4;
+        sprite.position.set(Math.cos(a)*(1+age*2.8),.12+age*.3,Math.sin(a)*(1+age*2.8));
+        sprite.scale.set(1+age*1.8,.3+age*.55,1);
+        sprite.material.opacity=progress<.46?0:Math.sin(age*Math.PI)*.7;
+      });
       smoke.forEach((sprite,i)=>{
         const bloom=Math.max(0,(progress-.55)/.45),a=i*2.4;
         sprite.material.opacity=Math.min(.65,bloom*1.3);
@@ -188,6 +236,7 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}}={
     dust.rotation.y=Math.sin(t*.13)*.07;
     dust.position.y=Math.sin(t*.3)*.08;
     renderer.render(scene,camera);
+    if(firstFrame){firstFrame=false;onReady();}
   }
   raf=requestAnimationFrame(frame);
   function dispose(){
@@ -198,7 +247,8 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}}={
     scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});
     geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());shadowTex.dispose();
     if(smoke.length) smoke[0].material.map.dispose();
-    grain.dispose();labelTex.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
+    if(landingDust.length) landingDust[0].material.map.dispose();
+    ground.material.map.dispose();grain.dispose();labelTex.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
   }
-  return {dispose};
+  return {dispose, pause(){paused=true;syncLoop();}, resume(){paused=false;syncLoop();}};
 }
