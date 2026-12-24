@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from urllib.parse import urlparse, unquote
+from urllib.parse import urlparse, unquote, parse_qs
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.getenv("DEBUG", "0") == "1"
 SECRET_KEY = os.getenv("SECRET_KEY", "")
@@ -8,6 +8,9 @@ if not SECRET_KEY:
     if not DEBUG: raise RuntimeError("Set SECRET_KEY or enable DEBUG locally")
     SECRET_KEY = "local-development-only"
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
+VERCEL = os.getenv("VERCEL") == "1"
+if VERCEL and os.getenv("VERCEL_URL"):
+    ALLOWED_HOSTS.append(os.environ["VERCEL_URL"])
 INSTALLED_APPS = ["django.contrib.auth","django.contrib.contenttypes","django.contrib.sessions","django.contrib.messages","django.contrib.staticfiles","league"]
 MIDDLEWARE = ["django.middleware.security.SecurityMiddleware","whitenoise.middleware.WhiteNoiseMiddleware","django.contrib.sessions.middleware.SessionMiddleware","django.middleware.common.CommonMiddleware","django.middleware.csrf.CsrfViewMiddleware","django.contrib.auth.middleware.AuthenticationMiddleware","django.contrib.messages.middleware.MessageMiddleware","django.middleware.clickjacking.XFrameOptionsMiddleware"]
 ROOT_URLCONF = "arena.urls"
@@ -16,6 +19,13 @@ WSGI_APPLICATION = "arena.wsgi.application"
 url = urlparse(os.getenv("DATABASE_URL",""))
 if url.scheme in ("postgres","postgresql"):
     DATABASES = {"default":{"ENGINE":"django.db.backends.postgresql","NAME":url.path[1:],"USER":unquote(url.username or ""),"PASSWORD":unquote(url.password or ""),"HOST":url.hostname,"PORT":url.port or 5432,"CONN_MAX_AGE":0,"OPTIONS":{"pool":{"min_size":1,"max_size":int(os.getenv("DB_POOL_SIZE","8"))}}}}
+    options = DATABASES["default"]["OPTIONS"]
+    if VERCEL:
+        # Use the provider's pooled PostgreSQL endpoint for serverless instances.
+        options.pop("pool", None)
+        options["prepare_threshold"] = None
+    if "sslmode" in parse_qs(url.query):
+        options["sslmode"] = parse_qs(url.query)["sslmode"][0]
 elif DEBUG:
     DATABASES = {"default":{"ENGINE":"django.db.backends.sqlite3","NAME":BASE_DIR/"dev.sqlite3"}}
 else: raise RuntimeError("PostgreSQL DATABASE_URL required")
