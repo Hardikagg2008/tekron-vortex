@@ -9,7 +9,7 @@ class Command(BaseCommand):
         if not settings.DEBUG: raise CommandError("Development mode required.")
         now=timezone.now()
         for mode in ("solo","duo","squad"):
-            Tournament.objects.get_or_create(name=f"BattleDrop {mode.title()} Series",mode=mode,defaults={
+            Tournament.objects.get_or_create(name=f"Tekron Vortex {mode.title()} Series",mode=mode,defaults={
                 "description":"An open BGMI competitive series. Register your roster to secure a slot.",
                 "rules":"One entry per player. Follow organizer instructions.",
                 "starts":now+timedelta(days=7),"ends":now+timedelta(days=8),

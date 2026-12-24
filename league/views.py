@@ -43,11 +43,11 @@ def admin(role):
     return decorate
 
 def home(request):
-    return page(request,"BattleDrop Esports",home=True,events=Tournament.objects.all())
+    return page(request,"Tekron Vortex Esports",home=True,events=Tournament.objects.all(),next_event=Tournament.objects.filter(open=True,starts__gt=timezone.now()).order_by("starts").first())
 
 def info(request,page_name=None,page=None):
     name=page or page_name
-    content={"about":"BattleDrop brings competitive BGMI players together for organized tournaments.",
+    content={"about":"Tekron Vortex brings competitive BGMI players together for organized tournaments.",
     "tournament":"Explore upcoming competitive events and secure your place.",
     "rules":"Use your own BGMI account. One entry per player per tournament. Follow organizer instructions and fair-play rules.",
     "schedule":"Tournament times are shown in UTC.",
@@ -152,7 +152,7 @@ def payments(request):
 @authenticated
 def receipt(request,pk):
     p=get_object_or_404(Payment,pk=pk,registration__user=request.user,state="paid")
-    response=HttpResponse(f"BattleDrop receipt\nPayment: {p.pk}\nRegistration: {p.registration_id}\nAmount: INR {p.amount/100:.2f}\nTransaction: {p.transaction}\n",content_type="text/plain")
+    response=HttpResponse(f"Tekron Vortex receipt\nPayment: {p.pk}\nRegistration: {p.registration_id}\nAmount: INR {p.amount/100:.2f}\nTransaction: {p.transaction}\n",content_type="text/plain")
     response["Content-Disposition"]=f'attachment; filename="receipt-{p.pk}.txt"'
     return response
 

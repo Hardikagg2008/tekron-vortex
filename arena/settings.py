@@ -55,7 +55,7 @@ EMAIL_PORT = int(os.getenv("EMAIL_PORT","587"))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER","")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD","")
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS","1") == "1"
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL","BattleDrop <noreply@localhost>")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL","Tekron Vortex <noreply@localhost>")
 PUBLIC_URL = os.getenv("PUBLIC_URL","http://localhost:8000").rstrip("/")
 PAYMENT_MODE = os.getenv("PAYMENT_MODE","test")
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID","")

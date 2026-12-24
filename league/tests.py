@@ -62,6 +62,27 @@ class PlatformTests(TestCase):
         j.refresh_from_db()
         self.assertEqual(j.state,"pending")
         self.assertEqual(j.attempts,1)
+    @override_settings(PAYMENT_MODE="test")
+    def test_player_dashboard_and_test_checkout(self):
+        self.client.force_login(self.user)
+        response=self.client.post("/register/bgmi/solo",{
+            "event":self.event.pk,"team":"Team","name0":"Player","uid0":"123456"})
+        self.assertEqual(response.status_code,302)
+        reg=Registration.objects.get(user=self.user)
+        payment=reg.payments.get()
+        self.assertEqual(self.client.get("/dashboard").status_code,200)
+        self.assertEqual(self.client.post(f"/payment/{payment.pk}/start").status_code,200)
+        self.assertEqual(self.client.post(f"/payment/{payment.pk}/verify").status_code,302)
+        reg.refresh_from_db()
+        self.assertEqual(reg.status,"confirmed")
+        self.assertEqual(self.client.get(f"/receipt/{payment.pk}").status_code,200)
+    def test_admin_console(self):
+        self.user.is_staff=True
+        self.user.is_superuser=True
+        self.user.save()
+        self.client.force_login(self.user)
+        for route in ["/admin","/admin/registrations","/admin/tournaments","/admin/payments"]:
+            self.assertEqual(self.client.get(route).status_code,200)
     def test_pages(self):
         for path in ["/","/about","/tournament","/rules","/schedule","/register","/register/bgmi","/signup","/login","/verify-email","/forgot-password","/contact"]:
             self.assertEqual(self.client.get(path).status_code,200,path)

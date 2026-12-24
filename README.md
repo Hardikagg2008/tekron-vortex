@@ -1,4 +1,4 @@
-# BattleDrop Esports
+# Tekron Vortex Esports
 
 Django tournament platform with PostgreSQL, Redis, Celery, a durable database job outbox, server-rendered pages and a Razorpay adapter. All event content is managed in the organizer console. The supplied landscape and supply crate are original vector artwork. Replace them with properly licensed battlefield photography or artwork for a photorealistic campaign.
 
@@ -78,3 +78,7 @@ Use the event ID printed by the seed command. Run the registration scenario as a
 No 2,000-user production capacity claim has been established. Run these tests against the intended infrastructure before opening registration. Watch PostgreSQL lock wait times, Argon2 CPU and memory, connection pool saturation, queue lag and Redis latency. Scale web replicas for CPU pressure, tune database pools for available connections and add workers for queue lag. A single hot tournament row serializes reservations and may be the limiting factor. Validate payment gateway behavior separately in its sandbox.
 
 For sample events in local development, run `DEBUG=1 .venv/bin/python manage.py seed_demo`.
+
+## Cinematic interface
+
+The homepage loads a local Three.js renderer on demand. Procedural geometry, surface grain, lighting and smoke are generated in the browser. A static SVG is available when WebGL or motion is unavailable. Three.js is vendored under its MIT license in league/static/league/vendor. Intro playback is limited to once per browser session and can be replayed or skipped.

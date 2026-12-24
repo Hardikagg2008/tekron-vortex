@@ -29,7 +29,7 @@ def drain_jobs():
             job.next_run=timezone.now()+timedelta(minutes=10); job.save()
         try:
             if job.kind=="email":
-                send_mail("BattleDrop account "+job.payload["purpose"],"Open this link within 30 minutes:\n"+job.payload["url"],settings.DEFAULT_FROM_EMAIL,[job.payload["to"]],fail_silently=False)
+                send_mail("Tekron Vortex account "+job.payload["purpose"],"Open this link within 30 minutes:\n"+job.payload["url"],settings.DEFAULT_FROM_EMAIL,[job.payload["to"]],fail_silently=False)
             elif job.kind=="sheets": sync_sheet(job.payload["registration"])
             else: raise ValueError("Unknown job")
         except Exception as e:
