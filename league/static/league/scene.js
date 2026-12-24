@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 
 // All geometry is generated locally. No model or texture downloads are required.
-export function createScene(container, {intro=false, weak=false, stage=()=>{}, onReady=()=>{}}={}) {
+export function createScene(container, {intro=false, weak=false, stage=()=>{}, onReady=()=>{}, onComplete=()=>{}, onFailure=()=>{}}={}) {
   const renderer = new THREE.WebGLRenderer({alpha:true, antialias:!weak, powerPreference:'low-power'});
   const gl=renderer.getContext(), debug=gl.getExtension('WEBGL_debug_renderer_info');
   if(debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))) weak=true;
@@ -88,6 +88,18 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}, o
   canopy.position.y=4.1;
   const canopyMat=mat(0x70528c,.9,.02);
   canopyMat.side=THREE.DoubleSide;
+  let weave;
+  if(intro){
+    const fabric=document.createElement('canvas');fabric.width=fabric.height=64;
+    const ctx=fabric.getContext('2d');
+    ctx.fillStyle='#c6bed3';ctx.fillRect(0,0,64,64);
+    for(let i=0;i<64;i+=4){
+      ctx.fillStyle='#a49bb4';ctx.fillRect(i,0,1,64);ctx.fillRect(0,i,64,1);
+    }
+    weave=new THREE.CanvasTexture(fabric);
+    weave.wrapS=weave.wrapT=THREE.RepeatWrapping;weave.repeat.set(8,4);
+    weave.colorSpace=THREE.SRGBColorSpace;canopyMat.map=weave;
+  }
   const dome=mesh(new THREE.SphereGeometry(2.1,24,10,0,Math.PI*2,0,Math.PI/2),canopyMat,canopy);
   dome.scale.y=.48;
   for (let i=0;i<8;i++) {
@@ -98,6 +110,38 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}, o
     ]);
     mesh(new THREE.TubeGeometry(curve,1,.012,4,false),strapMat,canopy);
   }
+  // Independent atmospheric layers, generated once and shared by the sprites.
+  const hazeCanvas=document.createElement('canvas');
+  hazeCanvas.width=256;hazeCanvas.height=128;
+  const hazeCtx=hazeCanvas.getContext('2d'), hazePixels=hazeCtx.createImageData(256,128);
+  for(let y=0;y<128;y++)for(let x=0;x<256;x++){
+    const dx=(x-128)/128,dy=(y-64)/64;
+    const edge=Math.max(0,1-dx*dx-dy*dy);
+    const noise=.62+.15*Math.sin(x*.055+y*.08)+.13*Math.sin(x*.13-y*.095)+.1*Math.cos(x*.026+y*.19);
+    const i=(y*256+x)*4;
+    hazePixels.data.set([174,150,205,Math.round(255*edge*edge*noise)],i);
+  }
+  hazeCtx.putImageData(hazePixels,0,0);
+  const hazeTex=new THREE.CanvasTexture(hazeCanvas);
+  hazeTex.colorSpace=THREE.SRGBColorSpace;
+  const haze=[];
+  for(let i=0;i<(weak?4:8);i++){
+    const layer=new THREE.Sprite(new THREE.SpriteMaterial({map:hazeTex,transparent:true,opacity:.13,depthWrite:false}));
+    layer.position.set(-15+i*3,1.2+(i%3)*1.4,-5-(i%4)*3);
+    layer.scale.set(13,2.3,1);scene.add(layer);haze.push(layer);
+  }
+  const cameraTrack=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(6,7,15),new THREE.Vector3(5,6,13),
+    new THREE.Vector3(4,3.7,9),new THREE.Vector3(3.8,2.9,7.2),
+    new THREE.Vector3(2.8,2.7,5.7),new THREE.Vector3(2.2,2.5,5.3)
+  ]);
+  const targetTrack=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0,5.7,0),new THREE.Vector3(0,5,0),
+    new THREE.Vector3(0,2.5,0),new THREE.Vector3(0,1,0),
+    new THREE.Vector3(0,1.4,0),new THREE.Vector3(0,1.5,0)
+  ]);
+  const smooth=(a,b,x)=>{const v=Math.max(0,Math.min(1,(x-a)/(b-a)));return v*v*(3-2*v);};
+  const cameraTarget=new THREE.Vector3();
   const smoke=[];
   if(intro){
     const cloudCanvas=document.createElement('canvas');cloudCanvas.width=cloudCanvas.height=128;
@@ -186,15 +230,18 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}, o
   };
   const observer=new ResizeObserver(resize);observer.observe(container);resize();
   let raf=0,visible=true,paused=false,disposed=false,start=performance.now(),last=0;
+  let elapsed=0,previous=0,completed=false;
   const syncLoop=()=>{
     if(disposed)return;
     if(visible && !paused && !document.hidden && !raf) raf=requestAnimationFrame(frame);
-    else if((!visible || paused || document.hidden) && raf){cancelAnimationFrame(raf);raf=0;}
+    else if(!visible || paused || document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;previous=0;}
   };
   const intersection=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;syncLoop();});
   intersection.observe(container);
   document.addEventListener('visibilitychange',syncLoop);
   const pointer={x:0,y:0};
+  const cameraGoal=new THREE.Vector3();
+  let cameraInitialized=false;
   const move=e=>{pointer.x=(e.clientX/innerWidth-.5)*.45;pointer.y=(e.clientY/innerHeight-.5)*.22;};
   if(!intro&&!weak) window.addEventListener('pointermove',move,{passive:true});
   let firstFrame=true;
@@ -204,42 +251,69 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}, o
     raf=requestAnimationFrame(frame);
     if(now-last<(weak?33:16))return;
     last=now;
-    const t=(now-start)/1000, progress=Math.min(t/4,1);
+    if(previous) elapsed+=Math.min(now-previous,250);
+    previous=now;
+    const t=(now-start)/1000, progress=Math.min(elapsed/6000,1);
     if(intro){
-      const fall=Math.max(0,1-progress/.48);
-      crate.position.y=fall*5;
-      canopy.visible=progress<.48;
-      lid.rotation.x=-Math.min(1,Math.max(0,(progress-.48)/.18))*1.7;
-      light.intensity= Math.max(0,(progress-.48)*42);
+      // Sky, descent, impact, lid opening, then the illuminated reveal.
+      const descent=smooth(.12,.53,progress);
+      const fall=1-descent;
+      crate.position.set(Math.sin(progress*8)*fall*.28,fall*5,0);
+      crate.rotation.z=Math.sin(progress*12)*fall*.035;
+      const release=smooth(.51,.72,progress);
+      canopy.position.y=4.1+release*7;
+      canopy.visible=progress<.72;
+      const opening=smooth(.54,.78,progress);
+      lid.rotation.x=-opening*1.7;
+      light.intensity=opening*32;
       dustMat.opacity=.25+progress*.6;
       landingDust.forEach((sprite,i)=>{
-        const age=Math.max(0,Math.min(1,(progress-.46)/.32)),a=i*Math.PI/4;
+        const age=Math.max(0,Math.min(1,(progress-.51)/.28)),a=i*Math.PI/4;
         sprite.position.set(Math.cos(a)*(1+age*2.8),.12+age*.3,Math.sin(a)*(1+age*2.8));
         sprite.scale.set(1+age*1.8,.3+age*.55,1);
-        sprite.material.opacity=progress<.46?0:Math.sin(age*Math.PI)*.7;
+        sprite.material.opacity=progress<.51?0:Math.sin(age*Math.PI)*.7;
       });
       smoke.forEach((sprite,i)=>{
-        const bloom=Math.max(0,(progress-.55)/.45),a=i*2.4;
+        const bloom=smooth(.62,1,progress),a=i*2.4;
         sprite.material.opacity=Math.min(.65,bloom*1.3);
         sprite.position.set(Math.cos(a)*bloom*(1+i*.11),1.5+bloom*(.5+i*.16),Math.sin(a)*bloom*1.5);
         sprite.scale.setScalar(.3+bloom*(1.6+i*.06));
       });
-      camera.position.set(4.2-progress*1.5,3.1+fall*5,6.5+fall*5-progress);
-      camera.lookAt(0,1.15+fall*5.8,0);
+      const track=smooth(0,1,progress);
+      cameraTrack.getPoint(track,camera.position);
+      targetTrack.getPoint(track,cameraTarget);
+      const impact=progress>.51 ? Math.exp(-(progress-.51)*45)*Math.sin((progress-.51)*110)*.07 : 0;
+      camera.position.y+=impact;
+      camera.lookAt(cameraTarget);
       stage(progress);
     } else {
       canopy.visible=false;
       crate.rotation.y=-.28+Math.sin(t*.4)*.035;
-      camera.position.set(4.5+pointer.x,3.15+pointer.y,6.2);
+      cameraGoal.set(4.5+pointer.x,3.15+pointer.y,6.2+Math.sin(t*.19)*.06);
+      if (!cameraInitialized) { camera.position.copy(cameraGoal); cameraInitialized=true; }
+      else camera.position.lerp(cameraGoal,.08);
       camera.lookAt(0,1,0);
     }
+    haze.forEach((layer,i)=>{
+      layer.material.rotation=Math.sin(t*.08+i)*.015;
+      layer.position.x=-15+i*3+Math.sin(t*.12+i)*.7;
+    });
     dust.rotation.y=Math.sin(t*.13)*.07;
     dust.position.y=Math.sin(t*.3)*.08;
-    renderer.render(scene,camera);
-    if(firstFrame){firstFrame=false;onReady();}
+    try { renderer.render(scene,camera); }
+    catch { fail(); return; }
+    if(firstFrame){firstFrame=false;previous=0;onReady();}
+    if(intro && progress>=1 && !completed){completed=true;onComplete();}
   }
   raf=requestAnimationFrame(frame);
+  function fail(event){
+    event?.preventDefault();
+    dispose(); onFailure();
+  }
+  renderer.domElement.addEventListener('webglcontextlost',fail);
   function dispose(){
+    if(disposed)return;
+    renderer.domElement.removeEventListener('webglcontextlost',fail);
     disposed=true;cancelAnimationFrame(raf);observer.disconnect();intersection.disconnect();
     window.removeEventListener('pointermove',move);
     document.removeEventListener('visibilitychange',syncLoop);
@@ -248,7 +322,7 @@ export function createScene(container, {intro=false, weak=false, stage=()=>{}, o
     geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());shadowTex.dispose();
     if(smoke.length) smoke[0].material.map.dispose();
     if(landingDust.length) landingDust[0].material.map.dispose();
-    ground.material.map.dispose();grain.dispose();labelTex.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
+    weave?.dispose();key.shadow.map?.dispose();hazeTex.dispose();ground.material.map.dispose();grain.dispose();labelTex.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
   }
   return {dispose, pause(){paused=true;syncLoop();}, resume(){paused=false;syncLoop();}};
 }

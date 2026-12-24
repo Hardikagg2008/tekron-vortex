@@ -67,3 +67,7 @@ CELERY_BEAT_SCHEDULE = {"drain":{"task":"league.tasks.drain_jobs","schedule":5.0
 LOAD_TEST_RATE_MULTIPLIER = int(os.getenv("LOAD_TEST_RATE_MULTIPLIER","1"))
 if LOAD_TEST_RATE_MULTIPLIER != 1 and os.getenv("ISOLATED_LOAD_TEST") != "1":
     raise RuntimeError("Rate limit override requires ISOLATED_LOAD_TEST=1")
+# Optional paths relative to STATIC_URL. Leave empty to use the procedural scene.
+CINEMA_VIDEO_WEBM = os.getenv("CINEMA_VIDEO_WEBM", "")
+CINEMA_VIDEO_MP4 = os.getenv("CINEMA_VIDEO_MP4", "")
+CINEMA_POSTER = os.getenv("CINEMA_POSTER", "league/skyline.svg")

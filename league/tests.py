@@ -92,6 +92,12 @@ class PlatformTests(TestCase):
         response=self.client.get("/")
         for label in ["Enter the","Choose your formation","Reach the podium","Road to the finals"]:
             self.assertContains(response,label)
+    @override_settings(CINEMA_VIDEO_WEBM="league/media/test.webm",CINEMA_VIDEO_MP4="league/media/test.mp4")
+    def test_optional_video_sources(self):
+        response=self.client.get("/")
+        self.assertContains(response,"league/media/test.webm")
+        self.assertContains(response,"league/media/test.mp4")
+        self.assertContains(response,"playsinline")
     def test_pages(self):
         for path in ["/","/about","/tournament","/rules","/schedule","/register","/register/bgmi","/signup","/login","/verify-email","/forgot-password","/contact"]:
             self.assertEqual(self.client.get(path).status_code,200,path)

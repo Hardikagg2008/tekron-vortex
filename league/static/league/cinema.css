@@ -46,3 +46,35 @@
  .site-header .mobile-account{display:flex;flex-wrap:wrap}
 }
 #intro-dialog .intro-scene.ready{opacity:1}
+.cinema-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3;opacity:0;pointer-events:none}
+.video-active .cinema-video{opacity:1}
+.video-active .hero-scene{visibility:hidden}
+.cinema-home #intro-dialog{transition:opacity .26s ease}
+.cinema-home #intro-dialog.leaving{opacity:0;pointer-events:none}
+.intro-logo{transform:translateY(10px);transition:opacity .6s ease,transform .6s ease}
+#intro-dialog.reveal .intro-logo{transform:translateY(0)}
+.cinema-hero .sky-layer{background-position:center calc(50% + var(--parallax,0px))}
+.about-scene,.showcase-scene{background-position:right calc(50% + var(--parallax,0px))}
+.podium-art{transform:scale(var(--art-scale,1));transform-origin:bottom right}
+.motion-ready .prize-scene:not(.in-view) .podium-art{opacity:0;transform:translateY(14px)}
+.podium-art{transition:opacity .7s ease,transform .7s ease}
+.motion-ready .timeline-scene:not(.in-view) .timeline li:before{opacity:0}
+.timeline li:before{transition:opacity .45s ease}
+.motion-ready .timeline-scene.in-view .timeline li:nth-child(2):before{transition-delay:.1s}
+.motion-ready .timeline-scene.in-view .timeline li:nth-child(3):before{transition-delay:.2s}
+.motion-ready .timeline-scene.in-view .timeline li:nth-child(4):before{transition-delay:.3s}
+@media(max-width:850px) and (prefers-reduced-motion:no-preference){
+ .js .site-header nav.open{animation:drawer-in .22s ease-out}
+ @keyframes drawer-in{from{opacity:.3;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+}
+@media(prefers-reduced-motion:reduce){
+ .motion-ready .prize-scene:not(.in-view) .podium-art{opacity:1;transform:none}
+}
+.scene-poster{position:absolute;right:7%;top:28%;width:42%;height:48%;background:url('crate-poster.svg') center/contain no-repeat;z-index:-4;pointer-events:none}
+.cinema-hero:has(.hero-scene.ready) .scene-poster,.video-active .scene-poster{visibility:hidden}
+.atmosphere-rays{position:absolute;inset:0;z-index:-2;pointer-events:none;overflow:hidden;opacity:.13}
+.atmosphere-rays:before,.atmosphere-rays:after{content:"";position:absolute;top:-45%;left:63%;width:13%;height:135%;transform:rotate(28deg);background:linear-gradient(90deg,transparent,#c4b5fd66,transparent);filter:blur(14px)}
+.atmosphere-rays:after{left:77%;width:5%;opacity:.55}
+.film-grain{position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('grain.svg') repeat;opacity:.045}
+@media(max-width:600px){.scene-poster{right:15%;top:12%;width:70%;height:34%}}
+@media(prefers-reduced-motion:reduce){.atmosphere-rays{display:none}}

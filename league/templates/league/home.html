@@ -9,7 +9,13 @@
 <a href="#timeline"><span>▦</span>Schedule</a><a href="#registration"><span>↗</span>Register</a></aside>
 <div class="cinema-content">
 <section class="cinema-hero" id="introduction">
-<div class="sky-layer" aria-hidden="true"></div><div class="scene hero-scene" aria-hidden="true"></div>
+{% if video_webm or video_mp4 %}<video class="cinema-video" aria-hidden="true" muted playsinline loop preload="none" poster="{% static cinema_poster %}">
+{% if video_webm %}<source data-src="{% static video_webm %}" type="video/webm">{% endif %}
+{% if video_mp4 %}<source data-src="{% static video_mp4 %}" type="video/mp4">{% endif %}
+</video>{% endif %}
+<div class="sky-layer" aria-hidden="true" {% if video_webm or video_mp4 %}style="background-image:url('{% static cinema_poster %}')"{% endif %}></div>
+<div class="scene hero-scene" aria-hidden="true"></div><div class="scene-poster" aria-hidden="true"></div>
+<div class="atmosphere-rays" aria-hidden="true"></div><div class="film-grain" aria-hidden="true"></div>
 <div class="mist-layer" aria-hidden="true"></div><div class="hero-shade" aria-hidden="true"></div>
 <div class="cinema-copy">
 <div class="eyebrow"><span class="signal"></span> TEKRON VORTEX / BGMI SERIES</div>

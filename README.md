@@ -85,7 +85,7 @@ The homepage loads a local Three.js renderer on demand. Procedural geometry, sur
 
 ## Cinematic homepage and deployment
 
-The homepage uses an original procedural Three.js crate, city geometry, lighting and particle effects. Original SVG skyline and podium art provide lightweight static scenery. Event banners can be supplied through the organizer console. No third-party game artwork is bundled. The four-second intro plays once per browser session, with manual replay and a reduced-motion fallback. The scene loads only on the homepage.
+The homepage uses an original procedural Three.js crate, city geometry, lighting and particle effects. Original SVG skyline and podium art provide lightweight static scenery. Event banners can be supplied through the organizer console. No third-party game artwork is bundled. The six-second intro plays once per browser session, with manual replay and a reduced-motion fallback. The scene loads only on the homepage.
 
 Run `DEBUG=1 python manage.py test` and `DEBUG=1 python manage.py collectstatic --noinput` before deployment. Existing Docker and Vercel instructions remain in this README and VERCEL.md. Vercel requires a separately hosted worker and scheduler for email and Sheets jobs. Run database migrations before starting the application.
 
@@ -94,3 +94,11 @@ Run `DEBUG=1 python manage.py test` and `DEBUG=1 python manage.py collectstatic 
 A read-only homepage benchmark against the Django development server and SQLite used 2,000 requests with eight client threads. All 2,000 succeeded in 2.51 seconds, approximately 795 requests/second, with 9.9 ms median and 13.0 ms p95 latency. A 64-thread attempt produced connection resets and is unsuitable for capacity estimation. These measurements exclude browser rendering, login, registration and payments. They do not establish support for 2,000 concurrent active users.
 
 For production capacity validation, run the k6 scenarios in `load/` against an isolated PostgreSQL/Redis deployment with the intended worker and web topology. Observe database lock waits, pool saturation, CPU and queue lag. Use the documented test-only rate-limit override. Test on representative GPUs for 60 FPS validation.
+
+### Optional cinematic video
+
+The procedural Three.js scene is the default. To use licensed or original video for the homepage background, place optimized WebM and/or MP4 files in a Django static directory and set `CINEMA_VIDEO_WEBM` and/or `CINEMA_VIDEO_MP4` to their static-relative paths. Set `CINEMA_POSTER` to a matching static-relative poster path. For example, use `league/media/arena.webm`, `league/media/arena.mp4` and `league/media/arena.jpg`. Run collectstatic after adding assets.
+
+Video is muted, inline and looping. Playback pauses offscreen or in a hidden tab. If playback fails or reduced motion is enabled, the site uses the procedural scene or static artwork. The intro remains a separate procedural sequence. No video footage is included. Supply appropriately licensed footage and a compressed poster for a cinematic video deployment.
+
+The six-second intro uses an interpolated camera track, impact dust, hinged lid, independent atmospheric layers and a logo reveal. WebGL context loss falls back to static artwork. Software rendering automatically uses a lower quality setting. The page remains usable without the 3D scene.

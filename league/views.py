@@ -45,7 +45,9 @@ def admin(role):
 def home(request):
     upcoming=Tournament.objects.filter(open=True,starts__gt=timezone.now()).order_by("starts")
     return render(request,"league/home.html",{"title":"Tekron Vortex Esports","home":True,
-        "events":upcoming,"next_event":upcoming.first()})
+        "events":upcoming,"next_event":upcoming.first(),
+        "video_webm":settings.CINEMA_VIDEO_WEBM,"video_mp4":settings.CINEMA_VIDEO_MP4,
+        "cinema_poster":settings.CINEMA_POSTER})
 
 def tournament_detail(request,pk):
     event=get_object_or_404(Tournament,pk=pk)
