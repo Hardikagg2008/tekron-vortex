@@ -1,0 +1,80 @@
+# BattleDrop Esports
+
+Django tournament platform with PostgreSQL, Redis, Celery, a durable database job outbox, server-rendered pages and a Razorpay adapter. All event content is managed in the organizer console. The supplied landscape and supply crate are original vector artwork. Replace them with properly licensed battlefield photography or artwork for a photorealistic campaign.
+
+## Local development
+
+Use Python 3.13. Create a virtual environment and install requirements.
+
+```sh
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+export DEBUG=1
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py runserver
+```
+
+Open http://localhost:8000. Debug mode uses SQLite and console email unless configured otherwise. SQLite is for UI development only and cannot validate concurrent allocation. To deliver queued email locally, run `.venv/bin/python manage.py shell -c "from league.tasks import drain_jobs; drain_jobs()"` after signup, then open the link printed by the console email backend. Configure Redis and run Celery worker and beat for continuous processing.
+
+## PostgreSQL deployment
+
+Copy .env.example to .env and fill in a randomly generated SECRET_KEY, a database password and the URLs. Generate a key with `python3 -c 'import secrets; print(secrets.token_urlsafe(64))'`. Compose also needs POSTGRES_PASSWORD in .env matching the password in DATABASE_URL. Use URL-encoded credentials in URLs.
+
+```sh
+docker compose up -d --build postgres redis
+docker compose run --rm web python manage.py migrate
+docker compose run --rm web python manage.py collectstatic --noinput
+docker compose up -d --build
+```
+
+Compose mounts a shared staticdata volume at /app/staticfiles for web and the collection command. For other deployments, collect static files into the image or a shared volume before starting web processes. Terminate TLS at a trusted reverse proxy, set PUBLIC_URL, ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS, and restrict direct access to application ports. Only trust forwarded HTTPS headers from that proxy. Keep secrets in a managed secret store. Use managed PostgreSQL backups, Redis persistence and private networking.
+
+## Administrator provisioning
+
+Create an ordinary account through signup and verify the email link. An operator with server access can grant individual permissions with the following command. Each administrator uses their own account. There is no default administrator password.
+
+```sh
+docker compose run --rm web python manage.py provision_admin organizer@example.com view_tournament change_tournament view_registration change_registration view_payment
+```
+
+Permissions are replaced by the command. Staff can sign in at /login and open /admin. Use least privilege. For a trusted full-access operator, Django's `createsuperuser` is available, with an interactive password prompt. Public signup never grants staff privileges. Admin actions are recorded in Audit. MFA is not implemented. Use an identity-aware proxy for additional administrator protection.
+
+## External services
+
+- SMTP host, port, username, password and verified sender are required for real verification and reset links. Links expire after 30 minutes and are single-use. Email verification confirms mailbox access.
+- PAYMENT_MODE=test simulates payment without moving money. Set PAYMENT_MODE=live, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET for Razorpay. Configure HTTPS webhook /webhooks/razorpay for payment.captured and refund.processed. Use automatic capture. Browser signatures and captured gateway records are checked server-side. Gateway retries are deduplicated. Test with gateway sandbox credentials before going live.
+- For Sheets, set SHEET_ID and GOOGLE_APPLICATION_CREDENTIALS to a securely mounted service account JSON file path. Enable Sheets API and share the spreadsheet with the service account as editor. Create a tab named Registrations with headers ID, Tournament, Team, Email, Status. The worker writes stable rows and retries failures. The admin console shows job status and permits retry. Do not sort or insert rows in the managed tab. Use a separate tab for reporting.
+- Use licensed images on a CDN for event banners. The included SVG is original artwork. Configure CDN caching for static assets and disable caching of authenticated responses.
+
+## Data and operations
+
+PostgreSQL owns registration and payment state. A row lock on the tournament serializes slot allocation. Database constraints protect account, email and UID uniqueness per event. A pending paid registration reserves a slot immediately. Pending reservations currently require operator review when abandoned. A rejected registration retains its reservation and UID to prevent repeat entry. Payment test mode must be disabled for real events. Refund notifications record full refunds. Changes to fees affect new registrations only.
+
+The database outbox is committed with each registration. Celery beat schedules worker polling every five seconds. Workers claim jobs using PostgreSQL SKIP LOCKED and leases. Delivery is at least once. Email can be delivered twice after a worker crash. Sheets writes are repeatable. Monitor /health, worker queue depth, failed Job rows, database locks, connection usage, gateway errors and application logs. Send stdout and stderr to a centralized logging service. Set alerts on failures and backlog. Each web process owns a bounded database pool. Size DB_POOL_SIZE against the total number of processes and database connection limits. Scale web replicas and workers independently.
+
+## Tests
+
+```sh
+DEBUG=1 .venv/bin/python manage.py test
+```
+
+Run against a dedicated PostgreSQL database with DATABASE_URL set to exercise the threaded slot allocation test. The suite covers duplicate UIDs, verification tokens, access control, settlement, duplicate webhooks and queue retries. SQLite skips the row-lock test. Never point tests at production.
+
+## Load testing
+
+Install k6 separately. Use an isolated PostgreSQL and Redis deployment with test payments, an email sink and a fresh database. Rate limits apply per source IP. On the isolated test deployment only, set ISOLATED_LOAD_TEST=1 and LOAD_TEST_RATE_MULTIPLIER=500 before starting web processes. Production limits should remain enabled.
+
+```sh
+export ALLOW_LOAD_SEED=1
+export LOAD_PASSWORD='temporary-long-test-password'
+export USERS_FILE=/tmp/bgmi-load-users.json
+.venv/bin/python manage.py load_seed
+k6 run -e BASE=http://localhost:8000 -e EVENT=1 -e USERS_FILE=$USERS_FILE load/registration.js
+k6 run -e BASE=http://localhost:8000 -e RUN=unique-run-id -e LOAD_PASSWORD=$LOAD_PASSWORD load/accounts.js
+```
+
+Use the event ID printed by the seed command. Run the registration scenario as a single opening burst and inspect checks and HTTP failures alongside p95 latency. The account scenario measures verification-link requests through signup and queue delivery. Inspect worker throughput and email sink delivery separately. Remove the temporary credentials file securely afterward. The registration loop repeats and therefore exercises idempotency after the first attempt. The scripts use 2,000 virtual users. Gateway test mode measures local initiation only.
+
+No 2,000-user production capacity claim has been established. Run these tests against the intended infrastructure before opening registration. Watch PostgreSQL lock wait times, Argon2 CPU and memory, connection pool saturation, queue lag and Redis latency. Scale web replicas for CPU pressure, tune database pools for available connections and add workers for queue lag. A single hot tournament row serializes reservations and may be the limiting factor. Validate payment gateway behavior separately in its sandbox.
+
+For sample events in local development, run `DEBUG=1 .venv/bin/python manage.py seed_demo`.
