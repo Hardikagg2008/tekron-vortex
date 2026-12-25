@@ -177,3 +177,59 @@
  .cinema-home .cinema-copy{padding-top:clamp(313px,48svh,480px)}
  .cinema-home .intro-overlay{padding-bottom:9svh}
 }
+
+/* Keep flight cues below the suspended load and clear of the aircraft. */
+.cinema-home #intro-dialog .intro-overlay{padding:32px 16px max(18px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#100e0aa8 70%,#0a0807ce)}
+.cinema-home #intro-dialog:not(.reveal) .intro-logo{display:none}
+.cinema-home #intro-dialog .intro-overlay::after{content:'';display:block;margin:10px auto 0;height:2px;width:min(215px,50%);background:linear-gradient(90deg,#ffc05f var(--flight,0%),#ffffff52 0)}
+.cinema-home #intro-dialog .intro-scene::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse,transparent 46%,#21150740 100%),url('grain.svg');opacity:.38;mix-blend-mode:multiply}
+.cinema-home #intro-dialog #intro-stage{font:700 11px/1.5 ui-monospace,monospace;letter-spacing:.18em}
+.cinema-home .hero-scene canvas,.cinema-home .intro-scene canvas{filter:contrast(1.07) saturate(.91)}
+
+/* First-person flare sequence */
+.cinema-home #intro-dialog.story{background:#0b0709}
+.story .intro-scene{overflow:hidden}
+.cinema-home .story .intro-scene canvas{object-fit:cover;object-position:center;filter:none}
+.cinema-home #intro-dialog.story .intro-scene::after{background:radial-gradient(ellipse,transparent 46%,#13090680);mix-blend-mode:normal;opacity:.8}
+.cinema-home #intro-dialog.story.fogging .intro-overlay{inset:0;display:grid;place-items:center;padding:0;background:none}
+.story.fogging #intro-stage,.cinema-home #intro-dialog.story.fogging .intro-overlay::after{display:none}
+.cinema-home #intro-dialog.story .intro-logo{display:block;margin:0;white-space:nowrap;font:italic 950 min(9vw,16vh)/1 system-ui;letter-spacing:-.063em;color:#fff8ef;transform:scale(calc(1.14 - .14 * var(--clearing,0)));filter:blur(calc(16px - 16px * var(--clearing,0)));opacity:var(--clearing,0);text-shadow:0 6px 40px #4b0706;transition:none}
+.cinema-home #intro-dialog .intro-logo i{font-weight:400;color:#ff5339;font-style:normal}
+.cinema-home #intro-dialog.story .intro-logo span{color:#fff8ef}
+
+/* Use the landing shot as the backdrop after the smoke clears. */
+.cinema-home{--bg:#100f0e;--surface:#221f1b;--line:#ffffff25;--text:#fffaf1;--primary:#fcaf39;--electric:#ff613b;--lavender:#ffbc55;--muted:#cec5b8}
+.cinema-home #intro-dialog{inset:0;width:100%;height:100dvh;background:#100f0e}
+html:has(#intro-dialog[open]){overflow:hidden}
+.cinema-home .site-header{background:linear-gradient(#0c0b0af5,#100e0cbe);backdrop-filter:blur(12px)}
+.cinema-home .cinema-hero{background:#0c0b0a;height:100dvh}
+.cinema-home .sky-layer{background:#100f0e url('drop-3.jpg') center/cover;transform:translateX(21%);mask-image:linear-gradient(90deg,transparent,#000 29%)}
+.cinema-home .scene-poster,.cinema-home .atmosphere-rays{display:none}
+.cinema-home .mist-layer{background:radial-gradient(ellipse at 73% 8%,#f733161c,transparent 32%)}
+.cinema-home .hero-shade{background:linear-gradient(90deg,#0c0b0a 7%,#0c0b0add 28%,transparent 62%),linear-gradient(0deg,#100f0e,transparent 19%,transparent 74%,#100e0c99)}
+.cinema-home .cinema-copy h1,.cinema-home .zone h2{font-weight:950;font-style:italic;text-transform:uppercase;letter-spacing:-.055em}
+.cinema-home .cinema-copy h1{font-size:clamp(55px,min(8.1vw,14vh),148px);line-height:.9}
+.cinema-home .cinema-copy h1 em{font-style:inherit;color:#ffb440}
+.cinema-home .hero-facts>div{border-color:#ff5a32}
+.cinema-home .timer span{background:#ffffff12}
+.cinema-home .accent,.cinema-home button{border-radius:3px;font-weight:750;box-shadow:none}
+.cinema-home .accent{background:#ffb440;color:#161009;border-color:#ffbf54}
+.cinema-home .accent:hover{background:#ffd284}
+.cinema-home .cinema-copy .actions button,.cinema-home #skip{background:#12100cbb;border-color:#ffffff70}
+.cinema-home .formation{background:#1c1916;border-color:#443c32;border-radius:4px;--tint:#ffbc55}
+.cinema-home .portrait{background-image:linear-gradient(transparent 45%,#1c1916),url('formations.jpg');filter:sepia(.22)}
+.cinema-home .cinema-copy p,.cinema-home .spec p,.cinema-home .zone details p{color:#ded7cc}
+.cinema-home .awards,.cinema-home .enlist{background:radial-gradient(ellipse at 75% 75%,#ff5c1719,transparent 63%)}
+.cinema-home .awards img{filter:sepia(1) saturate(2)}
+@media(max-width:850px){
+ .js .cinema-home .site-header nav{background:#13110ffb}
+}
+@media(max-aspect-ratio: 4/5), (max-width:600px){
+ .cinema-home .cinema-hero{height:auto;min-height:100dvh;display:flex;align-items:end}
+ .cinema-home .sky-layer{transform:none;mask-image:none;background-position:50% 85%;bottom:42%}
+ .cinema-home .hero-shade{background:linear-gradient(0deg,#100f0e 42%,transparent 61%,transparent 82%,#100f0e66)}
+ .cinema-home .cinema-copy{position:relative;width:90%;left:5%;top:auto;bottom:auto;transform:none;padding:44dvh 0 max(36px,env(safe-area-inset-bottom))}
+ .cinema-home .cinema-copy h1{font-size:clamp(48px,13vw,86px);margin:14px 0}
+ .cinema-home .scroll-cue,.cinema-home .scene-coordinate{display:none}
+ .cinema-home .eyebrow{letter-spacing:.11em}
+}

@@ -4,31 +4,11 @@ const hero = document.querySelector('.hero-scene');
 const dialog = document.querySelector('#intro-dialog');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
-let heroScene, introScene, watchdog, exitTimer, generation = 0, videoActive = false;
-let modulePromise, mounting = false;
-const renderer = () => modulePromise ||= import('./scene.js');
+let introScene, watchdog, exitTimer, generation = 0;
 const saveSeen = () => { try { sessionStorage.setItem('vortex-intro-seen','1'); } catch {} };
 const seen = () => { try { return sessionStorage.getItem('vortex-intro-seen') === '1'; } catch { return true; } };
 
-async function mountHero() {
-  if (!hero || reduced.matches || heroScene || mounting || videoActive) return;
-  mounting = true;
-  try {
-    const { createScene } = await renderer();
-    if (reduced.matches || !hero.isConnected || videoActive) return;
-    heroScene = createScene(hero, {weak, onReady: () => hero.classList.add('ready'),
-      onFailure: () => { hero.classList.remove('ready'); heroScene = null; }});
-    if (dialog.open) heroScene.pause();
-  } catch {
-    hero.classList.remove('ready');
-  } finally { mounting = false; }
-}
-const media = setupVideo(active => {
-  videoActive = active;
-  if (active) heroScene?.pause();
-  else if (!dialog.open) { heroScene?.resume(); if (!heroScene) mountHero(); }
-});
-
+const media = setupVideo(() => {});
 function closeIntro(immediate = false) {
   if (!dialog.open || dialog.classList.contains('leaving')) return;
   generation++;
@@ -40,7 +20,7 @@ function closeIntro(immediate = false) {
     dialog.querySelector('.intro-scene').classList.remove('ready');
     dialog.classList.remove('reveal','leaving');
     dialog.close();
-    if (!videoActive) heroScene?.resume();
+
     media.resume();
   };
   if (immediate || reduced.matches) finish();
@@ -51,9 +31,11 @@ async function playIntro() {
   if (dialog.open) return;
   saveSeen();
   const current = ++generation;
-  dialog.querySelector('#intro-stage').textContent = 'Transport inbound';
+  dialog.querySelector('#intro-stage').textContent = 'Signal flare';
+  dialog.querySelector('.intro-logo').innerHTML='TEKRON <i>×</i> <span>VORTEX</span>';
+  dialog.style.setProperty('--flight','0%');
   dialog.showModal();
-  heroScene?.pause();
+
   media.pause();
   if (reduced.matches) {
     dialog.classList.add('reveal');
@@ -61,46 +43,34 @@ async function playIntro() {
     watchdog = setTimeout(() => closeIntro(true), 2200);
     return;
   }
-  // Recover if the GPU or module never becomes available.
-  watchdog = setTimeout(() => closeIntro(), 18000);
-  try {
-    const { createScene } = await renderer();
+  const fail=()=>{
     if (current !== generation || !dialog.open) return;
-    const surface = dialog.querySelector('.intro-scene');
-    introScene = createScene(surface, {intro:true, weak,
-      onReady: () => surface.classList.add('ready'),
-      onComplete: () => closeIntro(),
-      onFailure: () => {
-        dialog.classList.add('reveal');
-        dialog.querySelector('#intro-stage').textContent = 'Tekron Vortex';
-        clearTimeout(watchdog); watchdog = setTimeout(() => closeIntro(), 2200);
-      },
-      stage: progress => {
-        if (progress > .84) {
-          dialog.classList.add('reveal');
-          dialog.querySelector('#intro-stage').textContent = 'Drop secured';
-        } else if (progress > .62) dialog.querySelector('#intro-stage').textContent = 'Touchdown';
-        else if (progress > .12) dialog.querySelector('#intro-stage').textContent = 'Supply drop incoming';
-      }
-    });
-  } catch {
-    if (current !== generation) return;
     clearTimeout(watchdog);
     dialog.classList.add('reveal');
-    dialog.querySelector('#intro-stage').textContent = 'Tekron Vortex';
+    dialog.querySelector('#intro-stage').textContent = 'Tekron × Vortex';
     watchdog = setTimeout(() => closeIntro(), 2200);
+  };
+  // Only time out loading. A background tab must not skip the remaining shots.
+  watchdog = setTimeout(() => closeIntro(), 14000);
+  try {
+    const { playStory } = await import('./story.js');
+    if (current !== generation || !dialog.open) return;
+    const story=await playStory(dialog.querySelector('.intro-scene'),{
+      weak, onComplete:()=>closeIntro(),onFailure:fail,
+      active:()=>current===generation && dialog.open
+    });
+    if (!story) return;
+    introScene=story;
+    clearTimeout(watchdog);
+  } catch (error) {
+    console.error(error);
+    fail();
   }
 }
 document.querySelector('#intro')?.addEventListener('click', playIntro);
 document.querySelector('#skip')?.addEventListener('click', () => closeIntro(true));
 dialog?.addEventListener('cancel', event => { event.preventDefault(); closeIntro(true); });
 if (hero) {
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(e => e.isIntersecting)) { mountHero(); observer.disconnect(); }
-    }, {rootMargin:'120px'});
-    observer.observe(hero);
-  } else mountHero();
   if (!location.hash && !seen() && !reduced.matches) {
     const start = () => { if (!seen()) playIntro(); };
     if ('requestIdleCallback' in window) requestIdleCallback(start, {timeout:1500});
@@ -110,13 +80,12 @@ if (hero) {
 const motionChanged = () => {
   if (reduced.matches) {
     if (dialog.open) closeIntro(true);
-    heroScene?.dispose(); heroScene = null; hero.classList.remove('ready');
-  } else if (!videoActive) mountHero();
+  }
 };
 reduced.addEventListener('change', motionChanged);
 window.addEventListener('pagehide', event => {
   if (event.persisted) return;
   clearTimeout(watchdog); clearTimeout(exitTimer);
-  heroScene?.dispose(); introScene?.dispose(); media.dispose();
+  introScene?.dispose(); media.dispose();
   reduced.removeEventListener('change', motionChanged);
 });
