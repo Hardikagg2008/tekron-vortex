@@ -36,7 +36,17 @@
       const remaining = Math.max(0, new Date(timer.dataset.start).getTime() - Date.now());
       if (!Number.isFinite(remaining)) return;
       const seconds = Math.floor(remaining / 1000);
-      timer.querySelector('.timer').textContent = remaining ? Math.floor(seconds / 86400) + 'd ' + String(Math.floor(seconds / 3600) % 24).padStart(2,'0') + 'h ' + String(Math.floor(seconds / 60) % 60).padStart(2,'0') + 'm' : 'Starting now';
+      const display = timer.querySelector('.timer');
+      if (!remaining) { display.textContent = 'Starting now'; return; }
+      const values = [Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
+      if (!display.children.length) {
+        display.replaceChildren(...['d','h','m','s'].map(unit=>{
+          const part=document.createElement('span');
+          part.dataset.unit=unit;
+          return part;
+        }));
+      }
+      values.forEach((v,i)=>display.children[i].textContent=String(v).padStart(2,'0')+display.children[i].dataset.unit);
     };
     tick();
     const interval = setInterval(tick, 1000);

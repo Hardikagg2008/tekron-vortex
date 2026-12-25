@@ -45,6 +45,7 @@ def register_team(user,event_id,team,players):
     event.allocated += 1
     event.save(update_fields=["allocated"])
     if event.fee: Payment.objects.create(registration=reg,amount=event.fee)
+    else: enqueue("confirmation",{"registration":str(reg.pk)})
     enqueue("sheets",{"registration":str(reg.pk)})
     return reg, True
 
@@ -61,4 +62,5 @@ def settle(payment_id,order,txn,amount):
     if p.state!="pending": raise ValueError("Payment no longer pending")
     p.state="paid"; p.transaction=txn; p.save()
     Registration.objects.filter(pk=p.registration_id).update(status="confirmed")
+    enqueue("confirmation",{"registration":str(p.registration_id)})
     enqueue("sheets",{"registration":str(p.registration_id)})

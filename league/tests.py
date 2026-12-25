@@ -128,3 +128,56 @@ class ConcurrentSlotsTest(TransactionTestCase):
             self.assertEqual(sum(pool.map(attempt,range(8))),1)
         event.refresh_from_db()
         self.assertEqual(event.allocated,1)
+
+class RegistrationJourney(TestCase):
+    def setUp(self):
+        start=timezone.now()+timedelta(days=2)
+        self.event=Tournament.objects.create(name="Squad Cup",starts=start,ends=start+timedelta(hours=3),slots=5,mode="squad",open=True)
+        self.path=f"/register/bgmi/squad?event={self.event.pk}"
+        self.credentials={"email":"roster@example.com","password":"LongRoster!234"}
+
+    def test_login_keeps_selection(self):
+        player=User.objects.create_user(username=self.credentials["email"],**self.credentials)
+        Account.objects.create(user=player,verified=True)
+        self.assertRedirects(self.client.get(self.path),"/login")
+        self.assertRedirects(self.client.post("/login",self.credentials),self.path)
+        self.assertContains(self.client.get(self.path), f'value="{self.event.pk}" selected')
+
+    def test_new_account_returns_after_verification(self):
+        self.client.get(self.path)
+        self.assertRedirects(self.client.post("/signup",self.credentials),"/verify-email")
+        self.assertRedirects(self.client.get(self.path),"/verify-email")
+        token=Job.objects.get(kind="email").payload["url"].split("token=")[1]
+        self.assertRedirects(self.client.post("/verify-email",{"token":token}),self.path)
+
+    def test_availability(self):
+        self.assertEqual(self.client.get("/availability").json(),{str(self.event.pk):5})
+        self.event.open=False
+        self.event.save()
+        self.assertEqual(self.client.get("/availability").json(),{})
+        self.assertRedirects(self.client.get(self.path),"/tournament")
+
+    def test_results_and_rules(self):
+        from unittest.mock import patch
+        rows=[{"team":"Alpha","kills":3,"points":5},{"team":"Beta","kills":4,"points":7}]
+        matches=[{"name":"Round 1","rows":rows},{"name":"Round 2","rows":rows[:1]}]
+        data={"tournaments":{str(self.event.pk):{"matches":matches}}}
+        with patch("league.views.published_content",return_value=data):
+            self.assertContains(self.client.get("/"),"Leaderboard")
+            page=self.client.get(f"/tournament/{self.event.pk}")
+            self.assertContains(page,"6 kills · 10 pts")
+            self.assertContains(page,"#1 &nbsp; Alpha")
+        download=self.client.get(f"/tournament/{self.event.pk}?download=rules")
+        self.assertIn("attachment", download["Content-Disposition"])
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_confirmation_email(self):
+        from django.core import mail
+        user=User.objects.create_user(username=self.credentials["email"],**self.credentials)
+        Account.objects.create(user=user,verified=True)
+        players=[(str(i),str(123456+i)) for i in range(4)]
+        team,_=register_team(user,self.event.pk,"Team",players)
+        register_team(user,self.event.pk,"Team",players)
+        drain_jobs()
+        self.assertEqual(len(mail.outbox),1)
+        self.assertIn(str(team.pk),mail.outbox[0].body)

@@ -51,7 +51,7 @@ async function playIntro() {
   if (dialog.open) return;
   saveSeen();
   const current = ++generation;
-  dialog.querySelector('#intro-stage').textContent = 'Battlefield approach';
+  dialog.querySelector('#intro-stage').textContent = 'Transport inbound';
   dialog.showModal();
   heroScene?.pause();
   media.pause();
@@ -76,10 +76,10 @@ async function playIntro() {
         clearTimeout(watchdog); watchdog = setTimeout(() => closeIntro(), 2200);
       },
       stage: progress => {
-        if (progress > .8) {
+        if (progress > .84) {
           dialog.classList.add('reveal');
-          dialog.querySelector('#intro-stage').textContent = 'Tekron Vortex presents';
-        } else if (progress > .54) dialog.querySelector('#intro-stage').textContent = 'Supply crate opening';
+          dialog.querySelector('#intro-stage').textContent = 'Drop secured';
+        } else if (progress > .62) dialog.querySelector('#intro-stage').textContent = 'Touchdown';
         else if (progress > .12) dialog.querySelector('#intro-stage').textContent = 'Supply drop incoming';
       }
     });
@@ -101,7 +101,7 @@ if (hero) {
     }, {rootMargin:'120px'});
     observer.observe(hero);
   } else mountHero();
-  if (!seen() && !reduced.matches) {
+  if (!location.hash && !seen() && !reduced.matches) {
     const start = () => { if (!seen()) playIntro(); };
     if ('requestIdleCallback' in window) requestIdleCallback(start, {timeout:1500});
     else setTimeout(start, 500);

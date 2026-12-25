@@ -19,6 +19,10 @@ class Tournament(models.Model):
     match_info = models.TextField(blank=True)
     announcement = models.TextField(blank=True)
     @property
+    def remaining(self):
+        return self.slots - self.allocated if self.open else 0
+
+    @property
     def fee_rupees(self):
         from decimal import Decimal
         return Decimal(self.fee) / 100

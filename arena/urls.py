@@ -1,7 +1,7 @@
 from django.urls import path, re_path
 from league import views
 urlpatterns = [
-    path("",views.home),
+    path("",views.home), path("availability",views.availability),
     path("tournament/<int:pk>",views.tournament_detail),
     path("signup",views.signup),path("login",views.signin),path("logout",views.signout),
     path("verify-email",views.verify),path("forgot-password",views.forgot),

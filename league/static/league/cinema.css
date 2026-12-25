@@ -78,3 +78,102 @@
 .film-grain{position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('grain.svg') repeat;opacity:.045}
 @media(max-width:600px){.scene-poster{right:15%;top:12%;width:70%;height:34%}}
 @media(prefers-reduced-motion:reduce){.atmosphere-rays{display:none}}
+
+/* Tournament landing page */
+[hidden]{display:none!important}
+.cinema-home .site-header{position:fixed;inset:0 0 auto;padding:12px 4%;display:flex;justify-content:space-between;background:linear-gradient(#08060dfc,#0b0813ec);border-bottom:1px solid #ffffff16;z-index:10}
+@media(min-width:851px){
+ .cinema-home .site-header nav{background:transparent;border:0;clip-path:none;padding:10px 0}
+ .cinema-home .desktop-account{margin:0}
+}
+.cinema-home main{max-width:none;width:100%;margin:0;padding:0}
+.cinema-home .cinema-copy{left:7%;width:min(49%,660px)}
+.cinema-home .cinema-hero{min-height:670px}
+.cinema-home .signal{background:#ff714a;box-shadow:0 0 16px #ff5024}
+.timer{display:flex;gap:5px;font-variant-numeric:tabular-nums}
+.timer span{background:#27193a;border-radius:4px;padding:2px 6px}
+.zone{width:min(1160px,86%);margin:auto;padding:clamp(48px,6vw,94px) 0;scroll-margin-top:64px;border-top:1px solid var(--line)}
+.zone h2{font-size:clamp(38px,5vw,78px);letter-spacing:-.055em;line-height:1.02;margin:16px 0 36px}
+.lineup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px}
+.formation{--tint:#c79aff;--pos:0%;position:relative;border:1px solid #463454;background:#110d19;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,border-color .25s}
+.formation.duo{--pos:50%;--tint:#75caff}
+.formation.squad{--pos:100%;--tint:#ff9064}
+.portrait{height:clamp(240px,24vw,340px);background:linear-gradient(transparent 45%,#110d19),url('formations.jpg') var(--pos) 25% / 300% auto no-repeat}
+.spec{margin:-88px 0 0;padding:0 24px 24px;position:relative;display:flex;flex-direction:column;flex:1}
+.spec small{color:#fff;font:700 12px monospace;letter-spacing:.13em;text-transform:uppercase;text-shadow:0 2px 5px black}
+.spec h3{font:900 italic clamp(44px,4.2vw,70px)/1 system-ui;letter-spacing:-.06em;margin:4px 0 22px}
+.spec p{color:#b8aec9;margin:2px 0 23px;font-size:14px}
+.event-title{font-weight:700;overflow-wrap:anywhere}
+.stock,.payout,.fixture{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.stock{margin-top:auto;font-size:14px}
+.stock span,.spec [data-full]{color:var(--tint)}
+.spec progress{width:100%;height:6px;accent-color:var(--tint);margin:10px 0 20px}
+.spec .accent{text-transform:capitalize}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .formation:hover,.formation:focus-within{transform:perspective(950px) translateY(-5px) rotateX(2deg);border-color:var(--tint)}
+}
+.awards{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;background:radial-gradient(ellipse at 75% 70%,#6b33aa3d,transparent 50%)}
+.awards img{width:100%;height:auto}
+.payout,.fixture,.zone details{padding:20px 0;border-top:1px solid var(--line)}
+.payout strong,.fixture time,.zone details a{color:var(--lavender)}
+.payout strong{text-align:right;font-size:clamp(17px,1.6vw,26px)}
+.fixture b{flex:1;margin-left:5%;overflow-wrap:anywhere}
+.zone summary{cursor:pointer;list-style:none;font-weight:650;font-size:clamp(17px,1.6vw,24px);display:flex;justify-content:space-between;gap:16px}
+.zone summary:after{content:'+';color:var(--lavender)}
+.zone details[open] summary:after{content:'−'}
+.zone details p{color:#cec6de;max-width:680px}
+.enlist{text-align:center;background:radial-gradient(ellipse at bottom,#6b33aa40,transparent 70%)}
+.mobile-join{display:none}
+@media(max-width:1050px){
+ .cinema-home .site-header{gap:10px;padding:10px 3%}
+ .cinema-home .brand small{display:none}
+ .cinema-home .site-header nav{gap:10px}
+ .cinema-home .site-header nav a:not(.accent){letter-spacing:.04em}
+ .cinema-home .desktop-account{gap:8px}
+}
+@media(max-width:850px){
+ .cinema-home .cinema-copy{left:5%;width:58%}
+ .awards{grid-template-columns:1fr}
+ .awards img{max-width:390px;margin:auto}
+}
+@media(max-width:600px){
+ .cinema-home .cinema-copy{width:90%;bottom:35px;top:auto;transform:none}
+ .cinema-home .cinema-hero{height:auto;min-height:max(700px,100svh);display:flex;align-items:flex-end}
+ .cinema-home .cinema-copy{position:relative;bottom:auto;padding:clamp(280px,41svh,420px) 0 40px}
+ .cinema-home .cinema-hero .hero-scene{inset:56px 0 auto;height:clamp(235px,36svh,380px);mask-image:none}
+ .cinema-home .hero-facts{gap:12px;margin:16px 0}
+ .cinema-home .hero-facts>div{padding-left:7px}
+ .cinema-home .hero-facts strong{font-size:13px}
+ .timer span{padding:2px 3px}
+ .cinema-home .scroll-cue,.cinema-home .scene-coordinate{display:none}
+ .cinema-copy .actions>*{min-height:46px}
+ .zone{width:90%}
+ .fixture{display:grid;gap:5px}
+ .fixture b{margin:0;grid-row:1}
+ .fixture span{display:none}
+ .portrait{height:275px}
+ .mobile-join.visible{position:fixed;display:flex;bottom:max(12px,env(safe-area-inset-bottom));left:5%;width:90%;z-index:5;box-shadow:0 0 24px #08060d}
+ .cinema-home footer{padding-bottom:90px}
+}
+
+/* Valley — keep the WebGL plane aligned with the daylight backdrop. */
+.cinema-home .cinema-hero .hero-scene{inset:0;height:auto;mask-image:none;-webkit-mask-image:none;overflow:hidden}
+.cinema-home .scene canvas{position:absolute;inset:0}
+.cinema-home .cinema-hero,.cinema-home #intro-dialog,.cinema-home .sky-layer{background:#304050 url('valley.jpg') center/cover no-repeat}
+.cinema-home .hero-shade{background:linear-gradient(90deg,#090613f7,#110b22dc 29%,#110b2266 51%,transparent 72%),linear-gradient(0deg,#08060d,transparent 20%,transparent 80%,#0d08175e)}
+.cinema-home .cinema-copy .actions .accent{background:#ffae36;border-color:#ffc061;color:#160e05;box-shadow:0 3px 24px #ff810024}
+.cinema-home .cinema-copy .actions .accent:hover{background:#ffcb6d}
+.cinema-home .cinema-copy .actions button{background:#100c1dda;border-color:#c7bdde70}
+.cinema-home .intro-overlay{bottom:0;padding:48px 12px 22px;background:linear-gradient(transparent,#080610bb);text-shadow:0 2px 9px #000}
+.cinema-home #intro-stage{color:#fff;letter-spacing:.22em}
+.cinema-home .intro-logo{color:#fff;margin:0;font:italic 950 clamp(24px,4.4vw,68px)/1.12 system-ui;letter-spacing:-.045em}
+.cinema-home .intro-logo span{color:#ffb63e}
+.cinema-home #skip{background:#100b18ad;border:1px solid #fff7}
+.cinema-home .scene-coordinate{color:#fff;text-shadow:0 2px 6px black}
+@media(max-width:600px){
+ .cinema-home .cinema-hero .hero-scene{inset:60px 0 auto;height:clamp(252px,40svh,415px);mask-image:linear-gradient(#000 80%,transparent);-webkit-mask-image:linear-gradient(#000 80%,transparent)}
+ .cinema-home .cinema-hero,.cinema-home .sky-layer{background:#08060d}
+ .cinema-home .hero-shade{background:linear-gradient(0deg,#08060d 0%,transparent 55%)}
+ .cinema-home .cinema-copy{padding-top:clamp(313px,48svh,480px)}
+ .cinema-home .intro-overlay{padding-bottom:9svh}
+}

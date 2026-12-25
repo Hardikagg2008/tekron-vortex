@@ -30,6 +30,13 @@ def drain_jobs():
         try:
             if job.kind=="email":
                 send_mail("Tekron Vortex account "+job.payload["purpose"],"Open this link within 30 minutes:\n"+job.payload["url"],settings.DEFAULT_FROM_EMAIL,[job.payload["to"]],fail_silently=False)
+            elif job.kind=="confirmation":
+                reg = Registration.objects.select_related("tournament").get(pk=job.payload["registration"])
+                if reg.status in ("confirmed", "approved"):
+                    send_mail("Tekron Vortex registration confirmed",
+                              f"{reg.team} is registered for {reg.tournament.name}.\nTeam ID: {reg.pk}\n"
+                              f"Match updates: {settings.PUBLIC_URL}/dashboard",
+                              settings.DEFAULT_FROM_EMAIL,[reg.email],fail_silently=False)
             elif job.kind=="sheets": sync_sheet(job.payload["registration"])
             else: raise ValueError("Unknown job")
         except Exception as e:
