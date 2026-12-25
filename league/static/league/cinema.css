@@ -233,3 +233,17 @@ html:has(#intro-dialog[open]){overflow:hidden}
  .cinema-home .scroll-cue,.cinema-home .scene-coordinate{display:none}
  .cinema-home .eyebrow{letter-spacing:.11em}
 }
+
+
+/* Keep the field clear until the smoke reveal. */
+.cinema-home #intro-dialog .intro-overlay::after,
+.cinema-home #intro-dialog.story #intro-stage{display:none}
+.cinema-home #intro-dialog.story .intro-overlay{background:none;pointer-events:none}
+.cinema-home #intro-dialog #skip,.cinema-home #intro-dialog #intro-sound{
+ position:absolute;top:max(14px,env(safe-area-inset-top));z-index:5;
+ padding:9px 14px;min-height:44px;border:1px solid #ffffff59;
+ background:#100f0e99;color:#fff;font-size:13px;backdrop-filter:blur(7px)
+}
+.cinema-home #intro-dialog #intro-sound{left:max(14px,env(safe-area-inset-left))}
+.cinema-home #intro-dialog #skip{right:max(14px,env(safe-area-inset-right))}
+.cinema-home #intro-dialog #intro-sound[aria-pressed=true]{border-color:#ffbc55;color:#ffda96}

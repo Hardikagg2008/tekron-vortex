@@ -27,13 +27,13 @@ function closeIntro(immediate = false) {
   else exitTimer = setTimeout(finish, 260);
 }
 
-async function playIntro() {
+async function playIntro(event) {
   if (dialog.open) return;
   saveSeen();
   const current = ++generation;
-  dialog.querySelector('#intro-stage').textContent = 'Signal flare';
+  dialog.querySelector('#intro-stage').textContent = '';
   dialog.querySelector('.intro-logo').innerHTML='TEKRON <i>×</i> <span>VORTEX</span>';
-  dialog.style.setProperty('--flight','0%');
+
   dialog.showModal();
 
   media.pause();
@@ -43,6 +43,13 @@ async function playIntro() {
     watchdog = setTimeout(() => closeIntro(true), 2200);
     return;
   }
+  // A deliberate replay is a user gesture. Automatic playback stays quiet.
+  let audio=null;
+  try{
+    if(event?.isTrusted && localStorage.getItem('vortex-muted')!=='1'){
+      audio=new AudioContext();audio.resume().catch(()=>{});
+    }
+  }catch{}
   const fail=()=>{
     if (current !== generation || !dialog.open) return;
     clearTimeout(watchdog);
@@ -56,16 +63,16 @@ async function playIntro() {
     const { playStory } = await import('./story.js');
     if (current !== generation || !dialog.open) return;
     const story=await playStory(dialog.querySelector('.intro-scene'),{
-      weak, onComplete:()=>closeIntro(),onFailure:fail,
+      weak, audio, onComplete:()=>closeIntro(),onFailure:fail,
       active:()=>current===generation && dialog.open
     });
     if (!story) return;
-    introScene=story;
+    introScene=story;audio=null;
     clearTimeout(watchdog);
   } catch (error) {
     console.error(error);
     fail();
-  }
+  }finally{audio?.close().catch(()=>{})}
 }
 document.querySelector('#intro')?.addEventListener('click', playIntro);
 document.querySelector('#skip')?.addEventListener('click', () => closeIntro(true));

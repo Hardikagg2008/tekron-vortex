@@ -1,6 +1,6 @@
 // First-person supply drop. Compositing space matches the supplied 16:9 camera.
 const portrait=matchMedia('(max-aspect-ratio: 4/5)');
-const W=1344,H=756, duration=17.5;
+const W=1344,H=756, duration=14;
 const clamp=x=>Math.max(0,Math.min(x,1));
 function ease(a,b,t){const x=clamp((t-a)/(b-a));return x*x*(3-2*x)}
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -65,14 +65,17 @@ export function sequence(c,art,weak,model=null){
   }
   function field(tilt,travel=0){
     const scale=1.04+.6*tilt+.14*travel;
-    c.drawImage(art.field,W*(1-scale)/2,-12-70*travel,W*scale,H*scale);
+    c.save();
+    const blur=1.7*Math.sin(Math.PI*travel)+2.2*travel;
+    if(blur>.1)c.filter='blur('+blur.toFixed(1)+'px)';
+    c.drawImage(art.field,W*(1-scale)/2,-12-70*travel,W*scale,H*scale);c.restore();
   }
   function flare(t){
     const age=t-1.05,kick=age<0?0:Math.sin(age*18)*Math.exp(-age*6);
     const raise=1-ease(0,.88,t),exit=ease(1.67,2.95,t);
-    const x=729+122*raise,y=292+431*raise+550*exit;
+    const x=729+122*raise+4*Math.sin(3*t),y=292+431*raise+550*exit+5*Math.sin(4*t);
 
-    sprite(art.gun,x,y-28*kick,729,292,1.08,.25*raise-.12*kick+.21*exit);
+    sprite(art.gun,x,y-42*kick,729,292,1.08,.25*raise-.16*kick+.21*exit);
     if(age<0)return;
     for(let i=0;i<40;i++){
       const u=Math.max(0,age-i*.036);
@@ -186,9 +189,9 @@ export function sequence(c,art,weak,model=null){
     }
     if(inflate>0&&age<3.1){
       for(const side of [-1,1,0]){
-        const fall=ease(.02,1.24+.16*side,age);
-        const cx=x+size*(side*112*inflate+fall*239+drift*36*Math.sin(r*2.7));
-        const cy=mix(y-size*(110+inflate*(side?393:305)),foot-size*(28+side*9),fall);
+        const fall=ease(.02,.99+.11*side,age);
+        const cx=x+size*(side*100*inflate+fall*(portrait.matches?164:208)+drift*36*Math.sin(r*2.7));
+        const cy=mix(y-size*(110+inflate*(side?393:305)),foot-size*(112+side*9),fall);
         c.save();c.globalAlpha=inflate*(1-ease(.12,.81,age));
         for(let j=-5;j<=5;j++){
           c.strokeStyle='#3527199c';c.lineWidth=.75;c.beginPath();
@@ -196,9 +199,9 @@ export function sequence(c,art,weak,model=null){
           c.quadraticCurveTo((cx+x)/2+j*14*size, (cy+y)/2-49*size+fall*220, x+Math.sign(j)*85*size,y-98*size);c.stroke();
         }
         c.restore();
-        c.save();c.translate(cx,cy);c.scale(1+.22*fall,1-.77*fall);
-        c.globalAlpha=1-ease(1.78,2.5,age);
-        canopy(0,0,83*size,.13*side+.54*Math.sin(fall*Math.PI),inflate,side);
+        c.save();c.translate(cx,cy);c.scale(1+.09*fall,1-.06*fall);
+        c.globalAlpha=1-ease(2.16,2.68,age);
+        canopy(0,0,83*size,.1*side+1.44*fall+.17*Math.sin(fall*Math.PI),inflate,side);
         c.restore();
       }
     }
@@ -267,17 +270,13 @@ export function sequence(c,art,weak,model=null){
     c.save();c.translate(-5*sway,10*shake+4*speed*Math.cos(phase*2));
     field(.62+.38*ease(1.65,3.7,t)-ease(6.25,9.1,t),run);
     c.restore();
-    const {top,base,rim,hands}=model.draw(c,t,portrait.matches);
+    const {base,rim,hands}=model.draw(c,t,portrait.matches);
     if(t<4.4)flare(t);
     if(t<8.6){
       for(let i=0;i<9;i++)puff(4,90+i*163+t*7,230+Math.sin(i*3)*86,330,.087*(1-ease(7,8.6,t)),i+.03*t);
     }
     if(age<0)return;
-    const x=base.x,foot=base.y,size=Math.min(3,Math.max(.5,(base.y-rim.y)/184));
-    for(let i=0;i<36;i++){
-      const d=(age-i*.071)%(36*.071);if(d<0||d>2.45)continue;
-      puff(i%3,top.x+(Math.sin(d*3+i)*25+47*d)*size,top.y-d*266*size,(67+136*d)*size,.68*(1-d/2.5),i+d*.84);
-    }
+    const x=base.x,foot=base.y;
     if(age<1.9){
       // Impact grit follows ballistic arcs, finer dust travels farther in the wind.
       for(let i=0;i<110;i++){
@@ -348,20 +347,150 @@ export function sequence(c,art,weak,model=null){
   }
   return t=>{
     c.save();
-    const zoom=1+.39*ease(12.2,14.6,t);
+    const aim=ease(.15,1.01,t)*(1-ease(1.62,3.4,t));
+    const recoil=t>1.05?Math.sin((t-1.05)*15)*Math.exp(-(t-1.05)*6):0;
+    const zoom=1+.055*aim+.39*ease(12.2,14.6,t);
+    c.translate(2*aim*Math.sin(3*t),aim*(3*Math.sin(4*t)+31*recoil));
+    const sprint=ease(10.1,11.35,t);
+    const velocity=Math.sin(Math.PI*sprint);
     c.save();c.translate(672,300);c.scale(zoom,zoom);c.translate(-672,-300);
     if(model){
       try{perspectiveDrop(t)}
       catch(error){console.warn('Switching to canvas playback',error);model=null;fieldDrop(t)}
     }else fieldDrop(t);
     c.restore();
+    if(velocity>.01){
+      c.save();c.globalAlpha=.17*velocity;
+      c.drawImage(c.canvas,-8*velocity,-5*velocity,W+16*velocity,H+10*velocity);
+      c.restore();
+    }
     if(t>13.0)fogFrame(t);
     if(t<.42){c.fillStyle='rgba(0,0,0,'+(1-t/.42)+')';c.fillRect(0,0,W,H)}
     c.restore();
   };
 }
 
-export async function playStory(container,{weak,onComplete,onFailure,active}){
+// Smooth monotone time remapping preserves the original shot choreography.
+const beats=[[0,0],[.75,1.05],[2,3.12],[5,4.96],[8,9.1],[8.55,10.1],[9.5,11.35],[11,13.12],[12.35,15.04],[14,17.5]];
+function sceneTime(seconds){
+  const slope=i=>(beats[i+1][1]-beats[i][1])/(beats[i+1][0]-beats[i][0]);
+  const tangent=i=>i===0?slope(0):i===beats.length-1?slope(i-1):2/(1/slope(i-1)+1/slope(i));
+  const i=beats.findIndex(([time])=>time>seconds)-1;
+  if(i<0)return seconds<=0?0:17.5;
+  const [start,a]=beats[i],[end,b]=beats[i+1],dt=end-start,u=(seconds-start)/dt;
+  return mix(a,b,u*u*(3-2*u))+dt*u*(1-u)*((1-u)*tangent(i)-u*tangent(i+1));
+}
+
+// A deterministic stereo effects bed. It can start at any offset after unmute
+// and has no network dependency. Timing is in playback seconds.
+function makeEffects(ctx){
+  const hz=24000,buffer=ctx.createBuffer(2,14*hz,hz);
+  const left=buffer.getChannelData(0),right=buffer.getChannelData(1);
+  let seed=7931;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223|0)/2147483648);
+  const sin=Math.sin,rad=2*Math.PI;
+  function layer(start,length,pan,sample){
+    const first=Math.round(start*hz),end=Math.min(left.length,first+Math.round(length*hz));
+    for(let i=first;i<end;i++){
+      const t=(i-first)/hz,u=t/length,p=typeof pan==='function'?pan(t,u):pan;
+      const level=sample(t,u)*Math.min(1,t*600,(end-i)/240);
+      left[i]+=level*Math.sqrt(.5-.5*p);right[i]+=level*Math.sqrt(.5+.5*p);
+    }
+  }
+  function air(start,len,pan,low,high,envelope){
+    let slow=0,fast=0;
+    const a=1-Math.exp(-rad*low/hz),b=1-Math.exp(-rad*high/hz);
+    layer(start,len,pan,(t,u)=>{
+      const n=random();slow+=a*(n-slow);fast+=b*(n-fast);
+      return (fast-slow)*envelope(t,u);
+    });
+  }
+  function hit(at,pan,gain,base,decay){
+    layer(at,decay*6,pan,t=>gain*Math.exp(-t/decay)*sin(rad*base*(t+.038*(1-Math.exp(-43*t)))));
+    air(at,.45,pan,120,3600,t=>gain*.81*Math.exp(-39*t));
+  }
+  function metal(at,pan,level){
+    for(const [f,d] of [[397,.16],[717,.11],[1373,.062],[2810,.03]]){
+      layer(at,d*6,pan,t=>level*Math.exp(-t/d)*sin(rad*f*t));
+    }
+  }
+  for(const side of [-1,1]){
+    air(0,14,.74*side,68,610,(t,u)=>.23*(.7+.21*sin(2.4*t+side)+.09*sin(5*t))*Math.min(1,t*3,(1-u)*6));
+    air(0,13,.8*side,1300,5400,(t,u)=>.026*(1+.5*sin(3*t+side))*Math.min(1,t*2,(1-u)*7));
+  }
+  hit(.75,.15,.78,92,.083);
+  air(.75,.86,.14,340,8600,t=>.85*Math.exp(-24*t)+.12*Math.exp(-4*t));
+  layer(.79,1.5,(t,u)=>.1-.72*u,(t,u)=>.074*sin(rad*(1440*t-273*t*t)+.81*sin(31*t))*sin(Math.PI*u)**.7);
+  air(.81,1.42,-.32,1050,6800,t=>.19*Math.exp(-1.7*t));
+  // Four engines with a Doppler shift and independent propeller phases.
+  const pass=t=>Math.tanh((t-2.53)*1.17)*.89;
+  const proximity=t=>1/(1+1.6*(t-2.53)**2);
+  for(let j=0;j<4;j++){
+    let phase=0;
+    layer(1.48,5.63,pass,(t,u)=>{
+      phase+=rad*(49+j*.73-9*pass(t)+.34*sin(9*t+j))/hz;
+      return (.12*sin(phase)+.052*sin(phase*2)+.027*sin(phase*4))*proximity(t)*Math.min(1,u*6,(1-u)*6);
+    });
+  }
+  air(1.48,5.63,pass,34,760,(t,u)=>1.36*proximity(t)*(.82+.18*sin(281*t))*Math.min(1,u*6,(1-u)*6));
+  for(let k=0;k<15;k++){
+    const at=5.1+k*.23+.04*random();
+    air(at,.32,.53*random(),390,3650,(t,u)=>(k<3?.32:.145)*sin(Math.PI*u)**2*(.7+.3*sin(76*t)));
+  }
+  hit(8,0,.92,49,.245);metal(8.025,.13,.088);
+  air(8,.85,0,46,720,t=>1.78*Math.exp(-5*t));
+  for(let i=0;i<25;i++)hit(8.05+.45*random()**2,random()*.7,.06,160+80*random(),.023);
+  for(const [i,at] of [8.6,8.91,9.23].entries()){
+    const side=i%2?.31:-.31;
+    hit(at,side,.37,83,.062);
+    air(at-.03,.24,side,390,4600,(t,u)=>.27*sin(Math.PI*u)*Math.exp(-7*t));
+  }
+  for(const at of [9.58,9.68,10.89]){hit(at,0,.29,150,.045);metal(at,.12,.115)}
+  layer(9.79,1.07,-.09,(t,u)=>.074*sin(Math.PI*u)*sin(rad*(284*t-52*t*t)+.84*sin(68*t)+.19*random()));
+  air(9.82,1.12,-.13,420,2080,(t,u)=>.17*sin(Math.PI*u));
+  for(const side of [-1,1])air(10.8,2.5,.65*side,160,4100,(t,u)=>.36*sin(Math.PI*u)**2);
+  hit(12.35,0,.81,45,.41);
+  layer(12.35,1.65,0,t=>.21*sin(rad*(92*t-8*t*t))*Math.exp(-2.4*t));
+  for(const channel of [left,right])for(let i=0;i<channel.length;i++){
+    channel[i]=.89*Math.tanh(channel[i])*Math.min(1,(channel.length-i)/3600);
+  }
+  return buffer;
+}
+
+function soundControl(dialog,initial,getTime){
+  let ctx=initial,source,buffer,enabled=!!initial;
+  const button=document.createElement('button');
+  button.id='intro-sound';button.type='button';
+  dialog.append(button);
+  function label(){
+    button.setAttribute('aria-pressed',String(enabled));
+    button.textContent=enabled?'Sound on':'Sound off';
+  }
+  function stop(){
+    if(source){source.stop();source.disconnect();source=null}
+  }
+  function sync(){
+    stop();
+    if(!enabled||document.hidden||getTime()>=14)return;
+    buffer ||= makeEffects(ctx);
+    source=ctx.createBufferSource();source.buffer=buffer;
+    source.connect(ctx.destination);source.start(0,getTime());
+  }
+  function toggle(){
+    enabled=!enabled;
+    if(enabled){
+      ctx ||= new AudioContext();
+      ctx.resume().catch(()=>{enabled=false;stop();label()});
+    }
+    try{localStorage.setItem('vortex-muted',enabled?'0':'1')}catch{}
+    label();sync();
+  }
+  button.addEventListener('click',toggle);
+  label();
+  return {sync,dispose(){stop();button.remove();ctx?.close().catch(()=>{})}};
+}
+
+export async function playStory(container,{weak,audio,onComplete,onFailure,active}){
   const [images,module]=await Promise.all([load(),import('./drop3d.js').catch(()=>null)]);
   if(!active())return null;
   const art=assets(images);
@@ -373,38 +502,37 @@ export async function playStory(container,{weak,onComplete,onFailure,active}){
   const overlay=dialog.querySelector('.intro-overlay');
   const logo=overlay.querySelector('h2');
   logo.setAttribute('aria-label','Tekron × Vortex');
-  const stage=overlay.querySelector('#intro-stage');
-  const cues=[[0,'Signal flare'],[3.12,'Transport inbound'],[4.96,'Supply drop'],[9.1,'Touchdown'],[10.1,'Approach'],[11.35,'Opening crate'],[13.12,''],[14.9,'']];
-  let raf=0,last=0,clock=0,ended=false;
+  let raf=0,last=0,seconds=0,ended=false;
+  const sound=soundControl(dialog,audio,()=>seconds);
   container.append(canvas);container.classList.add('ready');
   dialog.classList.add('story');
-  function reset(){last=0}
+  function reset(){last=0;sound.sync()}
   document.addEventListener('visibilitychange',reset);
   function frame(now){
     if(ended)return;
     if(!document.hidden&&(!last||now-last>=(weak?30:0))){
-      clock+=last?Math.min(.12,(now-last)/1000):0;last=now;
+      seconds+=last?(now-last)/1000:0;
+      const clock=sceneTime(seconds);
+      last=now;
       // Pan from the muzzle to the flare, then track the aircraft to release.
       if(portrait.matches){
         const focus=60-39*ease(1,2.45,clock)+33*ease(2.7,5,clock)-4*ease(5,6.5,clock);
         canvas.style.objectPosition=focus+'% 50%';
       }else canvas.style.objectPosition='';
       try{draw(clock)}catch(err){console.error(err);dispose();onFailure();return}
-      const cue=cues.filter(v=>clock>=v[0]).at(-1)[1];
-      if(stage.textContent!==cue)stage.textContent=cue;
-      dialog.style.setProperty('--flight',100*clock/duration+'%');
       dialog.classList.toggle('fogging',clock>=14.54);
       dialog.classList.toggle('reveal',clock>=15.04);
       dialog.style.setProperty('--clearing',ease(15.04,16.55,clock));
-      if(clock>=duration){onComplete();return}
+      if(seconds>=duration){onComplete();return}
     }
     raf=requestAnimationFrame(frame);
   }
   function dispose(){
-    if(ended)return;ended=true;cancelAnimationFrame(raf);canvas.remove();model?.dispose();
+    if(ended)return;ended=true;cancelAnimationFrame(raf);canvas.remove();sound.dispose();model?.dispose();
     dialog.classList.remove('story','fogging');dialog.style.removeProperty('--clearing');
     document.removeEventListener('visibilitychange',reset);
   }
+  sound.sync();
   raf=requestAnimationFrame(frame);
   return {dispose};
 }
