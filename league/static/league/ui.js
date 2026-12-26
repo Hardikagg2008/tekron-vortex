@@ -64,3 +64,174 @@
     form.querySelectorAll('button:disabled').forEach(button => { button.disabled = false; });
   }));
 })();
+
+(() => {
+  const cards = [...document.querySelectorAll('.formation')];
+  function select(card) {
+    for (const item of cards) {
+      const active = item === card;
+      item.classList.toggle('selected', active);
+      item.querySelector('.portrait').setAttribute('aria-pressed', String(active));
+      item.querySelector('.portrait span').textContent = active ? '✓ Selected' : item.querySelector('.portrait').getAttribute('aria-label');
+    }
+    const action = card.querySelector('[data-join]:not([hidden]),[data-full]:not([hidden])');
+    if (action) {
+      action.focus({preventScroll:true});
+      action.scrollIntoView({block:'nearest'});
+    }
+  }
+  cards.forEach(card => {
+    const portrait = card.querySelector('.portrait');
+    portrait.addEventListener('click', () => select(card));
+    const fine = matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
+    portrait.addEventListener('pointermove', event => {
+      if (!fine.matches) return;
+      const rect = portrait.getBoundingClientRect();
+      portrait.style.setProperty('--pan-x', (0.5 - (event.clientX - rect.left) / rect.width) * 18 + 'px');
+      portrait.style.setProperty('--pan-y', (0.5 - (event.clientY - rect.top) / rect.height) * 12 + 'px');
+    });
+    portrait.addEventListener('pointerleave', () => {
+      portrait.style.removeProperty('--pan-x');
+      portrait.style.removeProperty('--pan-y');
+    });
+  });
+
+  const sound = document.querySelector('#menu-audio');
+  // A short filtered noise burst for switches and a double latch for squad selection.
+  let audio, noise;
+  function setSound(on) {
+    sound.setAttribute('aria-pressed', String(on));
+    sound.title = on ? 'Mute menu sound' : 'Enable menu sound';
+  }
+  if (sound && !window.AudioContext) sound.hidden = true;
+  sound?.addEventListener('click', () => {
+    if (sound.getAttribute('aria-pressed') === 'true') return setSound(false);
+    try {
+      audio ??= new AudioContext();
+      if (!noise) {
+        noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * .08), audio.sampleRate);
+        const samples = noise.getChannelData(0);
+        for (let i=0; i<samples.length; i++) samples[i] = Math.random()*2-1;
+      }
+      audio.resume().catch(() => setSound(false));
+      setSound(true);
+    } catch { setSound(false); }
+  });
+  function clickSound(frequency, offset=0) {
+    const source = audio.createBufferSource();
+    const filter = audio.createBiquadFilter();
+    const gain = audio.createGain();
+    const start = audio.currentTime + offset;
+    source.buffer = noise;
+    filter.type = 'bandpass';
+    filter.frequency.value = frequency;
+    gain.gain.setValueAtTime(.13, start);
+    gain.gain.exponentialRampToValueAtTime(.0001, start+.07);
+    source.connect(filter).connect(gain).connect(audio.destination);
+    source.start(start);
+  }
+  document.addEventListener('click', event => {
+    if (!audio || sound.getAttribute('aria-pressed') !== 'true') return;
+    const control = event.target.closest('a,button,summary');
+    if (!control) return;
+    if (control.closest('#intro-dialog')) {
+      if (control.id === 'intro-sound' && control.getAttribute('aria-pressed') === 'false') setSound(false);
+      return;
+    }
+    if (control.matches('.portrait')) {
+      clickSound(620);
+      clickSound(1700, .055);
+    } else if (control.matches('summary')) {
+      clickSound(control.parentElement.open ? 700 : 2200);
+    } else clickSound(1300);
+  });
+
+  document.querySelectorAll('.roster').forEach(form => {
+    function update() {
+      const slots = [...form.querySelectorAll('fieldset')];
+      const ids = slots.map(slot => slot.querySelector('[name^="uid"]').value);
+      let count = 0;
+      slots.forEach((slot,i) => {
+        const uid = slot.querySelector('[name^="uid"]');
+        const duplicate = ids[i] && ids.indexOf(ids[i]) !== i;
+        uid.setCustomValidity(duplicate ? 'This UID is already on the roster.' : '');
+        slot.classList.toggle('duplicate', !!duplicate);
+        const complete = uid.validity.valid && slot.querySelector('input').validity.valid;
+        slot.classList.toggle('complete', complete);
+        if (complete) count++;
+      });
+      form.querySelector('output').textContent = count + ' / ' + slots.length + ' ready';
+    }
+    form.addEventListener('input',update);
+    window.addEventListener('pageshow',update);
+    update();
+  });
+})();
+
+
+// Keep the ambient layer independent of the Three.js intro and video playback.
+(() => {
+  const layer = document.querySelector('.embers');
+  if (!layer) return;
+  const hero = layer.closest('.cinema-hero');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function populate() {
+    layer.replaceChildren();
+    if (reduced.matches) return;
+    for (let i = 0; i < 26; i++) {
+      const spark = document.createElement('i');
+      spark.style.left = (Math.random() * 97) + '%';
+      spark.style.animationDuration = (5 + Math.random() * 7) + 's';
+      spark.style.animationDelay = (-Math.random() * 12) + 's';
+      layer.append(spark);
+    }
+  }
+  populate();
+  reduced.addEventListener('change', populate);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      hero.classList.toggle('offscreen', !entry.isIntersecting);
+    }).observe(hero);
+  }
+})();
+
+document.querySelectorAll('[data-copy-pass]').forEach(button => {
+  if (!navigator.clipboard?.writeText) return;
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    const feedback = button.nextElementSibling;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copyPass);
+      feedback.textContent = 'Copied';
+    } catch { feedback.textContent = 'Copy unavailable'; }
+  });
+});
+
+(() => {
+  const viewer = document.querySelector('.photo-viewer');
+  if (!viewer?.showModal) return;
+  const photos = [...document.querySelectorAll('.season-photo')];
+  const image = viewer.querySelector('img');
+  let index;
+  function show(position) {
+    index = (position + photos.length) % photos.length;
+    const selected = photos[index];
+    image.src = selected.href;
+    image.alt = selected.querySelector('img').alt;
+    viewer.querySelector('span').textContent = (index+1) + ' / ' + photos.length + ' · ' + image.alt;
+  }
+  photos.forEach((link,i) => link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    show(i);
+    viewer.showModal();
+  }));
+  viewer.querySelectorAll('[data-step]').forEach(button => {
+    button.hidden = photos.length < 2;
+    button.addEventListener('click', () => show(index + Number(button.dataset.step)));
+  });
+  viewer.addEventListener('keydown', event => {
+    if (event.key === 'ArrowRight') show(index + 1);
+    if (event.key === 'ArrowLeft') show(index - 1);
+  });
+})();

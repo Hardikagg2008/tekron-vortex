@@ -31,7 +31,9 @@ def register_team(user,event_id,team,players):
     event = Tournament.objects.select_for_update().get(pk=event_id)
     existing = Registration.objects.filter(tournament=event,user=user).first()
     if existing: return existing, False
-    required = {"solo":1,"duo":2,"squad":4}[event.mode]
+    if event.mode != "squad" or event.game not in dict(Tournament.GAMES):
+        raise ValueError("Only squad events accept registrations.")
+    required = 4
     if len(players)!=required or len({uid for _,uid in players})!=required: raise ValueError("Invalid team size or repeated UID.")
     if any(not uid.isdigit() or not 6<=len(uid)<=20 or not name for name,uid in players): raise ValueError("Enter valid player names and numeric UIDs.")
     if not event.open or event.allocated>=event.slots: raise ValueError("Registration is closed or full.")

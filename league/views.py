@@ -10,16 +10,18 @@ from django.db import transaction, IntegrityError, connection
 from django.http import HttpResponse, JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from .models import *
 from .services import *
 
 def registration_target(request):
     mode = request.session.get("registration_mode")
-    if mode not in ("solo", "duo", "squad"):
+    game = request.session.get("registration_game","bgmi")
+    if mode != "squad" or game not in dict(Tournament.GAMES):
         return None
     event_id = request.session.get("registration_event")
-    path = f"/register/bgmi/{mode}"
+    path = f"/register/{game}/{mode}"
     return f"{path}?event={event_id}" if event_id else path
 
 
@@ -55,7 +57,7 @@ def admin(role):
     return decorate
 
 def availability(request):
-    rows = Tournament.objects.filter(open=True, starts__gt=timezone.now()).values_list("pk","slots","allocated")
+    rows = festival_events().filter(open=True, starts__gt=timezone.now()).values_list("pk","slots","allocated")
     response = JsonResponse({str(pk): total-used for pk,total,used in rows})
     response["Cache-Control"] = "no-store"
     return response
@@ -66,57 +68,60 @@ def published_content():
     from urllib.parse import urlsplit
     data = json.loads(Path(__file__).with_name("public_content.json").read_text(encoding="utf-8"))
     for section in ("community", "highlights", "sponsors"):
-        links = data.get(section, [])
-        data[section] = [item for item in links if item.get("name")
-                         and item.get("url","").startswith("https://") and urlsplit(item["url"]).hostname]
+        approved = []
+        for entry in data.get(section, []):
+            if not isinstance(entry, dict) or not entry.get("name"):
+                continue
+            item = entry.copy()
+            url = item.get("url", "")
+            try:
+                if not (isinstance(url, str) and url.startswith("https://") and urlsplit(url).hostname):
+                    item.pop("url", None)
+            except ValueError:
+                item.pop("url", None)
+            for key in ("image", "logo"):
+                filename = item.pop(key, None)
+                if not isinstance(filename, str) or not filename or Path(filename).name != filename:
+                    continue
+                asset = Path("league/media") / filename
+                if asset.suffix.lower() in {".jpg", ".jpeg", ".webp", ".avif", ".png", ".svg"} and (Path(__file__).parent / "static" / asset).is_file():
+                    item[key] = asset.as_posix()
+            if item.get("url") or (section == "highlights" and item.get("image")):
+                approved.append(item)
+        data[section] = approved
     return data
 
 
-def standings(matches):
-    totals = {}
-    for match in matches:
-        for row in match["rows"]:
-            team = row["team"]
-            entry = totals.setdefault(team, {"team": team, "kills": 0, "points": 0})
-            entry["points"] += row["points"]
-            entry["kills"] += row["kills"]
-    ordered = sorted(totals.values(), key=lambda team: (-team["points"],team["team"]))
-    for i, team in enumerate(ordered):
-        team["rank"] = ordered[i-1]["rank"] if i and ordered[i-1]["points"] == team["points"] else i+1
-    return ordered
+def festival_events():
+    return Tournament.objects.filter(mode="squad",game__in=dict(Tournament.GAMES)).order_by("game")
 
 
 def home(request):
-    upcoming=Tournament.objects.filter(open=True,starts__gt=timezone.now()).order_by("starts")
-    content = published_content()
-    results = [int(key) for key, value in content["tournaments"].items() if key.isdigit() and value.get("matches")]
-    return render(request,"league/home.html",{"content":content,
-        "results":Tournament.objects.filter(pk__in=results).order_by("-starts"),"title":"Tekron Vortex Esports","home":True,
-        "events":upcoming,"next_event":upcoming.first(),
+    events = festival_events()
+    return render(request,"league/home.html",{"content":published_content(),
+        "events":events,"title":"TEKRON 3.0 · Vortex Club",
         "video_webm":settings.CINEMA_VIDEO_WEBM,"video_mp4":settings.CINEMA_VIDEO_MP4,
         "cinema_poster":settings.CINEMA_POSTER})
 
 def tournament_detail(request,pk):
-    event=get_object_or_404(Tournament,pk=pk)
+    event=get_object_or_404(festival_events(),pk=pk)
     if request.GET.get("download") == "rules":
-        rules = event.rules or "Use your own BGMI account. One entry per player per tournament."
+        rules = event.rules or "Use your own game account. One entry per player per tournament."
         response = HttpResponse(f"{event.name} — {event.mode.upper()}\n\n{rules}\n",content_type="text/plain; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="tekron-rules-{event.pk}.txt"'
         return response
-    info = published_content()["tournaments"].get(str(pk), {})
-    matches = info.get("matches", [])
-    return render(request,"league/detail.html",{"title":event.name,"event":event,
-                  "matches":matches, "standings":standings(matches), "awards":info.get("awards",[])})
+    return render(request,"league/detail.html",{"title":event.name,"event":event})
+
 
 def info(request,page_name=None,page=None):
     name=page or page_name
-    content={"about":"Tekron Vortex brings competitive BGMI players together for organized tournaments.",
+    content={"about":"Vortex Club presents TEKRON 3.0 at Newton School of Technology, Ajeenkya DY Patil University, Pune. BGMI and Free Fire · 30–31 January 2027.",
     "tournament":"Explore upcoming competitive events and secure your place.",
-    "rules":"Use your own BGMI account. One entry per player per tournament. Follow organizer instructions and fair-play rules.",
+    "rules":"Use your own game account. One entry per player per tournament. Follow organizer instructions and fair-play rules.",
     "schedule":"All tournament times are in India Standard Time (IST).",
     "contact":"For tournament support, email "+settings.DEFAULT_FROM_EMAIL}
     if name not in content: return HttpResponse(status=404)
-    return globals()["page"](request,name.title(),description=content[name],events=Tournament.objects.all() if name in ("tournament","schedule") else [])
+    return globals()["page"](request,name.title(),description=content[name],events=festival_events() if name in ("tournament","schedule") else [])
 
 def signup(request):
     if request.method=="POST":
@@ -201,11 +206,11 @@ def reset(request):
     return page(request,"Choose password",token=request.GET.get("token",""),fields=["password"])
 
 def modes(request):
-    return page(request,"Choose your format",modes=True)
+    return page(request,"Choose your game",events=festival_events())
 
-def register(request,mode):
-    if mode not in ("solo","duo","squad"): return HttpResponse(status=404)
-    events = Tournament.objects.filter(mode=mode, open=True).order_by("starts")
+def register(request,game,mode):
+    if mode != "squad" or game not in dict(Tournament.GAMES): return HttpResponse(status=404)
+    events = festival_events().filter(game=game,open=True,starts__gt=timezone.now()).order_by("starts")
     selected = request.POST.get("event") or request.GET.get("event")
     if selected and (not selected.isascii() or not selected.isdigit() or len(selected)>18):
         return HttpResponse(status=404)
@@ -213,7 +218,11 @@ def register(request,mode):
         messages.error(request, "This tournament is no longer available. Choose another event.")
         request.session.pop("registration_mode", None)
         request.session.pop("registration_event", None)
+        request.session.pop("registration_game", None)
         return redirect("/tournament")
+    if not events.exists():
+        return redirect("/tournament")
+    request.session["registration_game"] = game
     request.session["registration_mode"] = mode
     request.session["registration_event"] = int(selected) if selected else None
     if not request.user.is_authenticated:
@@ -223,19 +232,21 @@ def register(request,mode):
     if request.method=="POST":
         if limited(request,"register",30): return HttpResponse(status=429)
         try:
-            event=get_object_or_404(Tournament,pk=request.POST.get("event"),mode=mode)
-            players=[(request.POST.get(f"name{i}","").strip()[:80],request.POST.get(f"uid{i}","").strip()) for i in range({"solo":1,"duo":2,"squad":4}[mode])]
+            event=get_object_or_404(events,pk=request.POST.get("event"))
+            players=[(request.POST.get(f"name{i}","").strip()[:80],request.POST.get(f"uid{i}","").strip()) for i in range(4)]
             reg, created = register_team(request.user,event.pk,request.POST.get("team","").strip()[:100] or players[0][0],players)
             request.session.pop("registration_mode", None)
             request.session.pop("registration_event", None)
+            request.session.pop("registration_game", None)
             messages.success(request, "Roster saved." if created else "You already registered for this tournament.")
             return redirect("/payments" if reg.status=="pending" else "/dashboard")
         except (ValueError,TypeError) as e: messages.error(request,str(e))
-    return page(request,mode.title()+" registration",events=events,register_count=range({"solo":1,"duo":2,"squad":4}[mode]),registration=True,selected_id=int(selected) if selected else None)
+    return page(request,dict(Tournament.GAMES)[game]+" squad",game_name=dict(Tournament.GAMES)[game],events=events,register_count=range(4),registration=True,selected_id=int(selected) if selected else None)
 
 @authenticated
+@never_cache
 def dashboard(request):
-    return page(request,"Player dashboard",account=Account.objects.filter(user=request.user).first(),regs=Registration.objects.filter(user=request.user).select_related("tournament"))
+    return page(request,"Player dashboard",account=Account.objects.filter(user=request.user).first(),regs=Registration.objects.filter(user=request.user).select_related("tournament").prefetch_related("players").order_by("-created"))
 
 @authenticated
 def payments(request):

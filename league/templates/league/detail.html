@@ -1,17 +1,10 @@
-{% load static tz %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ event.name }} | Tekron Vortex</title><link rel="icon" href="{% static 'league/icon.svg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}"><link rel="stylesheet" href="{% static 'league/cinema.css' %}"></head>
+{% load static tz %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ event.name }} | Tekron Vortex</title><link rel="icon" href="{% static 'league/icon.svg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-36"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=tekron-36"></head>
 <body>{% include "league/header.html" %}<main class="editorial">
 <a class="text-link" href="/tournament">← All events</a>
-<section class="event-banner" {% if event.banner %}style="background-image:linear-gradient(90deg,#08060de8,transparent),url('{{ event.banner }}')"{% endif %}>
-<div class="eyebrow">TEKRON VORTEX / BGMI / {{ event.mode }}</div><h1>{{ event.name }}</h1>
-<p>{{ event.description }}</p>{% if event.remaining %}<a class="accent" href="/register/bgmi/{{ event.mode }}?event={{ event.pk }}">Register now ↗</a>{% else %}<span class="notice">Registration closed</span>{% endif %}</section>
-<div class="detail-meta"><div><small>PRIZE POOL</small><strong>{{ event.prize }}</strong></div><div><small>START · IST</small><strong>{{ event.starts|timezone:"Asia/Kolkata"|date:"M j, Y H:i" }}</strong></div><div><small>ENTRY FEE</small><strong>₹{{ event.fee_rupees }}</strong></div><div><small>AVAILABLE</small><strong>{{ event.remaining }} of {{ event.slots }} slots</strong></div></div>
-<section class="editorial-section"><div class="eyebrow">Eligibility</div><h2>Player requirements</h2><p>Register a {{ event.mode }} roster with a verified email account and a valid BGMI UID for each player. Each player may enter once per tournament.</p></section>
+<section class="event-banner {{ event.game }}" {% if event.banner %}style="background-image:linear-gradient(90deg,#08060de8,transparent),url('{{ event.banner }}')"{% endif %}>
+<div class="eyebrow">VORTEX CLUB / FOUR-PLAYER SQUADS</div><h1>{{ event.name }}</h1>
+<p>{{ event.description }}</p>{% if event.remaining %}<a class="accent" href="{{ event.registration_url }}">Register now ↗</a>{% else %}<span class="notice">Registration closed</span>{% endif %}</section>
+<div class="detail-meta"><div><small>PRIZE POOL</small><strong>{{ event.prize }}</strong></div><div><small>FEST DATES</small><strong>30–31 Jan 2027</strong></div><div><small>ENTRY FEE</small><strong>{% if not event.open %}Unannounced{% elif event.fee %}₹{{ event.fee_rupees }}{% else %}Free{% endif %}</strong></div><div><small>AVAILABLE</small><strong>{% if event.open %}{{ event.remaining }} squad slots{% else %}Closed{% endif %}</strong></div></div>
+<section class="editorial-section"><div class="eyebrow">Eligibility</div><h2>Player requirements</h2><p>Register a {{ event.mode }} roster with a verified email account and a valid {{ event.get_game_display }} UID for each player. Each player may enter once per tournament.</p></section>
 <section class="editorial-section"><div class="eyebrow">Competition rules</div><h2>Event rules</h2><p>{{ event.rules|default:"Follow the general competition rules."|linebreaksbr }}</p><a class="text-link" href="/rules">General rules ↗</a> · <a class="text-link" href="?download=rules">Download rules ↓</a></section>
-{% if awards %}<section class="editorial-section"><h2>Prize breakdown</h2>
-{% for award in awards %}<div class="payout"><b>{{ award.label }}</b><strong>{{ award.value }}</strong></div>{% endfor %}</section>{% endif %}
-{% if standings %}<section class="editorial-section" id="results"><h2>Leaderboard</h2>
-{% for row in standings %}<div class="payout"><b>#{{ row.rank }} &nbsp; {{ row.team }}</b><span>{{ row.kills }} kills · {{ row.points }} pts</span></div>{% endfor %}
-<h2>Match results</h2>
-{% for match in matches %}<details><summary>{{ match.name }}</summary>
-{% for row in match.rows %}<div class="payout"><b>{{ row.team }}</b><span>{{ row.kills }} kills · {{ row.points }} pts</span></div>{% endfor %}</details>{% endfor %}</section>{% endif %}
-</main><footer><a href="/contact">Contact</a> · Tekron Vortex Esports</footer><script defer src="{% static 'league/ui.js' %}"></script></body></html>
+</main><footer><a href="/contact">Contact</a> · Tekron Vortex Esports</footer><script defer src="{% static 'league/ui.js' %}?v=36"></script></body></html>

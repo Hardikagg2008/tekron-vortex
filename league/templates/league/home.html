@@ -1,7 +1,7 @@
 {% load static tz %}<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tekron Vortex | BGMI Esports</title><link rel="icon" href="{% static 'league/icon.svg' %}" type="image/svg+xml">
-<link rel="stylesheet" href="{% static 'league/site.css' %}"><link rel="stylesheet" href="{% static 'league/cinema.css' %}"></head>
+<title>TEKRON 3.0 | BGMI &amp; Free Fire · Pune</title><link rel="icon" href="{% static 'league/icon.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-36"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=tekron-36"></head>
 <body class="cinema-home">{% include "league/header.html" %}
 <div class="cinema-content">
 <section class="cinema-hero" id="introduction">
@@ -12,67 +12,91 @@
 <div class="sky-layer" aria-hidden="true" {% if video_webm or video_mp4 %}style="background-image:url('{% static cinema_poster %}')"{% endif %}></div>
 <div class="scene hero-scene" aria-hidden="true"></div><div class="scene-poster" aria-hidden="true"></div>
 <div class="atmosphere-rays" aria-hidden="true"></div><div class="film-grain" aria-hidden="true"></div>
-<div class="mist-layer" aria-hidden="true"></div><div class="hero-shade" aria-hidden="true"></div>
+<div class="mist-layer" aria-hidden="true"><i></i><i></i><i></i></div><div class="embers" aria-hidden="true"></div><div class="hero-shade" aria-hidden="true"></div>
 <div class="cinema-copy">
-<div class="eyebrow"><span class="signal"></span> TEKRON × VORTEX &nbsp; / &nbsp; BGMI SERIES</div>
-<h1>Enter the<br><em>Vortex.</em></h1>
-{% if next_event %}<h2 class="event-name">{{ next_event.name }}</h2><p>{{ next_event.starts|timezone:"Asia/Kolkata"|date:"j M Y · g:i A" }} IST &nbsp; / &nbsp; {% if next_event.fee %}₹{{ next_event.fee_rupees }} entry{% else %}Free entry{% endif %}</p>
-<div class="hero-facts"><div><small>PRIZE POOL</small><strong>{{ next_event.prize }}</strong></div>
-<div class="countdown" data-start="{{ next_event.starts|date:'c' }}"><small>EVENT STARTS IN</small><strong class="timer">Loading countdown</strong></div></div>
-{% else %}<p>Competitive BGMI tournaments. Build your roster and enter the arena.</p>
-<div class="hero-facts"><div><small>COMPETITION</small><strong>Solo · Duo · Squad</strong></div><div><small>STATUS</small><strong>Season updates soon</strong></div></div>{% endif %}
-<div class="actions"><a class="accent" href="#showcase">Choose event ↓</a><button id="intro" type="button">▷ Play intro</button></div>
+<div class="eyebrow"><span class="signal"></span> Vortex Club presents</div>
+<h1 aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</h1>
+<h2 class="event-name">BGMI &nbsp; / &nbsp; Free Fire</h2>
+<p>Newton School of Technology<br>Ajeenkya DY Patil University, Pune</p>
+<div class="hero-facts"><div><small>FEST DATES</small><strong>30–31 Jan 2027</strong></div>
+<div class="countdown" data-start="2027-01-30T00:00:00+05:30"><small>FEST STARTS IN</small><strong class="timer">30 Jan 2027</strong></div></div>
+<div class="actions"><a class="accent" href="#showcase">Choose game ↓</a><button id="intro" type="button"><svg width="15" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.5 15 8 3 14.5Z"/></svg>Play intro</button></div>
 </div>
-<div class="scene-coordinate" aria-hidden="true">FIELD OPERATIONS <span> / </span> 01</div>
+<div class="scene-coordinate"><button type="button" id="menu-audio" class="speaker" aria-label="Menu sound" title="Enable menu sound" aria-pressed="false">{% include "league/speaker.html" %}</button></div>
 <a class="scroll-cue" href="#showcase"><span>SCROLL TO EXPLORE</span><i></i></a>
 </section>
 <main>
 <section id="showcase" class="zone">
-<div class="eyebrow">01 &nbsp; / &nbsp; BGMI tournaments</div>
-<h2>Choose your formation.</h2>
+<div class="impact"><span><b>150+</b> teams expected</span><span><b>102</b> teams last edition</span><a href="https://drive.google.com/file/d/1VfZzKGdpWXbMo8-MQRdMSsFXwR5lFnR-/view?usp=sharing" target="_blank" rel="noopener">Fest brochure ↗</a></div>
+<div class="eyebrow">01 &nbsp; / &nbsp; Four players per squad</div>
+<h2>Choose your game.</h2>
 <div class="lineup">
 {% for e in events %}
-<article class="formation {{ e.mode }}" data-event="{{ e.pk }}">
-<div class="portrait" aria-hidden="true"></div>
-<div class="spec"><small>{% if e.mode == 'solo' %}1 player{% elif e.mode == 'duo' %}2 players{% else %}4 players{% endif %}</small>
-<h3>{{ e.mode|upper }}</h3>
-<a class="event-title" href="/tournament/{{ e.pk }}">{{ e.name }} ↗</a>
-<p>{{ e.starts|timezone:"Asia/Kolkata"|date:"j M · g:i A" }} IST</p>
-<div class="stock"><b>{% if e.fee %}₹{{ e.fee_rupees }}{% else %}Free entry{% endif %}</b><span data-left>{{ e.remaining }} slots left</span></div>
+<article class="formation {{ e.game }}" {% if e.open %}data-event="{{ e.pk }}"{% endif %}>
+<button class="portrait" type="button" aria-label="Select {{ e.get_game_display }}" aria-pressed="false"><span>Select {{ e.get_game_display }}</span></button>
+<div class="spec"><small>TEKRON 3.0 &nbsp; / &nbsp; 0{{ forloop.counter }}</small>
+<h3>{{ e.get_game_display }}</h3>
+<a class="event-title" href="/tournament/{{ e.pk }}">Event details ↗</a>
+<p>{{ e.description }}</p>
+{% if e.open %}<div class="stock"><b>{% if e.fee %}₹{{ e.fee_rupees }}{% else %}Free entry{% endif %}</b><span data-left>{{ e.remaining }} slots left</span></div>
 <progress max="{{ e.slots }}" value="{{ e.allocated }}" aria-label="Slots taken"></progress>
-<a class="accent" data-join href="/register/bgmi/{{ e.mode }}?event={{ e.pk }}" {% if not e.remaining %}hidden{% endif %}>Register {{ e.mode }} ↗</a>
+<a class="accent" data-join href="{{ e.registration_url }}" {% if not e.remaining %}hidden{% endif %}>Register squad →</a>
 <a data-full href="/tournament/{{ e.pk }}" {% if e.remaining %}hidden{% endif %}>Full · View details ↗</a>
+{% else %}<a class="accent" data-full href="/tournament/{{ e.pk }}">View {{ e.get_game_display }} →</a><small>Registration closed</small>{% endif %}
 </div></article>
-{% empty %}<p>Registration is closed. <a href="/schedule">View the schedule ↗</a></p>{% endfor %}
+{% endfor %}</div></section>
+<section class="zone awards" id="prizes"><div><div class="eyebrow">02 &nbsp; / &nbsp; Rewards</div>
+<h2>Prize pools.</h2>
+{% for e in events %}
+<a class="payout" href="/tournament/{{ e.pk }}">
+  <span>{{ e.get_game_display }} ↗</span>
+  <strong data-prize>{{ e.prize|default:"To be announced" }}</strong>
+</a>
+{% endfor %}</div>
+<div class="trophy" aria-hidden="true">
+  <svg viewBox="0 0 300 280" fill="none" stroke="#ffbc55" stroke-width="5">
+    <defs><linearGradient id="alloy"><stop stop-color="#ae6820"/><stop offset=".3" stop-color="#ffeaad"/><stop offset=".62" stop-color="#ce7f1a"/><stop offset="1" stop-color="#ffdc82"/></linearGradient></defs>
+    <path d="M95 60H50Q50 128 120 135M205 60H250Q250 128 180 135" stroke-width="10"/>
+    <path d="M85 42H215Q210 136 160 161V198L188 215H112L140 198V161Q90 136 85 42Z" fill="url(#alloy)"/>
+    <path d="M150 70L170 94L150 118L130 94Z" stroke="#38240e" stroke-width="8"/>
+    <path d="M101 220H199L208 242H92Z" fill="#171513"/>
+  </svg>
 </div></section>
-<section class="zone awards" id="prizes">
-<div><div class="eyebrow">02 &nbsp; / &nbsp; Prize pool</div>
-<h2>Reach the podium.</h2>
-{% for e in events %}<div class="payout"><span>{{ e.name }}</span><strong>{{ e.prize|default:"To be announced" }}</strong></div>{% empty %}Prize details will appear with the next event.{% endfor %}</div>
-<img loading="lazy" src="{% static 'league/podium.svg' %}" alt="Three-place competition podium"></section>
-<section class="zone" id="timeline">
-<div class="eyebrow">03 &nbsp; / &nbsp; Schedule · India Standard Time</div><h2>Road to the finals.</h2>
-{% for e in events %}<a class="fixture" href="/tournament/{{ e.pk }}"><time>{{ e.starts|timezone:"Asia/Kolkata"|date:"d M Y · g:i A" }} IST</time><b>{{ e.name }}</b><span>Details ↗</span></a>{% empty %}No upcoming matches.{% endfor %}
+<section class="zone" id="timeline"><div class="eyebrow">03 &nbsp; / &nbsp; Pune · 30–31 January 2027</div>
+<h2>Fest schedule.</h2>
+<p>Match times and qualifier dates will be announced separately.</p>
+{% for e in events %}
+<article class="competition">
+  <header><h3>{{ e.get_game_display }}</h3><a href="/tournament/{{ e.pk }}">Event details ↗</a></header>
+  {% if e.game == 'bgmi' %}
+  <div class="stages">
+    <details open><summary><span>01</span>Online qualifiers</summary><p>Four-player squads compete online on Rondo, Miramar and Erangel.</p></details>
+    <details><summary><span>02</span>Semi-finals</summary><p>Qualifying squads play on the same three maps for a place in the grand finals.</p></details>
+    <details><summary><span>03</span>Grand finals</summary><p>The top squads compete for the BGMI title. Final match times are still to be announced.</p></details>
+  </div>
+  {% else %}
+  <p>Vortex Club will announce the match format, maps and schedule.</p>
+  {% endif %}
+</article>
+{% endfor %}
 </section>
-{% if results %}<section class="zone"><h2>Match results.</h2>
-{% for e in results %}<a class="fixture" href="/tournament/{{ e.pk }}#results">{{ e.name }} <span>Leaderboard ↗</span></a>{% endfor %}</section>{% endif %}
-{% if content.highlights %}<section class="zone"><h2>Last season.</h2>
-{% for item in content.highlights %}<a class="fixture" href="{{ item.url }}">{{ item.name }} ↗</a>{% endfor %}</section>{% endif %}
-{% if content.sponsors %}<section class="zone"><h2>Our partners.</h2>
-{% for item in content.sponsors %}<a class="fixture" href="{{ item.url }}">{{ item.name }} ↗</a>{% endfor %}</section>{% endif %}
+{% include "league/showcase.html" %}
 <section class="zone" id="faq">
 <div class="eyebrow">04 &nbsp; / &nbsp; Player guide</div><h2>Before you drop.</h2>
-<details><summary>What do I need to register?</summary><p>Verify your email, then enter each player’s in-game name and numeric BGMI UID. A UID can only appear once per tournament.</p></details>
-<details><summary>How many players can join?</summary><p>Solo takes one player, Duo takes two, and Squad takes four. One person submits the entire roster.</p></details>
+<details><summary>What do I need to register?</summary><p>Verify your email, then enter each player’s in-game name and numeric UID for the selected game. A UID can only appear once per tournament.</p></details>
+<details><summary>How many players can join?</summary><p>Both games require four players. One captain submits the roster for each game.</p></details>
 <details><summary>Where can I find the rules and scoring?</summary><p>Check your <a href="/tournament">event details</a> for tournament rules and scoring updates. <a href="/rules">General rules ↗</a></p></details>
 <details><summary>How do I confirm my slot?</summary><p>Check your team ID and registration status in the <a href="/dashboard">dashboard</a>. For paid events, complete checkout under <a href="/payments">Payments</a>.</p></details>
 </section>
-<section class="zone enlist" id="registration"><h2>Enter the arena.</h2><a class="accent" href="#showcase">Choose a tournament ↑</a></section>
+<section class="zone enlist" id="registration"><h2>Enter the arena.</h2><a class="accent" href="#showcase">Choose your game ↑</a></section>
 {% if content.community %}<section class="zone"><h2>Join the community.</h2>
 {% for item in content.community %}<a class="accent" href="{{ item.url }}">{{ item.name }} ↗</a>{% endfor %}</section>{% endif %}
 </main>
-<a class="accent mobile-join" href="#showcase">Register now ↑</a>
+<a class="accent mobile-join" href="#showcase">Choose game ↑</a>
 </div>
 <footer><a href="/contact">Contact</a> · <a href="/rules">Rules</a> · Tekron Vortex Esports</footer>
-<dialog id="intro-dialog"><div class="scene intro-scene" aria-hidden="true"></div><div class="intro-overlay"><div class="eyebrow" id="intro-stage">Supply drop incoming</div><h2 class="intro-logo">TEKRON <span>VORTEX</span></h2></div><button id="skip" type="button">Skip intro →</button></dialog>
-<script type="module" src="{% static 'league/home.js' %}"></script><script defer src="{% static 'league/ui.js' %}"></script><script defer src="{% static 'league/scroll.js' %}"></script></body></html>
+<dialog id="intro-dialog" autofocus aria-label="TEKRON intro"><div class="scene intro-scene" aria-hidden="true"></div><div class="intro-overlay"><div class="eyebrow" id="intro-stage">Supply drop incoming</div><h2 class="intro-logo">TEKRON <span>VORTEX</span></h2></div>
+<button type="button" id="intro-sound" class="speaker" aria-label="Intro sound" aria-pressed="false" hidden>{% include "league/speaker.html" %}</button>
+<button id="skip" type="button">Skip intro <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.5 10 8 2 13.5ZM12 2.5h1.7v11H12z"/></svg></button></dialog>
+<script type="module" src="{% static 'league/rewards.js' %}"></script>
+<script type="module" src="{% static 'league/home.js' %}?v=36"></script><script defer src="{% static 'league/ui.js' %}?v=36"></script><script defer src="{% static 'league/scroll.js' %}"></script></body></html>
