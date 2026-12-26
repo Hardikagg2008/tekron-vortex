@@ -1,17 +1,14 @@
 from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
-from django.utils import timezone
-from datetime import timedelta
 from league.models import Tournament
+
+
 class Command(BaseCommand):
-    help="Add sample events for local UI development."
+    help = "Enable sample squad slots for local UI development only."
+
     def handle(self,*args,**kwargs):
-        if not settings.DEBUG: raise CommandError("Development mode required.")
-        now=timezone.now()
-        for mode in ("solo","duo","squad"):
-            Tournament.objects.get_or_create(name=f"Tekron Vortex {mode.title()} Series",mode=mode,defaults={
-                "description":"An open BGMI competitive series. Register your roster to secure a slot.",
-                "rules":"One entry per player. Follow organizer instructions.",
-                "starts":now+timedelta(days=7),"ends":now+timedelta(days=8),
-                "fee":0,"prize":"To be announced","slots":100,"open":True})
-        self.stdout.write("Development events ready.")
+        if not settings.DEBUG or settings.DATABASES["default"]["ENGINE"] != "django.db.backends.sqlite3":
+            raise CommandError("Local SQLite development only.")
+        count = Tournament.objects.filter(name__startswith="TEKRON 3.0 · ", mode="squad",
+            slots=0, open=False, allocated=0).update(slots=10, open=True)
+        self.stdout.write(f"Demo events enabled: {count}")

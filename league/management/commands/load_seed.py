@@ -18,7 +18,7 @@ class Command(BaseCommand):
             Account.objects.create(user=u,verified=True)
             users.append({"email":email,"password":password})
         now=timezone.now()
-        e=Tournament.objects.create(name="Load test",description="Isolated test",starts=now,ends=now+timedelta(days=1),slots=2000,mode="solo",open=True,fee=100)
+        e=Tournament.objects.create(name="Load test",description="Isolated test",starts=now+timedelta(hours=1),ends=now+timedelta(days=1),slots=2000,mode="squad",open=True,fee=100)
         path=os.getenv("USERS_FILE","/tmp/bgmi-load-users.json")
         fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
         with os.fdopen(fd,"w") as f: json.dump(users,f)

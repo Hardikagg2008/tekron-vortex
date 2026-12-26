@@ -14,7 +14,14 @@ class Tournament(models.Model):
     prize = models.CharField(max_length=80)
     slots = models.PositiveIntegerField()
     allocated = models.PositiveIntegerField(default=0)
-    mode = models.CharField(max_length=8, choices=[(x,x) for x in ("solo","duo","squad")])
+    GAMES = (("bgmi", "BGMI"), ("free-fire", "Free Fire"))
+    game = models.CharField(max_length=12, choices=GAMES, default="bgmi")
+    mode = models.CharField(max_length=8, choices=[("squad","Squad")], default="squad")
+
+    @property
+    def registration_url(self):
+        return f"/register/{self.game}/squad?event={self.pk}"
+
     open = models.BooleanField(default=False)
     match_info = models.TextField(blank=True)
     announcement = models.TextField(blank=True)

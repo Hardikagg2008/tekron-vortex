@@ -7,7 +7,7 @@
 - Add depth to the red marker smoke. Keep the short sprint, continuous shot, full-screen reveal and lighter fallback for browsers without WebGL.
 - Review the flight, landing and lid on both portrait and landscape screens.
 
-## 2. Camera and sound design · current pass
+## 2. Camera and sound design · implemented
 
 The 14-second intro uses a continuous camera move, recoil, focus changes, impact shake and a short sprint. Browser-generated stereo effects follow the shot. Automatic playback starts muted. Play intro enables sound unless the viewer muted it. Skip ends the scene and the audio together.
 
@@ -20,6 +20,10 @@ The 14-second intro uses a continuous camera move, recoil, focus changes, impact
 | 9.5–11 | Lift the lid |
 | 11–14 | Smoke and title reveal |
 
-## 3. Game lobby · planned
+## 3. Game lobby · implemented
 
-Carry the battlefield into the homepage with an animated backdrop, interactive Solo, Duo and Squad selection, military-style navigation and registration, supply-drop prize presentation and a live match countdown.
+TEKRON 3.0 runs 30–31 January 2027 in Pune. BGMI and Free Fire each use four-player squads. The brochure lists ₹1,00,000 for BGMI. Per-place awards and rankings are omitted.
+
+## Launch checklist
+
+Run the Django migrations. The festival migration creates two closed events and keeps legacy records outside the festival listing. Confirm fees, squad limits and registration cutoffs for each game before opening either event in the organizer console. The start field controls the registration cutoff and defaults to midnight IST on 30 January. The homepage counts down to the festival date. Confirm Free Fire details and match times separately. Use seed_demo only on a local SQLite test database.

@@ -64,3 +64,67 @@
     form.querySelectorAll('button:disabled').forEach(button => { button.disabled = false; });
   }));
 })();
+
+(() => {
+  const cards = [...document.querySelectorAll('.formation')];
+  function select(card) {
+    for (const item of cards) {
+      const active = item === card;
+      item.classList.toggle('selected', active);
+      item.querySelector('.portrait').setAttribute('aria-pressed', String(active));
+      item.querySelector('.portrait span').textContent = active ? '✓ Selected' : 'Select';
+    }
+    const action = card.querySelector('[data-join]:not([hidden]),[data-full]:not([hidden])');
+    if (action) {
+      action.focus({preventScroll:true});
+      action.scrollIntoView({block:'nearest'});
+    }
+  }
+  cards.forEach(card => {
+    card.querySelector('.portrait').addEventListener('click', () => select(card));
+  });
+
+  const sound = document.querySelector('#menu-audio');
+  let audio;
+  sound?.addEventListener('click', () => {
+    if (!window.AudioContext) return;
+    audio ??= new AudioContext();
+    audio.resume();
+    const on = sound.getAttribute('aria-pressed') !== 'true';
+    sound.setAttribute('aria-pressed', String(on));
+    sound.textContent = 'Menu sound · ' + (on ? 'On' : 'Off');
+  });
+  document.addEventListener('click', event => {
+    if (!audio || sound.getAttribute('aria-pressed') !== 'true' ||
+        !event.target.closest('a,button,summary') || event.target.closest('#intro-dialog')) return;
+    const tone = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+    tone.frequency.setValueAtTime(850,t);
+    tone.frequency.exponentialRampToValueAtTime(260,t+.06);
+    gain.gain.setValueAtTime(.045,t);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.08);
+    tone.connect(gain).connect(audio.destination);
+    tone.start(t);
+    tone.stop(t+.08);
+  });
+
+  document.querySelectorAll('.roster').forEach(form => {
+    function update() {
+      const slots = [...form.querySelectorAll('fieldset')];
+      const ids = slots.map(slot => slot.querySelector('[name^="uid"]').value);
+      let count = 0;
+      slots.forEach((slot,i) => {
+        const uid = slot.querySelector('[name^="uid"]');
+        const duplicate = ids[i] && ids.indexOf(ids[i]) !== i;
+        uid.setCustomValidity(duplicate ? 'This UID is already on the roster.' : '');
+        slot.classList.toggle('duplicate', !!duplicate);
+        const complete = uid.validity.valid && slot.querySelector('input').validity.valid;
+        slot.classList.toggle('complete', complete);
+        if (complete) count++;
+      });
+      form.querySelector('output').textContent = count + ' / ' + slots.length + ' ready';
+    }
+    form.addEventListener('input',update);
+    window.addEventListener('pageshow',update);
+    update();
+  });
+})();
