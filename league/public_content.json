@@ -1,6 +1,12 @@
 {
   "community": [],
-  "sponsors": [],
+  "sponsors": [
+    {
+      "name": "KRAFTON",
+      "url": "https://krafton.in/",
+      "role": "Event sponsor"
+    }
+  ],
   "highlights": [],
   "tournaments": {}
 }

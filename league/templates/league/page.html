@@ -1,19 +1,33 @@
-{% load static tz %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/svg+xml" href="{% static 'league/icon.svg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-36"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=tekron-36"></head><body class="{% if fields or verify %}access{% if request.path == '/signup' %} signup{% endif %}{% elif request.path == '/rules' %}rulebook{% endif %}">
+{% load static tz %}<!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/svg+xml" href="{% static 'league/icon.svg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=43">
+<script defer src="{% static 'league/festival.js' %}?v=43"></script></head><body class="{% if fields or verify %}access{% if request.path == '/signup' %} signup{% endif %}{% elif request.path == '/rules' %}rulebook{% endif %}">
 {% include "league/header.html" %}
 <main class="editorial">
 {% if request.user.is_staff %}{% if request.path == '/admin' or request.path == '/admin/registrations' or request.path == '/admin/tournaments' or request.path == '/admin/payments' %}<nav class="admin-nav" aria-label="Organizer console"><a href="/admin">Overview</a><a href="/admin/tournaments">Tournaments</a><a href="/admin/registrations">Registrations</a><a href="/admin/payments">Payments</a></nav>{% endif %}{% endif %}
 {% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}
 <div class="eyebrow">TEKRON 3.0 &nbsp; / &nbsp; {% if fields or verify %}Player access{% else %}Vortex Club{% endif %}</div><h1>{{ title }}</h1>
+{% if invite_login %}<p>Sign in with the email your captain invited.</p><a class="accent" href="/login">Sign in →</a> <a href="/signup">Create account ↗</a>
+{% elif invite_verify %}<p>Verify your email, then reopen your captain’s link.</p><a href="/verify-email">Verify email →</a>
+{% elif invited_player %}
+<p>{{ invited_player.registration.team }} · {{ invited_player.tournament.name }}</p>
+<form method="post" class="panel">{% csrf_token %}
+<label>Your {{ invited_player.tournament.get_game_display }} UID<input type="text" inputmode="numeric" name="uid" required maxlength="20" pattern="[0-9]{6,20}"></label>
+<button class="accent">Join squad →</button></form>
+{% endif %}
+{% if boards != None %}
+<div class="board-nav"><div class="jump-games" role="navigation" aria-label="Jump to event">{% for e in boards %}<a class="{{ e.game }}" href="#event-{{ e.pk }}">{{ e.get_game_display }}</a>{% endfor %}</div><span id="board-status">Updates every 30 seconds</span></div>
+<section id="boards">{% include "league/boards.html" %}</section>
+{% endif %}
 {% if pending_mode or registration %}
 <p class="notice">{% if registration %}{{ title }}{% else %}{{ pending_event.name|default:pending_mode }}{% endif %} · {% if registration %}Step 3 of 3 · Enter roster{% elif verify %}Step 2 of 3 · Verify email{% else %}Step 1 of 3 · Account{% endif %}</p>
 {% endif %}
 {% if description %}<p>{{ description }}</p>{% endif %}
 {% if request.path == '/rules' %}
 <div class="rule-grid">
-<article><small>01 / Roster</small><h2>Four per squad</h2><p>One captain registers all four players with a verified email. Enter each player’s in-game name and numeric UID for the selected game.</p></article>
+<article><small>01 / Roster</small><h2>Four per squad</h2><p>For BGMI and Free Fire, one captain registers all four players with a verified email. Enter each player’s in-game name and numeric UID for the selected game.</p></article>
 <article><small>02 / Fair play</small><h2>One entry per game</h2><p>A player’s UID can appear on only one roster in each tournament. Register separately for each game.</p></article>
 <article class="bgmi"><small>03 / BGMI</small><h2>Online qualifiers</h2><p>Qualifiers and semi-finals use Rondo, Miramar and Erangel. The top squads advance to the grand finals.</p></article>
-<article class="free-fire"><small>04 / Free Fire</small><h2>Squad event</h2><p>Use your Free Fire UID. Vortex Club will publish the map pool, match format and timings with the event details.</p></article>
+<article class="free-fire"><small>04 / Free Fire</small><h2>Squad event</h2><p>Online qualifiers, semi-finals and grand finals follow the BGMI schedule. Free Fire maps and timings will be announced separately.</p></article>
+<article><small>05 / Real Cricket</small><h2>Format pending</h2><p>Team size, rules and match timings will be announced before registration opens.</p></article>
 </div><a class="accent" href="/#showcase">Explore games →</a>
 {% endif %}
 {% if fields %}<form method="post" class="panel login-panel">{% csrf_token %}{% if token %}<input type="hidden" name="token" value="{{ token }}">{% endif %}
@@ -28,11 +42,11 @@
 <label>In-game name<input name="name{{ i }}" maxlength="80" pattern=".*[^ ]+.*" required></label>
 <label>{{ game_name }} UID<input name="uid{{ i }}" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20" placeholder="6–20 digits" required></label></fieldset>
 {% endfor %}</div><button class="accent">Register team</button></form>{% endif %}{% endif %}
-{% if not registration %}<section class="grid">{% for e in events %}<article class="card">{% if e.banner %}<img loading="lazy" src="{{ e.banner }}" alt="">{% endif %}<div class="eyebrow">Squad / {{ e.get_game_display }}</div><h2>{{ e.name }}</h2><p>{{ e.description }}</p><p>30–31 Jan 2027 {% if e.open %}· {{ e.remaining }} slots left · ₹{{ e.fee_rupees|floatformat:2 }}{% endif %}</p><a href="/tournament/{{ e.pk }}">Event details →</a>{% if e.remaining %} · <a href="{{ e.registration_url }}">Register squad →</a>{% endif %}{% if request.path == '/admin/tournaments' %}<a href="?id={{ e.pk }}">Edit</a>{% endif %}</article>{% endfor %}</section>
+{% if request.path == "/schedule" %}{% include "league/schedule.html" %}{% elif not registration %}<section class="grid">{% for e in events %}<article class="card">{% if e.banner %}<img loading="lazy" src="{{ e.banner }}" alt="">{% endif %}<div class="eyebrow">{{ e.get_mode_display }} / {{ e.get_game_display }}</div><h2>{{ e.name }}</h2><p>{{ e.description }}</p><p>29–31 Jan 2027 {% if e.accepting_entries %}· {{ e.remaining }} slots left · ₹{{ e.fee_rupees|floatformat:2 }}{% endif %}</p><a href="/tournament/{{ e.pk }}">Event details →</a>{% if e.remaining %} · <a href="{{ e.registration_url }}">Register squad →</a>{% endif %}{% if request.path == '/admin/tournaments' %}<a href="?id={{ e.pk }}">Edit</a>{% endif %}</article>{% endfor %}</section>
 {% endif %}{% if request.path == "/dashboard" %}
 {% include "league/passes.html" %}
 {% else %}
-<section class="grid">{% for r in regs %}<article class="card"><h2>{{ r.team }}</h2><p>{{ r.tournament.name }} · {{ r.status }}</p><p>Team ID · {{ r.pk }}</p>{% for p in r.players.all %}<p>{{ p.name }} · {{ p.uid }}</p>{% endfor %}<p>{% if r.tournament.game %}Fest · 30–31 Jan 2027{% else %}{{ r.tournament.starts|timezone:"Asia/Kolkata" }} IST{% endif %}</p>{% if r.status == "confirmed" or r.status == "approved" %}<p>{{ r.tournament.match_info }}</p>{% endif %}<p>{{ r.tournament.announcement }}</p>{% if not admin_regs %}<a href="/payments">Payment details →</a>{% endif %}{% if admin_regs %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ r.pk }}"><input name="team" value="{{ r.team }}" required><select name="status"><option>approved</option><option>rejected</option><option>confirmed</option></select><button>Update</button></form>{% endif %}</article>{% endfor %}</section>
+<section class="grid">{% for r in regs %}<article class="card"><h2>{{ r.team }}</h2><p>{{ r.tournament.name }} · {{ r.status }}</p><p>Team ID · {{ r.pk }}</p>{% for p in r.players.all %}<p>{{ p.name }} · {{ p.uid }}</p>{% endfor %}<p>{% if r.tournament.game %}Fest · 29–31 Jan 2027{% else %}{{ r.tournament.starts|timezone:"Asia/Kolkata" }} IST{% endif %}</p>{% if r.status == "confirmed" or r.status == "approved" %}<p>{{ r.tournament.match_info }}</p>{% endif %}<p>{{ r.tournament.announcement }}</p>{% if not admin_regs %}<a href="/payments">Payment details →</a>{% endif %}{% if admin_regs %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ r.pk }}"><input name="team" value="{{ r.team }}" required><select name="status"><option>approved</option><option>rejected</option><option>confirmed</option></select><button>Update</button></form>{% endif %}</article>{% endfor %}</section>
 {% endif %}
 {% if admin_regs %}<form method="get"><input name="q" placeholder="Search teams"><button>Search</button></form><a href="/admin/export">Export CSV</a>{% endif %}
 <section class="grid">{% for p in pays %}<article class="card"><h2>{{ p.registration.tournament.name }}</h2><p>{{ p.pk }} · {{ p.state }}</p><p>{{ p.transaction }}</p>{% if p.state == 'paid' %}<a href="/receipt/{{ p.pk }}">Receipt</a>{% elif p.state == 'pending' %}<form method="post" action="/payment/{{ p.pk }}/start">{% csrf_token %}<button>Pay / retry</button></form>{% endif %}</article>{% endfor %}</section>
@@ -42,5 +56,5 @@
 {% if form %}<form method="post" class="panel">{% csrf_token %}{% if request.GET.id %}<input type="hidden" name="id" value="{{ request.GET.id }}">{% endif %}{{ form.as_p }}<button>Save tournament</button></form>{% endif %}
 {% for j in jobs %}<p>Job {{ j.pk }} · {{ j.kind }} · {{ j.state }}{% if j.state == 'failed' %}<form method="post" action="/admin/jobs/{{ j.pk }}/retry">{% csrf_token %}<button>Retry</button></form>{% endif %}</p>{% endfor %}
 {% for a in audits %}<p>{{ a.created }} · {{ a.action }}</p>{% endfor %}
-</main><footer><a href="/contact">Contact</a> · Tekron Vortex Esports</footer>
-<script defer src="{% static 'league/ui.js' %}?v=36"></script></body></html>
+</main>{% include "league/footer.html" %}
+<script defer src="{% static 'league/ui.js' %}?v=43"></script><script type="module" src="{% static 'league/matches.js' %}"></script></body></html>

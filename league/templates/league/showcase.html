@@ -3,15 +3,17 @@
 <section class="zone" id="highlights">
   <div class="eyebrow">Vortex Club &nbsp; / &nbsp; Archive</div>
   <h2>Last season.</h2>
+  <div class="archive-lead"><strong>102</strong> teams last edition</div>
   <div class="season-grid">
     {% for item in content.highlights %}
-    <article>
+    <article class="{% if not item.image %}replay-only{% endif %}">
       {% if item.image %}
         <a class="season-photo" href="{% static item.image %}" aria-label="View photo · {{ item.name }}">
-          <img src="{% static item.image %}" loading="lazy" alt="{{ item.alt|default:item.name }}">
+          <img src="{% static item.image %}" loading="lazy" decoding="async" alt="{{ item.alt|default:item.name }}">
         </a>
       {% endif %}
       <div class="season-caption">
+        <span class="archive-kind">{% if item.url %}▶ Replay{% else %}Photo{% endif %} &nbsp; / &nbsp; {{ forloop.counter|stringformat:"02d" }}</span>
         {% if item.winner %}<small>Champions · {{ item.winner }}</small>{% endif %}
         <h3>{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener">{{ item.name }} ↗</a>{% else %}{{ item.name }}{% endif %}</h3>
       </div>
@@ -33,7 +35,8 @@
   <h2>Our partners.</h2>
   <div class="partner-wall">
     {% for item in content.sponsors %}
-      <a href="{{ item.url }}" target="_blank" rel="noopener">
+      <a href="{{ item.url }}" target="_blank" rel="noopener"{% if item.name == "KRAFTON" %} class="krafton-art"{% endif %}>
+        {% if item.name == "KRAFTON" %}<span class="orbit" aria-hidden="true"></span>{% endif %}
         {% if item.logo %}<img loading="lazy" src="{% static item.logo %}" alt="{{ item.name }}">{% else %}<strong>{{ item.name }}</strong>{% endif %}
         {% if item.role %}<small>{{ item.role }}</small>{% endif %}
       </a>

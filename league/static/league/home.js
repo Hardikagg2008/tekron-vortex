@@ -3,10 +3,8 @@ import { setupVideo } from './media.js';
 const hero = document.querySelector('.hero-scene');
 const dialog = document.querySelector('#intro-dialog');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+const weak = Boolean(navigator.connection?.saveData) || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
 let introScene, introAudio, watchdog, exitTimer, generation = 0;
-const saveSeen = () => { try { sessionStorage.setItem('vortex-intro-seen','1'); } catch {} };
-const seen = () => { try { return sessionStorage.getItem('vortex-intro-seen') === '1'; } catch { return true; } };
 
 const media = setupVideo(() => {});
 // Never hold up the visuals while waiting for autoplay permission.
@@ -61,7 +59,6 @@ function closeIntro(immediate = false) {
   generation++;
   introAudio?.dispose(); introAudio = null;
   clearTimeout(watchdog);
-  saveSeen();
   dialog.classList.add('leaving');
   const finish = () => {
     introScene?.dispose(); introScene = null;
@@ -77,17 +74,14 @@ function closeIntro(immediate = false) {
 
 async function playIntro() {
   if (dialog.open) return;
-  saveSeen();
   const current = ++generation;
   dialog.querySelector('#intro-stage').textContent = '';
-  dialog.querySelector('.intro-logo').innerHTML='TEKRON <i>×</i> <span>VORTEX</span>';
 
   dialog.showModal();
 
   media.pause();
   if (reduced.matches) {
     dialog.classList.add('reveal');
-    dialog.querySelector('#intro-stage').textContent = 'Tekron Vortex';
     watchdog = setTimeout(() => closeIntro(true), 2200);
     return;
   }
@@ -96,13 +90,12 @@ async function playIntro() {
     if (current !== generation || !dialog.open) return;
     clearTimeout(watchdog);
     dialog.classList.add('reveal');
-    dialog.querySelector('#intro-stage').textContent = 'Tekron × Vortex';
     watchdog = setTimeout(() => closeIntro(), 2200);
   };
   // Only time out loading. A background tab must not skip the remaining shots.
   watchdog = setTimeout(() => closeIntro(), 14000);
   try {
-    const { playStory } = await import('./story.js?v=36');
+    const { playStory } = await import('./story.js?v=37');
     if (current !== generation || !dialog.open) return;
     const story=await playStory(dialog.querySelector('.intro-scene'),{
       weak, audio: introAudio, onComplete:()=>closeIntro(),onFailure:fail,
@@ -116,16 +109,11 @@ async function playIntro() {
     fail();
   }
 }
-document.querySelector('#intro')?.addEventListener('click', playIntro);
 document.querySelector('#skip')?.addEventListener('click', () => closeIntro(true));
 dialog?.addEventListener('cancel', event => { event.preventDefault(); closeIntro(true); });
-if (hero) {
-  if (!location.hash && !seen() && !reduced.matches) {
-    const start = () => { if (!seen()) playIntro(); };
-    if ('requestIdleCallback' in window) requestIdleCallback(start, {timeout:1500});
-    else setTimeout(start, 500);
-  }
-}
+// Keep direct section links usable, but replay on every explicit reload.
+const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+if (hero && dialog && (reload || !location.hash)) playIntro();
 const motionChanged = () => {
   if (reduced.matches) {
     if (dialog.open) closeIntro(true);

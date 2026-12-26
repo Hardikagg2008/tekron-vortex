@@ -31,12 +31,14 @@ def register_team(user,event_id,team,players):
     event = Tournament.objects.select_for_update().get(pk=event_id)
     existing = Registration.objects.filter(tournament=event,user=user).first()
     if existing: return existing, False
+    if Player.objects.filter(tournament=event, member=user).exists():
+        raise ValueError("You already joined a squad in this tournament.")
     if event.mode != "squad" or event.game not in dict(Tournament.GAMES):
         raise ValueError("Only squad events accept registrations.")
     required = 4
     if len(players)!=required or len({uid for _,uid in players})!=required: raise ValueError("Invalid team size or repeated UID.")
     if any(not uid.isdigit() or not 6<=len(uid)<=20 or not name for name,uid in players): raise ValueError("Enter valid player names and numeric UIDs.")
-    if not event.open or event.allocated>=event.slots: raise ValueError("Registration is closed or full.")
+    if not event.accepting_entries or event.allocated>=event.slots: raise ValueError("Registration is closed or full.")
     if Player.objects.filter(tournament=event,uid__in=[u for _,u in players]).exists(): raise ValueError("A player UID is already registered.")
     try:
         with transaction.atomic():

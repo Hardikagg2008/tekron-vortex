@@ -1,0 +1,42 @@
+{% load tz %}
+<div class="game-schedule">
+{% for e in events %}
+<details class="event-plan {{ e.game }}">
+  <summary><strong>{{ e.get_game_display }}</strong><time datetime="2027-01-29">29–31 Jan 2027</time></summary>
+  <div class="plan-body">
+    {% with days=e.schedule_days %}
+    <div class="date-track" role="group" aria-label="{{ e.get_game_display }} festival days" hidden>
+      {% for day in days %}
+      <button type="button" aria-controls="day-{{ e.pk }}-{{ forloop.counter }}" aria-pressed="false">
+        <time datetime="{{ day.date|date:'Y-m-d' }}">{{ day.date|date:"D" }} <b>{{ day.date|date:"j M" }}</b></time>
+        <span>{% if day.matches %}{{ day.matches|length }} match{{ day.matches|length|pluralize:"es" }}{% else %}Time pending{% endif %}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <div class="day-panels" aria-live="polite">
+      {% for day in days %}
+      <section id="day-{{ e.pk }}-{{ forloop.counter }}" class="day-panel" aria-label="{{ day.date|date:'j F' }}">
+        <h4>{{ day.date|date:"l, j F" }}</h4>
+        {% for fixture in day.matches %}
+        <div class="match-slot" data-start-time="{{ fixture.start|date:'c' }}" data-end-time="{{ fixture.end|date:'c' }}">
+          <div><span class="match-status">{{ fixture.status }}</span><strong>{{ fixture.stage }}</strong>{{ fixture.match }}</div>
+          <time datetime="{{ fixture.start|date:'c' }}">{{ fixture.start|timezone:"Asia/Kolkata"|date:"H:i" }}–{{ fixture.end|timezone:"Asia/Kolkata"|date:"H:i" }} IST</time>
+          <a href="{{ fixture.calendar }}" target="_blank" rel="noopener" {% if fixture.status == 'Past' %}hidden{% endif %}>Add to Google Calendar ↗</a>
+        </div>
+        {% empty %}
+        <p>No confirmed matches for {{ day.date|date:"j F" }} yet.</p>
+        {% endfor %}
+      </section>
+      {% endfor %}
+    </div>
+    {% endwith %}
+    {% if e.game == 'bgmi' or e.game == 'free-fire' %}
+    <ol class="rounds" aria-label="Tournament stages"><li>Online qualifiers</li><li>Semi-finals</li><li>Grand finals</li></ol>
+    {% else %}
+    <p>Match format, team size and timings will be announced by Vortex Club.</p>
+    {% endif %}
+    <div class="plan-links"><a href="/tournament/{{ e.pk }}">Event details ↗</a><a href="/matches#event-{{ e.pk }}">Match centre ↗</a></div>
+  </div>
+</details>
+{% endfor %}
+</div>

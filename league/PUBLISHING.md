@@ -36,3 +36,13 @@ Illustrative entries for the existing arrays in `public_content.json` follow. Re
   ]
 }
 ```
+
+## Festival timeline
+
+In the organizer console, edit the tournament's public fixtures. Use one line per confirmed match in the form `Round | Match or lobby | YYYY-MM-DD HH:MM-HH:MM`. Enter 24-hour IST times on 29, 30 or 31 January 2027. The end must be later on the same day.
+
+Each dated line appears on the festival timeline and in Match Centre. The calendar link opens a Google Calendar draft for that match. Replacing the time range with a score removes that calendar entry from the website. Use the standings field for rankings. Plain match notes, results and undated times stay in Match Centre. Keep room codes and passwords in private match info.
+
+## Teammate invitations
+
+Configure PUBLIC_URL to the public website origin before sharing links. A captain opens My roster on a confirmed or approved squad, enters the teammate’s account email for an existing non-captain slot and shares the generated link privately. No email is sent automatically. Each link expires after 48 hours or at the event end, whichever comes first. The recipient signs in with the verified account and enters the original game UID. The invitation connects an account to a roster slot without changing roster names, capacity or payment status. A captain can revoke an unused link from the same panel.

@@ -1,0 +1,192 @@
+/* Shared type and spacing across public pages. */
+:root {
+  --display-face:"Arial Narrow","Roboto Condensed","Helvetica Neue",system-ui,sans-serif;
+  --numeric-face:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --section-space:clamp(52px,6.5vw,96px);
+  --gutter:clamp(16px,2vw,28px);
+  --label-size:clamp(11px,.9vw,13px);
+}
+body {font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+:is(.editorial,.zone) :is(h1,h2,h3) {text-wrap:balance}
+.cinema-home .zone {padding-block:var(--section-space);scroll-margin-top:86px}
+.cinema-home .zone h2,.editorial>h1,.editorial .event-banner h1,.rule-grid h2 {
+  font-family:var(--display-face);font-weight:900;font-style:italic;text-transform:uppercase;
+  font-stretch:condensed;line-height:1.03;letter-spacing:-.04em
+}
+.cinema-home .zone>h2,.editorial>h1 {margin:14px 0 clamp(24px,2.7vw,40px)}
+body:not(.access,.rulebook) .editorial>h1 {font-size:clamp(38px,5.5vw,80px)}
+.cinema-home .zone .eyebrow,.editorial .eyebrow,.editorial .detail-meta small,.editorial .roster-head {
+  font:700 var(--label-size)/1.55 var(--numeric-face);letter-spacing:.12em;text-transform:uppercase
+}
+:is(.editorial,.zone) p {line-height:1.65;text-wrap:pretty}
+.editorial>p,.editorial-section p,#faq details p {max-width:66ch}
+.editorial :is(.panel,.card) {padding:var(--gutter)}
+.editorial :is(.panel,.card)>:first-child {margin-top:0}
+.editorial :is(.panel,.card)>:last-child {margin-bottom:0}
+:is(.timer,.impact,.day-panel,.game-schedule,.scores,.stock,.detail-meta) {font-variant-numeric:tabular-nums}
+.cinema-home .impact {margin-bottom:clamp(36px,4vw,60px);gap:clamp(16px,4.2vw,64px);border-top:none;padding-top:0}
+.impact span {display:flex;align-items:center;gap:12px}
+.impact span b {margin:0;letter-spacing:-.04em;font-size:clamp(30px,3.2vw,46px)}
+.impact span+span {padding-left:clamp(16px,4.2vw,64px);border-left:1px solid var(--line)}
+@media(max-width:600px){
+  .cinema-home .impact {display:grid;grid-template-columns:1fr 1fr}
+  .impact span {display:grid;gap:1px;font-size:12px}
+  .cinema-home .zone>h2 {font-size:clamp(33px,9.3vw,46px)}
+  .cinema-home .zone .eyebrow {letter-spacing:.07em}
+  .editorial-section p,.rule-grid p {font-size:15px}
+}
+
+/* Section focus, button feedback and keyboard navigation */
+.site-header #site-nav>a[aria-current="location"] {color:#ffca78}
+.site-header #site-nav>a[aria-current="location"]::after {
+  content:"";position:absolute;left:0;bottom:-6px;width:100%;height:2px;background:#ffb440
+}
+@media(prefers-reduced-motion:no-preference){
+  .site-header #site-nav>a[aria-current="location"]::after {transform-origin:left;animation:underline .32s ease-out}
+  @keyframes underline {from{scale:0 1}}
+  #faq details[open] p {animation:answer .28s ease-out}
+  @keyframes answer {from{opacity:.35;translate:0 -5px}}
+  .event-plan summary strong,#faq summary {transition:color .22s,translate .24s}
+  .date-track button {transition:background .24s,border-color .24s,color .24s}
+  .plan-links a,.match-slot a {transition:color .2s,box-shadow .25s}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .event-plan summary:hover strong,#faq summary:hover {translate:4px 0}
+  #faq summary:hover {color:#ffd38c}
+  .plan-links a:hover,.match-slot a:hover {box-shadow:inset 0 -1px currentColor}
+}
+
+/* Within a game, days filter actual matches. Stages stay independent of the dates. */
+.game-schedule .event-plan[open] {background:linear-gradient(110deg,color-mix(in srgb,var(--game-color) 6%,transparent),transparent 66%)}
+.game-schedule .event-plan[open] summary {color:var(--game-color)}
+.game-schedule .event-plan summary,.game-schedule .plan-body {padding-inline:var(--gutter)}
+.game-schedule .plan-body {padding-bottom:var(--gutter)}
+.game-schedule .event-plan summary time {color:#d7d3ca}
+.game-schedule .date-track {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.date-track[hidden],.day-panel[hidden],.match-slot a[hidden] {display:none!important}
+.game-schedule .date-track button[type=button] {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0;
+  background:#141310;border:1px solid #ffffff26;border-radius:10px;padding:16px 18px;
+  text-align:left;font:650 14px/1.35 system-ui;color:#d6d1c7;box-shadow:none
+}
+.game-schedule .date-track button[type=button][aria-pressed=true] {
+  color:var(--game-color);border-color:var(--game-color);
+  background:linear-gradient(105deg,color-mix(in srgb,var(--game-color) 14%,#151412),#171613);
+  box-shadow:inset 0 2px var(--game-color)
+}
+.game-schedule .date-track button[type=button]:hover {border-color:var(--game-color);color:var(--game-color)}
+.date-track time {font:700 12px/1.4 var(--numeric-face);text-transform:uppercase;letter-spacing:.1em}
+.date-track time b {display:block;font:800 clamp(19px,2.1vw,29px)/1.2 var(--display-face);letter-spacing:-.04em}
+.date-track span {font-size:12px;color:#c5c0b6;font-weight:500}
+.day-panel {padding:18px 0;scroll-margin-top:98px}
+.day-panel h4 {margin:0 0 6px}
+.interactive .day-panel h4 {display:none}
+.plan-body .day-panel p {font-size:15px;margin:0}
+.match-slot {display:flex;align-items:center;gap:16px 30px;flex-wrap:wrap;padding:12px 0;overflow-wrap:anywhere}
+.match-slot+.match-slot {border-top:1px solid #ffffff20}
+.match-slot>div {display:grid;gap:3px;margin-right:auto;color:#c8c3bc}
+.match-slot strong {font-size:20px;color:var(--text)}
+.match-slot time,.match-status {font:700 13px/1.5 var(--numeric-face)}
+.match-status {color:var(--game-color);font-size:11px;text-transform:uppercase;letter-spacing:.12em}
+.plan-links {display:flex;gap:10px 26px;flex-wrap:wrap;margin-top:20px}
+.plan-links a,.match-slot a {font-weight:650;font-size:15px;padding:6px 0}
+.game-schedule .rounds {gap:4px}
+.game-schedule .rounds li {font-size:15px;font-weight:600}
+@media(max-width:700px){
+  .game-schedule .event-plan summary {padding-inline:4px}
+  .game-schedule .plan-body {padding-inline:6px}
+  .game-schedule .date-track {gap:5px}
+  .game-schedule .date-track button[type=button] {padding:12px 4px;gap:5px;flex-direction:column;text-align:center}
+  .date-track span {font-size:11px}
+  .date-track time b {font-size:clamp(16px,4.8vw,22px)}
+  .game-schedule .rounds li {padding:8px 10px;border-top:none;border-left:2px solid var(--game-color)}
+  .plan-links a,.match-slot a {font-size:14px}
+  .match-slot {display:grid;gap:6px}
+  .plan-links {gap:16px}
+}
+
+/* Player identity and squad credentials */
+.player-strip {display:flex;align-items:center;gap:20px;padding:clamp(16px,3vw,36px);border:1px solid #ffcd793d;border-radius:16px;
+ background:radial-gradient(ellipse at 0% 80%,#f5a9371c,transparent 50%),linear-gradient(115deg,#231e18,#131311)}
+.callsign {display:grid;place-items:center;width:clamp(54px,6vw,82px);aspect-ratio:1;flex-shrink:0;
+ background:linear-gradient(125deg,#fff1cc,#ec9b25);color:#201910;clip-path:polygon(22% 0,100% 0,100% 78%,78% 100%,0 100%,0 22%);
+ font:italic 950 clamp(22px,3vw,36px)/1 var(--display-face);letter-spacing:-.06em}
+.player-id {display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.player-id strong {font-size:clamp(20px,2.4vw,34px);line-height:1.16;letter-spacing:-.035em}
+.player-id :is(span,a) {font-size:14px;color:#ffd38a}
+.player-strip dl {margin:0 0 0 auto;display:flex;gap:clamp(14px,4vw,60px);flex-shrink:0}
+.player-strip dt,.archive-kind {font:700 11px/1.6 var(--numeric-face);text-transform:uppercase;color:#c5beb1;letter-spacing:.09em}
+.player-strip dd {margin:3px 0 0;font-size:clamp(16px,1.5vw,22px);font-weight:800}
+.player-links {margin:18px 0;justify-content:flex-start;gap:12px 24px}
+.player-links a {padding-block:6px}
+.squad-pass,.pass-empty {border-radius:14px;overflow:hidden}
+.squad-pass .pass-face {border-color:var(--game-color);background:linear-gradient(104deg,#13110efc 8%,#13110edb 53%,#13110e47),var(--pass-image) center 30%/cover}
+.squad-pass.bgmi {--pass-image:url('valley.jpg')}
+.squad-pass.free-fire {--pass-image:url('island.avif')}
+.squad-pass.real-cricket {--pass-image:url('stadium.jpg')}
+.editorial .squad-pass .eyebrow,.squad-pass .pass-private a {color:var(--game-color)}
+.pass-face h2 {text-transform:uppercase;text-shadow:0 3px 18px #000b}
+.squad-progress {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;gap:4px;margin:24px 0;list-style:none}
+.squad-progress li {background:#12110ecf;color:#c2bdb5;font:600 13px/1.4 system-ui;border-top:3px solid #ffffff40;padding:9px}
+.squad-progress .done {color:var(--game-color);border-color:currentColor}
+.my-roster li {scroll-margin-top:110px;gap:10px;flex-wrap:wrap}
+.my-roster li:target {border-top:1px solid var(--game-color)}
+.invite-player {display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;flex-basis:100%;margin:0 0 12px}
+.invite-player label {flex:1 1 200px;min-width:0;font-size:13px;color:var(--muted)}
+.invite-player input {width:100%;min-width:0;margin:6px 0 0;font-size:16px}
+body .invite-player button {padding:10px 14px}
+@media(max-width:760px){
+ .player-strip {flex-wrap:wrap;gap:12px}
+ .player-id {flex:1}
+ .player-strip dl {width:100%;justify-content:space-between;padding-top:12px;border-top:1px solid #fff2}
+ .player-links {gap:6px 14px;font-size:13px}
+ .squad-progress li {font-size:12px;padding:8px 5px}
+ .pass-private ol {margin:0}
+}
+
+/* Previous edition */
+.archive-lead {display:flex;align-items:center;gap:14px;font-weight:600;color:var(--muted)}
+.archive-lead strong {font:italic 900 38px/1 var(--display-face);color:#ffbf60}
+.season-grid article {display:grid;align-content:end;position:relative;border-radius:12px;overflow:hidden;background:#191713;isolation:isolate}
+.season-grid .season-photo {position:absolute;inset:0;z-index:-1}
+.season-grid .season-photo img {width:100%;height:100%;aspect-ratio:auto}
+.season-grid .season-caption {padding:clamp(18px,2.5vw,34px);background:linear-gradient(transparent,#0b0908e0 62%);padding-top:98px;pointer-events:none}
+.season-caption h3 a {pointer-events:auto}
+.season-caption small {display:block;margin-top:8px}
+.season-grid article {min-height:280px}
+.season-grid article:first-child {grid-column:1/-1;min-height:clamp(290px,38vw,500px)}
+.season-grid article:first-child h3 {font:italic 900 clamp(30px,4vw,60px)/1.1 var(--display-face);text-transform:uppercase}
+.season-grid article.replay-only {min-height:210px;background:repeating-linear-gradient(115deg,#f7bd5620 0 1px,transparent 1px 22px),linear-gradient(120deg,#2c2218,#161411)}
+.season-grid .archive-kind {color:#ffda98}
+.season-grid article:focus-within {outline:2px solid #ffc366;outline-offset:4px}
+.photo-viewer img {touch-action:pan-y pinch-zoom}
+html:has(.photo-viewer[open]) {overflow:hidden}
+.photo-viewer button[data-step] {min-width:46px}
+@media(max-width:600px){.photo-viewer img {height:54svh}.photo-viewer span {font-size:13px}}
+
+/* Native lazy loading keeps portrait downloads out of the initial render. */
+.cinema-home .lineup .portrait::before {content:none}
+.card-art {position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 28%;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .card-art {transition:transform .42s ease-out}
+ .portrait:is(:hover,:focus-visible) .card-art {transform:translate(var(--pan-x,0px),var(--pan-y,0px)) scale(1.065)}
+ .photo-viewer[open] {animation:festival-in .24s ease-out}
+ ::view-transition-old(root) {animation:stage-exit .24s ease-in both}
+ ::view-transition-new(root) {animation:stage-enter .39s cubic-bezier(.2,.72,.25,1) both}
+ ::view-transition-group(festival-header) {animation-duration:.32s}
+ @keyframes stage-exit {to{opacity:0;transform:scale(.988) translateY(-8px)}}
+ @keyframes stage-enter {from{opacity:.12;clip-path:inset(4% 0 0 0);transform:translateY(16px)}to{opacity:1;clip-path:inset(0);transform:none}}
+}
+@media(max-width:700px){
+ .cinema-home .film-grain {animation:none}
+ .cinema-home .lineup .portrait .card-art {transform:none}
+ .cinema-home .zone:not(#showcase) {scroll-margin-top:72px}
+ .cinema-home .game-schedule button,.cinema-home .plan-links a {scroll-margin-block:95px}
+}
+
+.squad-pass .status {background:#100f0ee6;padding:6px 10px;border-radius:3px}
+.squad-pass .pass-face small {color:#e2ddd2;letter-spacing:.1em}
+@media(max-width:420px){
+ .squad-progress li {font-size:11px}
+ .squad-pass .pass-face h2 {font-size:clamp(28px,8vw,34px)}
+}

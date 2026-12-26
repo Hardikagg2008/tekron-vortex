@@ -1,0 +1,23 @@
+<footer class="festival-footer">
+  <div class="footer-grid">
+    <div>
+      <a class="footer-brand" href="/" aria-label="TEKRON 3.0 home">{% include "league/wordmark.html" %}</a>
+      <p>Organized by Vortex Club<br>Newton School of Technology<br>Ajeenkya DY Patil University, Pune</p>
+    </div>
+    <div class="footer-links">
+      <strong>Festival</strong>
+      <a href="/#showcase">Games</a><a href="/#prizes">Prize pool</a><a href="/#timeline">Schedule</a><a href="/matches">Match centre</a>
+    </div>
+    <div class="footer-links">
+      <strong>Players</strong>
+      <a href="/rules">Rules</a><a href="/#faq">FAQ</a><a href="/contact">Contact ↗</a>
+    </div>
+    {% if content.community %}
+    <div class="footer-links">
+      <strong>Community</strong>
+      {% for item in content.community %}<a href="{{ item.url }}" rel="noopener" target="_blank">{{ item.name }} ↗</a>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="footer-base"><span>TEKRON 3.0 &nbsp; / &nbsp; 29–31 JAN 2027</span><a href="#top">Back to top ↑</a></div>
+</footer>

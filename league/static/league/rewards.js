@@ -12,6 +12,7 @@ for (const label of document.querySelectorAll('[data-prize]')) {
 
 function reveal() {
   if (reduced.matches) return;
+  trophy.closest('#prizes').classList.add('revealed');
   const format = new Intl.NumberFormat('en-IN');
   const start = performance.now();
   for (const {label, text} of amounts) label.setAttribute('aria-label', text);
@@ -58,7 +59,15 @@ function makeTrophy(T) {
   const camera = new T.PerspectiveCamera(30, 1.18, .1, 50);
   camera.position.set(0, 1.3, 8.9);
   camera.lookAt(0,0,0);
-  renderer.setSize(850,720,false);
+  const surface = renderer.domElement;
+  surface.setAttribute('aria-hidden', 'true');
+  const spin = trophy.querySelector('.spin-cup');
+  function resize() {
+    const width = Math.min(1000, Math.round(trophy.clientWidth * Math.min(devicePixelRatio, 2)));
+    renderer.setSize(width, Math.round(width / 1.18), false);
+  }
+  resize();
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(trophy);
   const cup = new T.Group();
   scene.add(cup);
 
@@ -106,26 +115,76 @@ function makeTrophy(T) {
     badge.rotation.set(.18,0,Math.PI/4);
     badge.position.z=z;
   }
+  // Fine turning lines and a faceted plinth pick up the studio strips as the cup spins.
+  for (const [y,radius] of [[-1.68,.85],[-1.41,.85],[1.12,1.055],[1.39,1.075]]) {
+    const ring = part(new T.TorusGeometry(radius,.013,8,96),trim,y);
+    ring.rotation.x = Math.PI/2;
+  }
+  const ribs = new T.InstancedMesh(new T.BoxGeometry(.018,.19,.015),trim,48);
+  for (let i=0;i<48;i++) {
+    const theta = i * Math.PI / 24;
+    ribs.setMatrixAt(i, new T.Matrix4().makeRotationY(theta)
+      .setPosition(.85*Math.sin(theta),-1.54,.85*Math.cos(theta)));
+  }
+  cup.add(ribs);
+  const dust = new T.BufferGeometry();
+  const points = [];
+  for (let i = 0; i < 95; i++) points.push((Math.random()-.5)*6,(Math.random()-.5)*5,-.4-Math.random()*2);
+  dust.setAttribute('position', new T.Float32BufferAttribute(points,3));
+  const motes = new T.Points(dust,new T.PointsMaterial({color:0xffd38a,size:.022,transparent:true,opacity:.76}));
+  scene.add(motes);
   const light = new T.DirectionalLight(0xffedd0,2.5);
   light.position.set(4,6,3);
   scene.add(light);
-  trophy.append(renderer.domElement);
-  let frame, last=0;
+  trophy.append(surface);
+  let frame, last=0, angle=0, target=0, drag=null, scrollTilt=0;
+  function onScroll() {
+    const rect = trophy.getBoundingClientRect();
+    scrollTilt = Math.max(-1, Math.min(1, (innerHeight/2 - rect.top - rect.height/2) / innerHeight));
+  }
+  surface.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    surface.setPointerCapture(e.pointerId);
+    drag = {id:e.pointerId, x:e.clientX, start:angle};
+    target = angle;
+  });
+  surface.addEventListener('pointermove', e => {
+    if (drag?.id !== e.pointerId) return;
+    target = drag.start + (e.clientX - drag.x) * 2 * Math.PI / surface.clientWidth;
+  });
+  surface.addEventListener('lostpointercapture', () => { drag = null; });
+  spin.addEventListener('click', () => { target += Math.PI * 2; });
   function draw(now) {
     frame = requestAnimationFrame(draw);
     if (now-last < 32) return;
     last = now;
-    cup.rotation.y = Math.sin(now*.00065)*.46;
+    angle += (target - angle) * (drag ? .4 : .105);
+    cup.rotation.y = angle + scrollTilt * 1.45 + Math.sin(now*.00065)*.21;
     cup.position.y = .08 + Math.sin(now*.0013)*.035;
+    light.position.x = 4 * Math.cos(now*.0007);
+    motes.rotation.z = now*.000055;
     renderer.render(scene,camera);
-    trophy.classList.add('ready');
+    if (!trophy.classList.contains('ready')) {
+      trophy.classList.add('ready');
+      spin.hidden = false;
+    }
   }
-  renderer.domElement.addEventListener('webglcontextlost',()=>{
+  let lost = false;
+  function run(active) {
     cancelAnimationFrame(frame);
-    trophy.classList.remove('ready');
+    window.removeEventListener('scroll',onScroll);
+    if (active && !lost) {
+      onScroll();
+      window.addEventListener('scroll',onScroll,{passive:true});
+      frame = requestAnimationFrame(draw);
+    } else if (lost || reduced.matches) {
+      spin.hidden = true;
+      trophy.classList.remove('ready');
+    }
+  }
+  surface.addEventListener('webglcontextlost', () => {
+    lost = true;
+    run(false);
   });
-  return active => {
-    cancelAnimationFrame(frame);
-    if (active) frame = requestAnimationFrame(draw);
-  };
+  return run;
 }

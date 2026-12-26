@@ -79,15 +79,6 @@ export function createDrop(weak){
      box(load,steel,.21,.15,.13,x,.23,sign*.96);
    }
  }
- const mark=texture(c=>{
-   c.fillStyle='#292821';c.fillRect(0,0,512,512);c.strokeStyle='#ece5c9';c.lineWidth=9;c.strokeRect(14,14,484,484);
-   c.fillStyle='#ffdb57';c.font='900 104px Arial';c.fillText('VX / 07',70,206);
-   c.fillStyle='#eee7d9';c.font='bold 78px Arial';c.fillText('TEKRON',67,332);
-   for(let i=0;i<80;i++)c.fillRect(65+i*4.8,377,rand()*4,53);
- });
- const label=new T.MeshStandardMaterial({map:mark,roughness:.87});
- mesh(load,new T.PlaneGeometry(.83,.55),label,0,.84,1.004);
- mesh(load,new T.PlaneGeometry(.8,.52),label,1.166,.85,0).rotation.y=Math.PI/2;
  // Scuffed paint and mud accumulate around plank edges, straps and fasteners.
  const chipped=texture(c=>{
    c.fillStyle='#e6ddcc';c.fillRect(0,0,512,512);

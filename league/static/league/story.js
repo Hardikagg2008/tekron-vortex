@@ -480,7 +480,7 @@ function soundControl(audio, getTime) {
 }
 
 export async function playStory(container,{weak,audio,onComplete,onFailure,active}){
-  const [images,module]=await Promise.all([load(),import('./drop3d.js').catch(()=>null)]);
+  const [images,module]=await Promise.all([load(),import('./drop3d.js?v=37').catch(()=>null)]);
   if(!active())return null;
   const art=assets(images);
   const canvas=layer(W,H),c=canvas.getContext('2d',{alpha:false});
@@ -488,9 +488,6 @@ export async function playStory(container,{weak,audio,onComplete,onFailure,activ
   try{if(module)model=module.createDrop(weak)}
   catch(error){console.warn('WebGL unavailable, using canvas playback',error)}
   const draw=sequence(c,art,weak,model),dialog=container.closest('dialog');
-  const overlay=dialog.querySelector('.intro-overlay');
-  const logo=overlay.querySelector('h2');
-  logo.setAttribute('aria-label','Tekron × Vortex');
   let raf=0,last=0,seconds=0,ended=false;
   const sound=soundControl(audio,()=>seconds);
   container.append(canvas);container.classList.add('ready');

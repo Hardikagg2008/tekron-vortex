@@ -1,4 +1,5 @@
 import uuid
+from django.utils import timezone
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
@@ -10,13 +11,39 @@ class Tournament(models.Model):
     banner = models.URLField(blank=True)
     starts = models.DateTimeField()
     ends = models.DateTimeField()
+    registration_deadline = models.DateTimeField(blank=True, null=True, help_text="Optional. Registration closes at kickoff if left blank.")
+    public_notice = models.TextField(blank=True, help_text="Visible to everyone in Match Centre. Never include lobby codes.")
+    fixtures = models.TextField(blank=True, help_text="Public. One per line: Round | Match or lobby | Time (IST) or result")
+    standings = models.TextField(blank=True, help_text="Public. One per line: Rank | Team | Score. Apply official penalties and tie rules before publishing.")
+
+    @property
+    def accepting_entries(self):
+        return self.open and self.mode == "squad" and timezone.now() < min(self.starts, self.registration_deadline or self.starts)
+
+    @property
+    def fixture_rows(self):
+        return self._rows(self.fixtures)
+
+    @property
+    def schedule_days(self):
+        from .timeline import schedule_days
+        return schedule_days(self)
+
+    @property
+    def standing_rows(self):
+        return sorted(self._rows(self.standings), key=lambda row: int(row[0]))
+
+    @staticmethod
+    def _rows(text):
+        return [[part.strip() for part in line.split("|")] for line in text.splitlines() if line.strip()]
+
     fee = models.PositiveIntegerField(default=0, help_text="INR paise")
     prize = models.CharField(max_length=80)
     slots = models.PositiveIntegerField()
     allocated = models.PositiveIntegerField(default=0)
-    GAMES = (("bgmi", "BGMI"), ("free-fire", "Free Fire"))
+    GAMES = (("bgmi", "BGMI"), ("free-fire", "Free Fire"), ("real-cricket", "Real Cricket"))
     game = models.CharField(max_length=12, choices=GAMES, default="bgmi")
-    mode = models.CharField(max_length=8, choices=[("squad","Squad")], default="squad")
+    mode = models.CharField(max_length=8, choices=[("squad","Squad"),("tba","Format to be announced")], default="squad")
 
     @property
     def registration_url(self):
@@ -27,7 +54,7 @@ class Tournament(models.Model):
     announcement = models.TextField(blank=True)
     @property
     def remaining(self):
-        return self.slots - self.allocated if self.open else 0
+        return self.slots - self.allocated if self.accepting_entries else 0
 
     @property
     def fee_rupees(self):
@@ -64,8 +91,20 @@ class Player(models.Model):
     tournament = models.ForeignKey(Tournament,on_delete=models.PROTECT)
     uid = models.CharField(max_length=20)
     name = models.CharField(max_length=80)
+    member = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    invite_key = models.UUIDField(null=True, blank=True, unique=True)
+    invite_email = models.EmailField(blank=True)
+    invite_expires = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def invitation_url(self):
+        if self.invite_key and self.invite_expires and self.invite_expires > timezone.now():
+            return f"{settings.PUBLIC_URL}/invite/{self.invite_key}"
+        return ""
+
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["tournament","uid"],name="one_uid_per_event")]
+        constraints = [models.UniqueConstraint(fields=["tournament","uid"],name="one_uid_per_event"),
+                       models.UniqueConstraint(fields=["tournament","member"],name="one_member_per_event")]
 
 class Payment(models.Model):
     registration = models.ForeignKey(Registration,related_name="payments",on_delete=models.PROTECT)

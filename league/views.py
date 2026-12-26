@@ -1,3 +1,6 @@
+import uuid
+from datetime import timedelta
+from django.core.validators import validate_email
 import csv, json, hashlib, time, urllib.request, urllib.parse, base64
 from functools import wraps
 from django.conf import settings
@@ -6,6 +9,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.cache import cache
+from django.db.models import Prefetch
 from django.db import transaction, IntegrityError, connection
 from django.http import HttpResponse, JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
@@ -29,7 +33,7 @@ def page(request,title,**ctx):
     if registration_target(request) and title in ("Sign in", "Create account", "Verify email"):
         ctx["pending_mode"] = request.session["registration_mode"]
         ctx["pending_event"] = Tournament.objects.filter(pk=request.session.get("registration_event")).first()
-    return render(request,"league/page.html",{"title":title,**ctx})
+    return render(request,"league/page.html",{"title":title,"content":published_content(),**ctx})
 
 def limited(request,key,limit=12):
     if settings.LOAD_TEST_RATE_MULTIPLIER > 1: limit *= settings.LOAD_TEST_RATE_MULTIPLIER
@@ -56,8 +60,16 @@ def admin(role):
         return inner
     return decorate
 
+def entry_events():
+    from django.db.models import Q
+    now = timezone.now()
+    return festival_events().filter(open=True, mode="squad", starts__gt=now).filter(
+        Q(registration_deadline__isnull=True) | Q(registration_deadline__gt=now)
+    )
+
+
 def availability(request):
-    rows = festival_events().filter(open=True, starts__gt=timezone.now()).values_list("pk","slots","allocated")
+    rows = entry_events().values_list("pk","slots","allocated")
     response = JsonResponse({str(pk): total-used for pk,total,used in rows})
     response["Cache-Control"] = "no-store"
     return response
@@ -93,29 +105,39 @@ def published_content():
 
 
 def festival_events():
-    return Tournament.objects.filter(mode="squad",game__in=dict(Tournament.GAMES)).order_by("game")
+    return Tournament.objects.filter(mode__in=("squad","tba"),game__in=dict(Tournament.GAMES)).order_by("game")
 
+
+FESTIVAL_PRIZE = "₹80,000"
 
 def home(request):
     events = festival_events()
     return render(request,"league/home.html",{"content":published_content(),
-        "events":events,"title":"TEKRON 3.0 · Vortex Club",
+        "festival_prize":FESTIVAL_PRIZE,"events":events,"title":"TEKRON 3.0 · Vortex Club",
         "video_webm":settings.CINEMA_VIDEO_WEBM,"video_mp4":settings.CINEMA_VIDEO_MP4,
         "cinema_poster":settings.CINEMA_POSTER})
+
+@never_cache
+def matches(request):
+    events = festival_events().order_by("game", "starts", "pk")
+    if request.GET.get("fragment") == "1":
+        return render(request, "league/boards.html", {"boards": events})
+    return page(request, "Match centre", boards=events)
+
 
 def tournament_detail(request,pk):
     event=get_object_or_404(festival_events(),pk=pk)
     if request.GET.get("download") == "rules":
         rules = event.rules or "Use your own game account. One entry per player per tournament."
-        response = HttpResponse(f"{event.name} — {event.mode.upper()}\n\n{rules}\n",content_type="text/plain; charset=utf-8")
+        response = HttpResponse(f"{event.name} — {event.get_mode_display().upper()}\n\n{rules}\n",content_type="text/plain; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="tekron-rules-{event.pk}.txt"'
         return response
-    return render(request,"league/detail.html",{"title":event.name,"event":event})
+    return render(request,"league/detail.html",{"title":event.name,"content":published_content(),"event":event,"festival_prize":FESTIVAL_PRIZE})
 
 
 def info(request,page_name=None,page=None):
     name=page or page_name
-    content={"about":"Vortex Club presents TEKRON 3.0 at Newton School of Technology, Ajeenkya DY Patil University, Pune. BGMI and Free Fire · 30–31 January 2027.",
+    content={"about":"Vortex Club presents TEKRON 3.0 at Newton School of Technology, Ajeenkya DY Patil University, Pune. BGMI, Free Fire and Real Cricket · Sponsored by KRAFTON · 29–31 January 2027.",
     "tournament":"Explore upcoming competitive events and secure your place.",
     "rules":"Use your own game account. One entry per player per tournament. Follow organizer instructions and fair-play rules.",
     "schedule":"All tournament times are in India Standard Time (IST).",
@@ -151,6 +173,9 @@ def signin(request):
         user=auth.authenticate(request,username=request.POST.get("email","").strip().lower(),password=request.POST.get("password",""))
         if user:
             auth.login(request,user)
+            invite = request.session.pop("squad_invite", None)
+            if invite:
+                return redirect(f"/invite/{invite}")
             target = registration_target(request)
             if target:
                 return redirect(target)
@@ -210,7 +235,7 @@ def modes(request):
 
 def register(request,game,mode):
     if mode != "squad" or game not in dict(Tournament.GAMES): return HttpResponse(status=404)
-    events = festival_events().filter(game=game,open=True,starts__gt=timezone.now()).order_by("starts")
+    events = entry_events().filter(game=game).order_by("starts")
     selected = request.POST.get("event") or request.GET.get("event")
     if selected and (not selected.isascii() or not selected.isdigit() or len(selected)>18):
         return HttpResponse(status=404)
@@ -246,7 +271,81 @@ def register(request,game,mode):
 @authenticated
 @never_cache
 def dashboard(request):
-    return page(request,"Player dashboard",account=Account.objects.filter(user=request.user).first(),regs=Registration.objects.filter(user=request.user).select_related("tournament").prefetch_related("players").order_by("-created"))
+    regs = list(Registration.objects.filter(user=request.user).select_related("tournament")
+                .prefetch_related(Prefetch("players", queryset=Player.objects.order_by("pk"))).order_by("-created"))
+    memberships = list(Player.objects.filter(member=request.user).select_related("registration", "tournament"))
+    for r in regs:
+        r.can_invite = r.status in ("confirmed", "approved") and r.tournament.ends > timezone.now()
+    ready = sum(r.status in ("confirmed", "approved") for r in regs)
+    return page(request, "Player dashboard", account=Account.objects.filter(user=request.user).first(),
+                regs=regs, memberships=memberships, ready_count=ready,
+                player_name=request.user.first_name or request.user.username.partition("@")[0])
+
+
+@authenticated
+@require_POST
+@never_cache
+def manage_invite(request, pk):
+    if limited(request, "invite", 30):
+        return HttpResponse(status=429)
+    with transaction.atomic():
+        player = get_object_or_404(Player.objects.select_for_update(), pk=pk, registration__user=request.user,
+                                   member__isnull=True)
+        if player.pk == player.registration.players.order_by("pk").first().pk:
+            return HttpResponseForbidden()
+        if request.POST.get("action") == "cancel":
+            player.invite_key = player.invite_expires = None
+            player.invite_email = ""
+        else:
+            if player.registration.status not in ("approved", "confirmed") or player.tournament.ends <= timezone.now():
+                return HttpResponseForbidden()
+            email = request.POST.get("email", "").strip().lower()
+            try:
+                validate_email(email)
+            except ValidationError:
+                messages.error(request, "Enter a valid teammate email.")
+                return redirect("/dashboard")
+            if email == request.user.email.lower():
+                messages.error(request, "Use a teammate’s email, not your own.")
+                return redirect("/dashboard")
+            player.invite_email = email
+            player.invite_key = uuid.uuid4()
+            player.invite_expires = min(timezone.now() + timedelta(hours=48), player.tournament.ends)
+        player.save(update_fields=["invite_email", "invite_key", "invite_expires"])
+    return redirect(f"/dashboard#player-{pk}")
+
+
+@never_cache
+def accept_invite(request, key):
+    if not request.user.is_authenticated:
+        request.session["squad_invite"] = str(key)
+        return page(request, "Squad invitation", invite_login=True)
+    if not Account.objects.filter(user=request.user, verified=True).exists():
+        return page(request, "Squad invitation", invite_verify=True)
+    if request.method == "POST" and limited(request, "accept-invite", 15):
+        return HttpResponse(status=429)
+    with transaction.atomic():
+        # Lock in the same order as registration so one account cannot join two squads.
+        candidates = Player.objects.filter(invite_key=key, invite_email__iexact=request.user.email,
+                                            member__isnull=True, registration__status__in=("confirmed", "approved"))
+        event_id = get_object_or_404(candidates, invite_expires__gt=timezone.now()).tournament_id
+        event = get_object_or_404(Tournament.objects.select_for_update(), pk=event_id, ends__gt=timezone.now())
+        player = get_object_or_404(candidates.select_for_update(), tournament=event, invite_expires__gt=timezone.now())
+        if request.method == "POST":
+            if request.POST.get("uid", "").strip() != player.uid:
+                messages.error(request, "The game UID must match the invited roster slot.")
+            elif (Registration.objects.filter(user=request.user, tournament=event).exists()
+                  or Player.objects.filter(member=request.user, tournament=event).exists()):
+                messages.error(request, "You already belong to a squad in this tournament.")
+            else:
+                player.member = request.user
+                player.invite_key = player.invite_expires = None
+                player.invite_email = ""
+                player.save(update_fields=["member", "invite_key", "invite_expires", "invite_email"])
+                messages.success(request, "Squad joined.")
+                return redirect("/dashboard")
+    return page(request, "Join squad", invited_player=player)
+
 
 @authenticated
 def payments(request):
@@ -352,6 +451,7 @@ def admin_regs(request):
     return page(request,"Registrations",regs=regs,admin_regs=True)
 
 @admin("view_tournament")
+@timezone.override("Asia/Kolkata")
 def admin_tournaments(request):
     if request.method=="POST":
         if not (request.user.is_superuser or request.user.has_perm("league.change_tournament")): return HttpResponseForbidden()

@@ -100,6 +100,65 @@ class PlatformTests(TestCase):
         self.assertContains(ready, "My roster · 4 players")
         self.assertNotContains(ready, "Other Squad")
 
+    def test_squad_invite_requires_email_uid_and_is_single_use(self):
+        self.client.force_login(self.user)
+        squad, _ = register_team(self.user, self.event.pk, "Falcons",
+                                 [("Pilot",str(123456+j)) for j in range(4)])
+        captain, player, *rest = squad.players.order_by("pk")
+        path = f"/roster/{player.pk}/invite"
+        guest = User.objects.create_user(username="guest@example.org", email="guest@example.org")
+        account = Account.objects.create(user=guest,verified=False)
+        data = {"email": guest.email}
+        self.assertEqual(self.client.post(path, data).status_code, 403)
+        squad.status = "approved"
+        squad.save()
+        self.assertEqual(self.client.post(f"/roster/{captain.pk}/invite",data).status_code,403)
+        self.assertEqual(self.client.post(path, data).status_code,302)
+        player.refresh_from_db()
+        link = f"/invite/{player.invite_key}"
+        self.assertContains(self.client.get("/dashboard"), link)
+        self.assertEqual(self.client.get(link).status_code,404)
+        self.client.logout()
+        self.assertContains(self.client.get(link),"Sign in with the email")
+        self.client.force_login(guest)
+        self.assertContains(self.client.get(link),"Verify your email")
+        account.verified=True
+        account.save()
+        self.assertEqual(self.client.post(path,data).status_code,404)
+        self.assertNotContains(self.client.get(link),player.uid)
+        self.assertContains(self.client.post(link,{"uid":"999999"}),"must match")
+        self.assertRedirects(self.client.post(link,{"uid":player.uid}),"/dashboard")
+        self.assertEqual(self.client.post(link,{"uid":player.uid}).status_code,404)
+        page = self.client.get("/dashboard")
+        self.assertContains(page,"Falcons")
+        self.assertNotContains(page,captain.uid)
+        self.assertNotContains(page,"Create invite link")
+        with self.assertRaisesMessage(ValueError,"already joined"):
+            register_team(guest,self.event.pk,"Team",[])
+
+    def test_squad_invite_revoke_and_expiry(self):
+        self.client.force_login(self.user)
+        squad, _ = register_team(self.user, self.event.pk, "Squad",
+                                 [("Pilot",str(123456+j)) for j in range(4)])
+        squad.status="confirmed"
+        squad.save()
+        player = squad.players.order_by("pk")[1]
+        path = f"/roster/{player.pk}/invite"
+        guest = User.objects.create_user(username="member", email="member@example.org")
+        Account.objects.create(user=guest,verified=True)
+        for revoke in (False,True):
+            self.client.force_login(self.user)
+            self.client.post(path,{"email":guest.email})
+            player.refresh_from_db()
+            link = f"/invite/{player.invite_key}"
+            if revoke:
+                self.client.post(path,{"action":"cancel"})
+            else:
+                player.invite_expires=timezone.now()-timedelta(minutes=1)
+                player.save()
+            self.client.force_login(guest)
+            self.assertEqual(self.client.post(link,{"uid":player.uid}).status_code,404)
+
     def test_archive_and_sponsors(self):
         with patch("pathlib.Path.read_text", return_value="{}"):
             page = self.client.get("/")
@@ -134,17 +193,135 @@ class PlatformTests(TestCase):
         self.assertEqual(self.client.get("/tournament/999999").status_code,404)
     def test_home_cinematic_sections(self):
         response=self.client.get("/")
-        for label in ["TEKRON","Choose your game","Prize pools","Fest schedule","150+","102","Free Fire"]:
+        for label in ["TEKRON","Choose your game","Combined prize pool","Fest schedule","150+","102","Free Fire"]:
             self.assertContains(response,label)
+
+    def test_game_backgrounds_and_festival_footer(self):
+        home = self.client.get("/")
+        for game in ("bgmi", "free-fire", "real-cricket"):
+            self.assertContains(home, f'data-game="{game}"')
+        self.assertNotContains(home, "Pause rotation")
+        self.assertContains(home, "league/scenery.js")
+        for response in (home, self.client.get("/rules"), self.client.get(f"/tournament/{self.event.pk}")):
+            self.assertTemplateUsed(response, "league/footer.html")
+            self.assertContains(response, 'href="#top"')
+            self.assertContains(response, 'id="top"')
+
+    def test_deadline_closes_every_entry_path(self):
+        self.event.registration_deadline = timezone.now() + timedelta(minutes=30)
+        self.event.save()
+        for url in ("/", f"/tournament/{self.event.pk}"):
+            self.assertContains(self.client.get(url), "data-deadline=")
+        self.assertIn(str(self.event.pk), self.client.get("/availability").json())
+        with patch("django.utils.timezone.now", return_value=self.event.registration_deadline):
+            self.assertNotIn(str(self.event.pk), self.client.get("/availability").json())
+            self.assertNotContains(self.client.get("/"), "data-deadline=")
+            self.assertRedirects(self.client.get(self.event.registration_url), "/tournament")
+            with self.assertRaisesMessage(ValueError, "closed or full"):
+                register_team(self.user, self.event.pk, "Roster", [("P",str(123456+j)) for j in range(4)])
+
+    def test_public_scores_and_private_instructions(self):
+        self.event.public_notice = "Round two postponed"
+        self.event.announcement = "Private bulletin"
+        self.event.match_info = "Private lobby code"
+        self.event.fixtures = "Final | A vs B | 18:00"
+        self.event.standings = "2 | Team B | 20\n1 | Team A | 25"
+        self.event.save()
+        for url in ("/matches", "/matches?fragment=1"):
+            response = self.client.get(url)
+            self.assertContains(response, "Round two postponed")
+            self.assertContains(response, "A vs B")
+            self.assertContains(response, "Team B")
+            self.assertContains(response, "Team A")
+            self.assertLess(response.content.index(b"Team A"), response.content.index(b"Team B"))
+            self.assertNotContains(response, "Private")
+
+    def test_organizer_validates_results_and_dates(self):
+        from .forms import TournamentForm
+        form = TournamentForm({"standings":"1 | Blue | 4\n2 | blue | 3", "fixtures":"Incomplete",
+                               "starts":self.event.starts, "registration_deadline":self.event.ends},
+                              instance=self.event)
+        for field in ("standings", "fixtures", "registration_deadline"):
+            self.assertIn(field, form.errors)
+
     def test_prizes_and_stages_without_javascript(self):
         Tournament.objects.filter(game="bgmi").update(prize="₹1,25,000")
         Tournament.objects.filter(game="free-fire").update(prize="")
         response = self.client.get("/")
-        self.assertContains(response, '<strong data-prize>₹1,25,000</strong>')
-        self.assertContains(response, '<strong data-prize>To be announced</strong>')
-        self.assertContains(response, 'Vortex Club will announce the match format')
-        self.assertContains(response, '<span>03</span>Grand finals')
+        self.assertContains(response, "₹80,000", count=1)
+        self.assertNotContains(response, "₹1,25,000")
+        self.assertContains(response, "KRAFTON")
+        self.assertContains(response, 'class="intro-logo" aria-label="TEKRON 3.0"')
+        self.assertContains(response, 'Match format, team size and timings')
+        self.assertContains(response, '<li>Grand finals</li>')
+        self.assertNotContains(response, "Play intro")
+        self.assertNotContains(response, "drive.google.com")
+        self.assertContains(response, 'class="krafton-art"')
+        self.assertContains(response, 'data-start="2027-01-29T00:00:00+05:30"')
         self.assertContains(response, 'league/rewards.js')
+        self.assertContains(response, 'aria-label="Rotate trophy"')
+        self.assertContains(response, 'class="scene-light"')
+        self.assertContains(response, 'aria-label="Select Free Fire"')
+        self.assertContains(response, 'class="air" aria-hidden="true"')
+
+    def test_festival_dates_and_rounds(self):
+        from zoneinfo import ZoneInfo
+        festival = Tournament.objects.filter(name__startswith="TEKRON 3.0")
+        self.assertEqual(festival.count(), 3)
+        for event in festival:
+            self.assertEqual(event.starts.astimezone(ZoneInfo("Asia/Kolkata")).isoformat(), "2027-01-29T00:00:00+05:30")
+        for path in ("/", "/schedule"):
+            html = self.client.get(path).content.decode()
+            for game in ("bgmi", "free-fire", "real-cricket"):
+                plan = html.split(f'<details class="event-plan {game}">', 1)[1].split("</details>", 1)[0]
+                self.assertIn("29–31 Jan 2027", plan)
+                self.assertEqual("Online qualifiers" in plan, game != "real-cricket")
+
+    def test_schedule_uses_only_dated_fixture_windows(self):
+        from datetime import datetime
+        from .timeline import IST
+        self.event.fixtures = ("Final | A & B | 2027-01-31 16:00-18:00\n"
+                               "Lobby | Waiting | 12:00\nRound | Blue | 2-0")
+        self.event.save()
+        with patch("django.utils.timezone.now", return_value=datetime(2027, 1, 31, 16, 15, tzinfo=IST)):
+            for path in ("/schedule", "/"):
+                response = self.client.get(path)
+                self.assertContains(response, "calendar.google.com/calendar/render", count=1)
+                self.assertContains(response, "A+%26+B")
+                self.assertContains(response, "20270131T103000Z%2F20270131T123000Z")
+                self.assertContains(response, "16:00–18:00 IST")
+                self.assertContains(response, "Scheduled now")
+        with patch("django.utils.timezone.now", return_value=datetime(2027, 1, 31, 18, tzinfo=IST)):
+            self.assertEqual(self.event.schedule_days[2]["matches"][0]["status"], "Past")
+
+    def test_invalid_calendar_windows(self):
+        from .forms import TournamentForm
+        for window in ("2027-01-30 14:00-12:00", "2027-01-30 25:00-26:00", "2027-02-01 10:00-12:00"):
+            form = TournamentForm({"fixtures": f"Final | Lobby A | {window}"})
+            self.assertIn("fixtures", form.errors)
+        self.assertNotContains(self.client.get("/schedule"), "calendar.google.com")
+
+    def test_account_dropdown(self):
+        self.assertNotContains(self.client.get("/"), 'class="account-menu"')
+        self.client.force_login(self.user)
+        response = self.client.get("/dashboard")
+        self.assertContains(response, '<details class="account-menu">')
+        self.assertContains(response, 'method="post" action="/logout"')
+        self.assertNotContains(response, 'href="/admin"')
+
+    def test_real_cricket_pending_format(self):
+        event = Tournament.objects.get(game="real-cricket")
+        self.assertFalse(event.open)
+        self.assertEqual(event.mode, "tba")
+        self.assertContains(self.client.get("/"), "Select Real Cricket")
+        self.assertContains(self.client.get("/rules"), "05 / Real Cricket")
+        self.assertContains(self.client.get("/register/real-cricket"), event.name)
+        self.assertRedirects(self.client.get("/register/real-cricket/squad"), "/tournament")
+        detail = self.client.get(f"/tournament/{event.pk}")
+        self.assertContains(detail, "₹80,000 combined")
+        self.assertNotContains(detail, "FOUR-PLAYER SQUADS")
+        self.assertNotContains(detail, "Register now")
+        self.assertNotIn(b"SQUAD",self.client.get(f"/tournament/{event.pk}?download=rules").content)
 
     @override_settings(CINEMA_VIDEO_WEBM="league/media/test.webm",CINEMA_VIDEO_MP4="league/media/test.mp4")
     def test_optional_video_sources(self):

@@ -3,6 +3,18 @@
   document.querySelectorAll('.site-header nav a, .admin-nav a').forEach(link => {
     if (link.getAttribute('href') === location.pathname) link.setAttribute('aria-current','page');
   });
+  const header = document.querySelector('.site-header');
+  const accounts = [...document.querySelectorAll('.account-menu')];
+  function closeAccounts(event) {
+    for (const account of accounts) {
+      if (account.open && !account.contains(event.target)) account.open = false;
+    }
+  }
+  document.addEventListener('click', closeAccounts);
+  document.addEventListener('focusin', closeAccounts);
+  const compact = () => header?.classList.toggle('compact', window.scrollY > 60);
+  compact();
+  window.addEventListener('scroll', compact, {passive:true});
   const toggle = document.querySelector('.nav-toggle');
   const nav = document.querySelector('#site-nav');
   toggle?.addEventListener('click', () => {
@@ -14,8 +26,15 @@
   });
   document.querySelector('.drawer-close')?.addEventListener('click', () => { toggle.click(); toggle.focus(); });
   document.addEventListener('keydown', event => {
+    const account = event.target.closest('.account-menu[open]');
+    if (event.key === 'Escape' && account) {
+      event.preventDefault();
+      account.open = false;
+      account.querySelector('summary').focus();
+      return;
+    }
     if (event.key === 'Tab' && toggle?.getAttribute('aria-expanded') === 'true') {
-      const items = [...nav.querySelectorAll('a,button')].filter(el => el.getClientRects().length);
+      const items = [...nav.querySelectorAll('a,button,summary')].filter(el => el.getClientRects().length);
       if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items.at(-1)?.focus(); }
       else if (!event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0]?.focus(); }
     }
@@ -72,7 +91,7 @@
       const active = item === card;
       item.classList.toggle('selected', active);
       item.querySelector('.portrait').setAttribute('aria-pressed', String(active));
-      item.querySelector('.portrait span').textContent = active ? '✓ Selected' : item.querySelector('.portrait').getAttribute('aria-label');
+      item.querySelector('.portrait span').textContent = active ? '✓ Selected' : 'Select';
     }
     const action = card.querySelector('[data-join]:not([hidden]),[data-full]:not([hidden])');
     if (action) {
@@ -87,10 +106,14 @@
     portrait.addEventListener('pointermove', event => {
       if (!fine.matches) return;
       const rect = portrait.getBoundingClientRect();
+      card.style.setProperty('--yaw', ((event.clientX - rect.left) / rect.width - .5) * 6 + 'deg');
+      card.style.setProperty('--pitch', (.5 - (event.clientY - rect.top) / rect.height) * 5 + 'deg');
       portrait.style.setProperty('--pan-x', (0.5 - (event.clientX - rect.left) / rect.width) * 18 + 'px');
       portrait.style.setProperty('--pan-y', (0.5 - (event.clientY - rect.top) / rect.height) * 12 + 'px');
     });
     portrait.addEventListener('pointerleave', () => {
+      card.style.removeProperty('--yaw');
+      card.style.removeProperty('--pitch');
       portrait.style.removeProperty('--pan-x');
       portrait.style.removeProperty('--pan-y');
     });
@@ -178,7 +201,8 @@
   function populate() {
     layer.replaceChildren();
     if (reduced.matches) return;
-    for (let i = 0; i < 26; i++) {
+    const count = matchMedia('(max-width:700px)').matches || navigator.connection?.saveData ? 10 : 26;
+    for (let i = 0; i < count; i++) {
       const spark = document.createElement('i');
       spark.style.left = (Math.random() * 97) + '%';
       spark.style.animationDuration = (5 + Math.random() * 7) + 's';
@@ -230,8 +254,28 @@ document.querySelectorAll('[data-copy-pass]').forEach(button => {
     button.hidden = photos.length < 2;
     button.addEventListener('click', () => show(index + Number(button.dataset.step)));
   });
+  let start;
+  image.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  }, {passive:true});
+  image.addEventListener('touchend', event => {
+    if (!start || event.touches.length) return;
+    const dx = event.changedTouches[0].clientX - start.clientX;
+    const dy = event.changedTouches[0].clientY - start.clientY;
+    start = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > 1.6*Math.abs(dy)) show(index + (dx < 0 ? 1 : -1));
+  }, {passive:true});
   viewer.addEventListener('keydown', event => {
     if (event.key === 'ArrowRight') show(index + 1);
     if (event.key === 'ArrowLeft') show(index - 1);
   });
 })();
+
+if (/^#player-\d+$/.test(location.hash)) {
+  const row = document.getElementById(location.hash.slice(1));
+  const roster = row?.closest('.my-roster');
+  if (roster) {
+    roster.open = true;
+    row.scrollIntoView({block:'center',behavior:'instant'});
+  }
+}

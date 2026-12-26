@@ -1,11 +1,21 @@
 {% load tz %}
-<div class="pass-tools">
-  <span>{% if account.verified %}✓ Email verified{% else %}<a href="/verify-email">Verify email →</a>{% endif %}</span>
-  <a href="/payments">Payment details ↗</a>
+<section class="player-strip" aria-label="Player profile">
+  <div class="callsign" aria-hidden="true">{{ player_name|slice:":2"|upper }}</div>
+  <div class="player-id"><strong>{{ player_name }}</strong>
+    {% if account.verified %}<span>✓ Email verified</span>{% else %}<a href="/verify-email">Verify email →</a>{% endif %}
+  </div>
+  <dl>
+    <div><dt>Captain</dt><dd>{{ regs|length }} squad{{ regs|length|pluralize }}</dd></div>
+    <div><dt>Ready</dt><dd>{{ ready_count }} / {{ regs|length }}</dd></div>
+    <div><dt>Joined</dt><dd>{{ memberships|length }}</dd></div>
+  </dl>
+</section>
+<div class="pass-tools player-links">
+  <a href="/schedule">Schedule ↗</a><a href="/matches">Match centre ↗</a><a href="/payments">Payment details ↗</a>
 </div>
 <div class="passes">
 {% for r in regs %}
-  <article class="squad-pass">
+  <article class="squad-pass {{ r.tournament.game }}">
     <div class="pass-face">
       <div class="pass-tools">
         <span class="eyebrow">Squad pass &nbsp; / &nbsp; {{ r.tournament.get_game_display|default:"Vortex" }}</span>
@@ -15,32 +25,71 @@
       </div>
       <h2>{{ r.team }}</h2>
       <div>{{ r.tournament.name }}</div>
-      <small>{% if r.tournament.game %}30–31 Jan 2027 · Pune{% else %}{{ r.tournament.starts|timezone:"Asia/Kolkata" }} IST{% endif %}</small>
+      <small>{% if r.tournament.game %}29–31 Jan 2027 · Pune{% else %}{{ r.tournament.starts|timezone:"Asia/Kolkata" }} IST{% endif %}</small>
+      <ol class="squad-progress" aria-label="Squad progress">
+        <li class="done">Roster saved</li>
+        <li {% if r.status == 'confirmed' or r.status == 'approved' %}class="done"{% endif %}>{% if r.status == 'rejected' %}Rejected{% elif r.status == 'confirmed' or r.status == 'approved' %}Confirmed{% else %}Pending{% endif %}</li>
+        <li {% if r.tournament.match_info and r.status == 'confirmed' or r.tournament.match_info and r.status == 'approved' %}class="done"{% endif %}>{% if r.tournament.match_info and r.status == 'confirmed' or r.tournament.match_info and r.status == 'approved' %}Room ready{% else %}Awaiting room{% endif %}</li>
+      </ol>
       {% if r.status == 'confirmed' or r.status == 'approved' %}
       <button type="button" hidden data-copy-pass="{{ r.team }} · {{ r.tournament.name }} · {{ r.status|capfirst }}">Copy team &amp; event status</button>
       <span role="status"></span>
       {% endif %}
     </div>
     <div class="pass-private">
-      {% if r.tournament.announcement %}<p>{{ r.tournament.announcement|linebreaksbr }}</p>{% endif %}
+      {% if r.tournament.announcement %}<p class="bulletin"><strong>Organizer update</strong>{{ r.tournament.announcement|linebreaksbr }}</p>{% endif %}
       {% if r.status == 'confirmed' or r.status == 'approved' %}
         {% if r.tournament.match_info %}<details><summary>Private match details</summary><p>{{ r.tournament.match_info|linebreaksbr }}</p></details>{% endif %}
       {% elif r.status == 'pending' and r.tournament.fee %}
         <a class="text-link" href="/payments">Review payment →</a>
       {% endif %}
-      <details>
+      <details class="my-roster">
         <summary>My roster · {{ r.players.all|length }} players</summary>
         <p>Team ID · {{ r.pk }}</p>
-        <ol>{% for player in r.players.all %}<li><span>{{ player.name }}</span> <code>{{ player.uid }}</code></li>{% endfor %}</ol>
+        <ol>{% for player in r.players.all %}
+          <li id="player-{{ player.pk }}"><span>{{ player.name }} {% if forloop.first %}· Captain{% elif player.member_id %}· Joined{% endif %}</span> <code>{{ player.uid }}</code>
+          {% if not forloop.first and not player.member_id and r.can_invite %}
+            <form method="post" action="/roster/{{ player.pk }}/invite" class="invite-player">{% csrf_token %}
+            {% if player.invitation_url %}
+              <label>Share privately with {{ player.invite_email }} · expires {{ player.invite_expires|timezone:"Asia/Kolkata"|date:"j M, H:i" }} IST
+                <input readonly value="{{ player.invitation_url }}" aria-label="Invitation link for {{ player.name }}">
+              </label>
+              <button type="button" hidden data-copy-pass="{{ player.invitation_url }}">Copy link</button><span role="status"></span>
+              <button name="action" value="cancel">Revoke</button>
+            {% else %}
+              <label>Invite {{ player.name }}<input type="email" name="email" required placeholder="Teammate’s email" autocomplete="off"></label>
+              <button type="submit">Create invite link</button>
+            {% endif %}
+            </form>
+          {% endif %}
+          </li>
+        {% endfor %}</ol>
       </details>
       {% if r.tournament.game %}<a href="/tournament/{{ r.tournament.pk }}">Event details ↗</a>{% endif %}
     </div>
   </article>
-{% empty %}
+{% endfor %}
+{% for player in memberships %}
+  <article class="squad-pass {{ player.tournament.game }}">
+    <div class="pass-face">
+      <div class="eyebrow">Teammate / {{ player.tournament.get_game_display }}</div>
+      <h2>{{ player.registration.team }}</h2>
+      <strong>{{ player.name }}</strong> · {{ player.registration.status|capfirst }}
+    </div>
+    <div class="pass-private">
+      {% if player.tournament.announcement %}<p>{{ player.tournament.announcement|linebreaksbr }}</p>{% endif %}
+      {% if player.registration.status == 'confirmed' or player.registration.status == 'approved' %}
+        {% if player.tournament.match_info %}<details><summary>Private match details</summary><p>{{ player.tournament.match_info|linebreaksbr }}</p></details>{% endif %}
+      {% endif %}
+      <a href="/tournament/{{ player.tournament.pk }}">Event details ↗</a>
+    </div>
+  </article>
+{% endfor %}
+{% if not regs and not memberships %}
   <div class="pass-empty">
     <div class="eyebrow">Squad registration</div><h2>No registrations yet.</h2>
-    <p>When you register a squad, your team pass, roster and match updates will appear here.</p>
+    <p>Register a squad to get your team pass, or open an invitation from your captain.</p>
     <a class="accent" href="/#showcase">Explore games →</a>
   </div>
-{% endfor %}
+{% endif %}
 </div>

@@ -1,0 +1,23 @@
+{% for event in boards %}
+<article id="event-{{ event.pk }}" class="scoreboard {{ event.game }}">
+  <header><div><div class="eyebrow">{{ event.get_game_display }}</div><h2>{{ event.name }}</h2></div>
+    <a href="/tournament/{{ event.pk }}">Event details ↗</a>
+  </header>
+  {% if event.public_notice %}<div class="bulletin"><strong>From Vortex Club</strong>{{ event.public_notice|linebreaksbr }}</div>{% endif %}
+  {% if event.fixtures or event.standings %}
+  <div class="scores">
+    {% if event.fixtures %}<table><caption>Fixtures &amp; results</caption>
+      <thead><tr><th>Round</th><th>Match</th><th>IST / Result</th></tr></thead>
+      <tbody>{% for stage, match, result in event.fixture_rows %}<tr><td>{{ stage }}</td><td>{{ match }}</td><td>{{ result }}</td></tr>{% endfor %}</tbody>
+    </table>{% endif %}
+    {% if event.standings %}<table><caption>Standings</caption>
+      <thead><tr><th>Rank</th><th>Team</th><th>Score</th></tr></thead>
+      <tbody>{% for rank, team, score in event.standing_rows %}<tr><td>{{ rank }}</td><td>{{ team }}</td><td>{{ score }}</td></tr>{% endfor %}</tbody>
+    </table>{% endif %}
+  </div>
+  {% elif event.game == "bgmi" or event.game == "free-fire" %}
+  <ol class="rounds"><li>Online qualifiers</li><li>Semi-finals</li><li>Grand finals</li></ol>
+  <p>Lobby assignments and match times are pending.</p>
+  {% elif not event.public_notice %}<p>Vortex Club will post the format and fixtures here once confirmed.</p>{% endif %}
+</article>
+{% empty %}<p>No events announced yet.</p>{% endfor %}

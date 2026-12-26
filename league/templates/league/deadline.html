@@ -1,0 +1,7 @@
+{% load tz %}
+{% if event.accepting_entries and event.registration_deadline %}
+<div class="entry-time">
+  Entries close {{ event.registration_deadline|timezone:"Asia/Kolkata"|date:"j M Y, g:i A" }} IST
+  <strong data-deadline="{{ event.registration_deadline|date:'c' }}"></strong>
+</div>
+{% endif %}
