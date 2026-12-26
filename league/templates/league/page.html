@@ -1,4 +1,4 @@
-{% load static tz %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/svg+xml" href="{% static 'league/icon.svg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}"><link rel="stylesheet" href="{% static 'league/cinema.css' %}"></head><body class="{% if fields or verify %}access{% elif request.path == '/rules' %}rulebook{% endif %}">
+{% load static tz %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/svg+xml" href="{% static 'league/icon.svg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-31"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=tekron-31"></head><body class="{% if fields or verify %}access{% if request.path == '/signup' %} signup{% endif %}{% elif request.path == '/rules' %}rulebook{% endif %}">
 {% include "league/header.html" %}
 <main class="editorial">
 {% if request.user.is_staff %}{% if request.path == '/admin' or request.path == '/admin/registrations' or request.path == '/admin/tournaments' or request.path == '/admin/payments' %}<nav class="admin-nav" aria-label="Organizer console"><a href="/admin">Overview</a><a href="/admin/tournaments">Tournaments</a><a href="/admin/registrations">Registrations</a><a href="/admin/payments">Payments</a></nav>{% endif %}{% endif %}
@@ -12,8 +12,8 @@
 <div class="rule-grid">
 <article><small>01 / Roster</small><h2>Four per squad</h2><p>One captain registers all four players with a verified email. Enter each player’s in-game name and numeric UID for the selected game.</p></article>
 <article><small>02 / Fair play</small><h2>One entry per game</h2><p>A player’s UID can appear on only one roster in each tournament. Register separately for each game.</p></article>
-<article><small>03 / BGMI</small><h2>Online qualifiers</h2><p>Qualifiers and semi-finals use Rondo, Miramar and Erangel. The top squads advance to the grand finals.</p></article>
-<article><small>04 / Free Fire</small><h2>Squad event</h2><p>Use your Free Fire UID. Vortex Club will publish the map pool, match format and timings with the event details.</p></article>
+<article class="bgmi"><small>03 / BGMI</small><h2>Online qualifiers</h2><p>Qualifiers and semi-finals use Rondo, Miramar and Erangel. The top squads advance to the grand finals.</p></article>
+<article class="free-fire"><small>04 / Free Fire</small><h2>Squad event</h2><p>Use your Free Fire UID. Vortex Club will publish the map pool, match format and timings with the event details.</p></article>
 </div><a class="accent" href="/#showcase">Explore games →</a>
 {% endif %}
 {% if fields %}<form method="post" class="panel login-panel">{% csrf_token %}{% if token %}<input type="hidden" name="token" value="{{ token }}">{% endif %}
