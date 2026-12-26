@@ -37,7 +37,6 @@ class Tournament(models.Model):
     def _rows(text):
         return [[part.strip() for part in line.split("|")] for line in text.splitlines() if line.strip()]
 
-    fee = models.PositiveIntegerField(default=0, help_text="INR paise")
     prize = models.CharField(max_length=80)
     slots = models.PositiveIntegerField()
     allocated = models.PositiveIntegerField(default=0)
@@ -56,10 +55,6 @@ class Tournament(models.Model):
     def remaining(self):
         return self.slots - self.allocated if self.accepting_entries else 0
 
-    @property
-    def fee_rupees(self):
-        from decimal import Decimal
-        return Decimal(self.fee) / 100
     class Meta:
         constraints = [models.CheckConstraint(condition=Q(allocated__lte=models.F("slots")), name="slot_capacity")]
 
@@ -105,19 +100,6 @@ class Player(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["tournament","uid"],name="one_uid_per_event"),
                        models.UniqueConstraint(fields=["tournament","member"],name="one_member_per_event")]
-
-class Payment(models.Model):
-    registration = models.ForeignKey(Registration,related_name="payments",on_delete=models.PROTECT)
-    id = models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
-    amount = models.PositiveIntegerField()
-    state = models.CharField(max_length=12,default="pending")
-    order_ref = models.CharField(max_length=100,blank=True)
-    transaction = models.CharField(max_length=100,blank=True)
-    created = models.DateTimeField(auto_now_add=True)
-
-class Webhook(models.Model):
-    event = models.CharField(max_length=150,unique=True)
-    created = models.DateTimeField(auto_now_add=True)
 
 class Job(models.Model):
     kind = models.CharField(max_length=20)

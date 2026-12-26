@@ -3,7 +3,7 @@ from .models import Tournament
 class TournamentForm(ModelForm):
     class Meta:
         model=Tournament
-        fields=["name","description","rules","banner","starts","ends","registration_deadline","fee","prize","slots","game","open","match_info","announcement","public_notice","fixtures","standings"]
+        fields=["name","description","rules","banner","starts","ends","registration_deadline","prize","slots","game","open","match_info","announcement","public_notice","fixtures","standings"]
         help_texts = {"fixtures": "Public. Round | Match or lobby | Result or confirmed IST time. For calendar links use YYYY-MM-DD HH:MM-HH:MM on 29–31 January 2027. One match per line."}
         widgets = {key: DateTimeInput(format="%Y-%m-%dT%H:%M:%S", attrs={"type":"datetime-local","step":1})
                    for key in ("starts","ends","registration_deadline")}

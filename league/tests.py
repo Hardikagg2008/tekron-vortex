@@ -7,14 +7,14 @@ from django.db import IntegrityError, transaction
 from .models import *
 from .services import *
 from .tasks import drain_jobs
-import hashlib, hmac, json
+import json
 
 class PlatformTests(TestCase):
     def setUp(self):
         self.user=User.objects.create_user(username="player@example.com",email="player@example.com",password="LongPassword!123")
         Account.objects.create(user=self.user,verified=True)
         now=timezone.now()
-        self.event=Tournament.objects.create(name="Cup",description="Finals",starts=now+timedelta(hours=1),ends=now+timedelta(days=1),slots=1,mode="squad",open=True,fee=100)
+        self.event=Tournament.objects.create(name="Cup",description="Finals",starts=now+timedelta(hours=1),ends=now+timedelta(days=1),slots=1,mode="squad",open=True)
     def test_duplicate_uid_and_capacity(self):
         r,created=register_team(self.user,self.event.pk,"Team",[("P",str(123456+j)) for j in range(4)])
         self.assertTrue(created)
@@ -38,45 +38,21 @@ class PlatformTests(TestCase):
         self.client.force_login(self.user)
         self.assertEqual(self.client.get("/admin").status_code,403)
         self.assertEqual(self.client.post("/admin/tournaments",{}).status_code,403)
-    def test_settlement(self):
-        r,_=register_team(self.user,self.event.pk,"Team",[("P",str(123456+j)) for j in range(4)])
-        p=r.payments.get(); p.order_ref="order"; p.save()
-        with self.assertRaises(ValueError): settle(p.pk,"wrong","tx",100)
-        settle(p.pk,"order","tx",100)
-        settle(p.pk,"order","tx",100)
-        r.refresh_from_db(); self.assertEqual(r.status,"confirmed")
-        self.assertFalse(signature_ok("secret",b"data","bad"))
-    @override_settings(RAZORPAY_WEBHOOK_SECRET="test-secret")
-    def test_webhook_retry(self):
-        r,_=register_team(self.user,self.event.pk,"Team",[("P",str(123456+j)) for j in range(4)])
-        p=r.payments.get(); p.order_ref="order"; p.save()
-        body=json.dumps({"event":"payment.captured","payload":{"payment":{"entity":{"order_id":"order","id":"tx","amount":100,"currency":"INR"}}}}).encode()
-        sig=hmac.new(b"test-secret",body,hashlib.sha256).hexdigest()
-        for _ in range(2):
-            self.assertEqual(self.client.post("/webhooks/razorpay",body,content_type="application/json",HTTP_X_RAZORPAY_SIGNATURE=sig).status_code,200)
-        self.assertEqual(Webhook.objects.count(),1)
-        self.assertEqual(Job.objects.filter(kind="sheets").count(),2)
-    @override_settings(SHEET_ID="")
     def test_sheets_retry(self):
         j=enqueue("sheets",{"registration":"missing"})
         drain_jobs()
         j.refresh_from_db()
         self.assertEqual(j.state,"pending")
         self.assertEqual(j.attempts,1)
-    @override_settings(PAYMENT_MODE="test")
-    def test_player_dashboard_and_test_checkout(self):
+    def test_player_dashboard_registration(self):
         self.client.force_login(self.user)
         response=self.client.post("/register/bgmi/squad",{
             "event":self.event.pk,"team":"Team",**{f"name{i}":"Player" for i in range(4)},**{f"uid{i}":str(123456+i) for i in range(4)}})
         self.assertEqual(response.status_code,302)
+        self.assertEqual(response["Location"],"/dashboard")
         reg=Registration.objects.get(user=self.user)
-        payment=reg.payments.get()
-        self.assertEqual(self.client.get("/dashboard").status_code,200)
-        self.assertEqual(self.client.post(f"/payment/{payment.pk}/start").status_code,200)
-        self.assertEqual(self.client.post(f"/payment/{payment.pk}/verify").status_code,302)
-        reg.refresh_from_db()
         self.assertEqual(reg.status,"confirmed")
-        self.assertEqual(self.client.get(f"/receipt/{payment.pk}").status_code,200)
+        self.assertEqual(self.client.get("/dashboard").status_code,200)
     def test_pass_privacy_and_access(self):
         self.assertRedirects(self.client.get("/dashboard"), "/login")
         self.client.force_login(self.user)
@@ -85,12 +61,13 @@ class PlatformTests(TestCase):
         self.event.save()
         squad, _ = register_team(self.user, self.event.pk, "Test Squad",
             [("Player",str(123456+j)) for j in range(4)])
+        squad.status = "pending"
+        squad.save()
         other = User.objects.create_user(username="other")
         Registration.objects.create(user=other, tournament=self.event, team="Other Squad", email="other@example.org")
         pending = self.client.get("/dashboard")
         self.assertNotContains(pending, "Private room 921")
         self.assertNotContains(pending, "data-copy-pass")
-        self.assertContains(pending, "Review payment")
         squad.status = "approved"
         squad.save()
         ready = self.client.get("/dashboard")
@@ -109,6 +86,8 @@ class PlatformTests(TestCase):
         guest = User.objects.create_user(username="guest@example.org", email="guest@example.org")
         account = Account.objects.create(user=guest,verified=False)
         data = {"email": guest.email}
+        squad.status = "pending"
+        squad.save()
         self.assertEqual(self.client.post(path, data).status_code, 403)
         squad.status = "approved"
         squad.save()
@@ -184,7 +163,7 @@ class PlatformTests(TestCase):
         self.user.is_superuser=True
         self.user.save()
         self.client.force_login(self.user)
-        for route in ["/admin","/admin/registrations","/admin/tournaments","/admin/payments"]:
+        for route in ["/admin","/admin/registrations","/admin/tournaments"]:
             self.assertEqual(self.client.get(route).status_code,200)
     def test_cinematic_event_detail(self):
         response=self.client.get(f"/tournament/{self.event.pk}")

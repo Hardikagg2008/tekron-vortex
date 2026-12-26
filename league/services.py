@@ -1,4 +1,4 @@
-import hashlib, secrets, hmac, json
+import hashlib, secrets
 from datetime import timedelta
 from django.conf import settings
 from django.db import transaction, IntegrityError
@@ -42,29 +42,12 @@ def register_team(user,event_id,team,players):
     if Player.objects.filter(tournament=event,uid__in=[u for _,u in players]).exists(): raise ValueError("A player UID is already registered.")
     try:
         with transaction.atomic():
-            reg = Registration.objects.create(tournament=event,user=user,email=user.email.lower(),team=team,status="confirmed" if not event.fee else "pending")
+            reg = Registration.objects.create(tournament=event,user=user,email=user.email.lower(),team=team,status="confirmed")
             Player.objects.bulk_create([Player(registration=reg,tournament=event,name=n,uid=u) for n,u in players])
     except IntegrityError:
         raise ValueError("Email or player UID already registered.")
     event.allocated += 1
     event.save(update_fields=["allocated"])
-    if event.fee: Payment.objects.create(registration=reg,amount=event.fee)
-    else: enqueue("confirmation",{"registration":str(reg.pk)})
+    enqueue("confirmation",{"registration":str(reg.pk)})
     enqueue("sheets",{"registration":str(reg.pk)})
     return reg, True
-
-def signature_ok(secret,body,signature):
-    return bool(secret) and hmac.compare_digest(hmac.new(secret.encode(),body,hashlib.sha256).hexdigest(),signature or "")
-
-@transaction.atomic
-def settle(payment_id,order,txn,amount):
-    p = Payment.objects.select_for_update().get(pk=payment_id)
-    if p.order_ref != order or p.amount != amount or not txn: raise ValueError("Payment mismatch")
-    if p.state=="paid":
-        if p.transaction != txn: raise ValueError("Transaction mismatch")
-        return
-    if p.state!="pending": raise ValueError("Payment no longer pending")
-    p.state="paid"; p.transaction=txn; p.save()
-    Registration.objects.filter(pk=p.registration_id).update(status="confirmed")
-    enqueue("confirmation",{"registration":str(p.registration_id)})
-    enqueue("sheets",{"registration":str(p.registration_id)})

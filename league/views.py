@@ -1,7 +1,7 @@
 import uuid
 from datetime import timedelta
 from django.core.validators import validate_email
-import csv, json, hashlib, time, urllib.request, urllib.parse, base64
+import csv, json, hashlib, time
 from functools import wraps
 from django.conf import settings
 from django.contrib import auth, messages
@@ -264,7 +264,7 @@ def register(request,game,mode):
             request.session.pop("registration_event", None)
             request.session.pop("registration_game", None)
             messages.success(request, "Roster saved." if created else "You already registered for this tournament.")
-            return redirect("/payments" if reg.status=="pending" else "/dashboard")
+            return redirect("/dashboard")
         except (ValueError,TypeError) as e: messages.error(request,str(e))
     return page(request,dict(Tournament.GAMES)[game]+" squad",game_name=dict(Tournament.GAMES)[game],events=events,register_count=range(4),registration=True,selected_id=int(selected) if selected else None)
 
@@ -347,92 +347,11 @@ def accept_invite(request, key):
     return page(request, "Join squad", invited_player=player)
 
 
-@authenticated
-def payments(request):
-    return page(request,"Payments",pays=Payment.objects.filter(registration__user=request.user).select_related("registration__tournament"))
-
-@authenticated
-def receipt(request,pk):
-    p=get_object_or_404(Payment,pk=pk,registration__user=request.user,state="paid")
-    response=HttpResponse(f"Tekron Vortex receipt\nPayment: {p.pk}\nRegistration: {p.registration_id}\nAmount: INR {p.amount/100:.2f}\nTransaction: {p.transaction}\n",content_type="text/plain")
-    response["Content-Disposition"]=f'attachment; filename="receipt-{p.pk}.txt"'
-    return response
-
-def gateway(path,data):
-    credentials=base64.b64encode(f"{settings.RAZORPAY_KEY_ID}:{settings.RAZORPAY_KEY_SECRET}".encode()).decode()
-    req=urllib.request.Request("https://api.razorpay.com/v1/"+path,data=json.dumps(data).encode(),headers={"Authorization":"Basic "+credentials,"Content-Type":"application/json"})
-    with urllib.request.urlopen(req,timeout=10) as response: return json.load(response)
-
-@authenticated
-@require_POST
-def start_payment(request,pk):
-    with transaction.atomic():
-        p=get_object_or_404(Payment.objects.select_for_update(),pk=pk,registration__user=request.user)
-        if not Account.objects.filter(user=request.user,verified=True).exists(): return HttpResponseForbidden()
-        if p.state!="pending": return redirect("/payments")
-        if settings.PAYMENT_MODE=="test":
-            p.order_ref=p.order_ref or "test_"+str(p.pk)
-            p.save()
-            return page(request,"Test payment",test_payment=p)
-        if not settings.RAZORPAY_KEY_ID or not settings.RAZORPAY_KEY_SECRET: return HttpResponse(status=503)
-        if not p.order_ref:
-            try: p.order_ref=gateway("orders",{"amount":p.amount,"currency":"INR","receipt":str(p.pk)})["id"]
-            except Exception: return HttpResponse("Gateway unavailable",status=503)
-            p.save()
-        return page(request,"Checkout",checkout=p,key_id=settings.RAZORPAY_KEY_ID)
-
-@authenticated
-@require_POST
-def verify_payment(request,pk):
-    p=get_object_or_404(Payment,pk=pk,registration__user=request.user)
-    try:
-        if settings.PAYMENT_MODE=="test":
-            if not p.order_ref.startswith("test_"): raise ValueError()
-            settle(p.pk,p.order_ref,"test_tx_"+str(p.pk),p.amount)
-        else:
-            order=request.POST.get("razorpay_order_id","")
-            txn=request.POST.get("razorpay_payment_id","")
-            if not signature_ok(settings.RAZORPAY_KEY_SECRET,f"{order}|{txn}".encode(),request.POST.get("razorpay_signature","")): raise ValueError()
-            credentials=base64.b64encode(f"{settings.RAZORPAY_KEY_ID}:{settings.RAZORPAY_KEY_SECRET}".encode()).decode()
-            req=urllib.request.Request("https://api.razorpay.com/v1/payments/"+urllib.parse.quote(txn,safe=""),headers={"Authorization":"Basic "+credentials})
-            try:
-                with urllib.request.urlopen(req,timeout=10) as response: item=json.load(response)
-            except Exception: return HttpResponse("Payment verification unavailable. Retry shortly.",status=503)
-            if item.get("status")!="captured" or item.get("currency")!="INR" or item.get("order_id")!=order: raise ValueError()
-            settle(p.pk,order,txn,item["amount"])
-    except ValueError: return HttpResponseForbidden()
-    return redirect("/dashboard")
-
-@csrf_exempt
-@require_POST
-def webhook(request):
-    if not signature_ok(settings.RAZORPAY_WEBHOOK_SECRET,request.body,request.headers.get("X-Razorpay-Signature","")): return HttpResponseForbidden()
-    try:
-        data=json.loads(request.body)
-        event=request.headers.get("X-Razorpay-Event-Id") or hashlib.sha256(request.body).hexdigest()
-        with transaction.atomic():
-            _,created=Webhook.objects.get_or_create(event=event)
-            if not created: return HttpResponse("duplicate")
-            if data["event"]=="payment.captured":
-                item=data["payload"]["payment"]["entity"]
-                p=Payment.objects.get(order_ref=item["order_id"])
-                if item["currency"]!="INR": raise ValueError()
-                settle(p.pk,item["order_id"],item["id"],item["amount"])
-            elif data["event"]=="refund.processed":
-                item=data["payload"]["refund"]["entity"]
-                refunded=Payment.objects.filter(transaction=item["payment_id"],amount=item["amount"],state="paid")
-                registrations=list(refunded.values_list("registration_id",flat=True))
-                refunded.update(state="refunded")
-                Registration.objects.filter(pk__in=registrations).update(status="refunded")
-                for reg_id in registrations: enqueue("sheets",{"registration":str(reg_id)})
-        return HttpResponse("ok")
-    except (KeyError,ValueError,Payment.DoesNotExist,Payment.MultipleObjectsReturned): return HttpResponse(status=400)
-
 def audit(user,action): Audit.objects.create(actor=user,action=action)
 
 @admin("view_tournament")
 def admin_home(request):
-    return page(request,"Organizer console",events=Tournament.objects.all(),summary=f"{Registration.objects.count()} registrations · {Payment.objects.filter(state='paid').count()} paid",jobs=Job.objects.exclude(state="done"),audits=Audit.objects.order_by("-created")[:20])
+    return page(request,"Organizer console",events=Tournament.objects.all(),summary=f"{Registration.objects.count()} registrations",jobs=Job.objects.exclude(state="done"),audits=Audit.objects.order_by("-created")[:20])
 
 @admin("view_registration")
 def admin_regs(request):
@@ -441,7 +360,6 @@ def admin_regs(request):
         reg=get_object_or_404(Registration,pk=request.POST.get("id"))
         status=request.POST.get("status")
         if status not in ("approved","rejected","confirmed"): return HttpResponse(status=400)
-        if reg.tournament.fee and not reg.payments.filter(state="paid").exists() and status!="rejected": return HttpResponse(status=400)
         team=request.POST.get("team","").strip()
         if team: reg.team=team[:100]
         reg.status=status; reg.save(); audit(request.user,f"Registration {reg.pk}: {status}")
@@ -467,10 +385,6 @@ def admin_tournaments(request):
         obj=get_object_or_404(Tournament,pk=request.GET["id"]) if request.GET.get("id") else None
         form=TournamentForm(instance=obj)
     return page(request,"Manage tournaments",events=Tournament.objects.all(),form=form)
-
-@admin("view_payment")
-def admin_payments(request):
-    return page(request,"Payment ledger",pays=Payment.objects.select_related("registration__tournament"))
 
 @admin("view_registration")
 def export(request):

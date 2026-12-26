@@ -11,7 +11,7 @@
   </dl>
 </section>
 <div class="pass-tools player-links">
-  <a href="/schedule">Schedule ↗</a><a href="/matches">Match centre ↗</a><a href="/payments">Payment details ↗</a>
+  <a href="/schedule">Schedule ↗</a><a href="/matches">Match centre ↗</a>
 </div>
 <div class="passes">
 {% for r in regs %}
@@ -40,8 +40,6 @@
       {% if r.tournament.announcement %}<p class="bulletin"><strong>Organizer update</strong>{{ r.tournament.announcement|linebreaksbr }}</p>{% endif %}
       {% if r.status == 'confirmed' or r.status == 'approved' %}
         {% if r.tournament.match_info %}<details><summary>Private match details</summary><p>{{ r.tournament.match_info|linebreaksbr }}</p></details>{% endif %}
-      {% elif r.status == 'pending' and r.tournament.fee %}
-        <a class="text-link" href="/payments">Review payment →</a>
       {% endif %}
       <details class="my-roster">
         <summary>My roster · {{ r.players.all|length }} players</summary>

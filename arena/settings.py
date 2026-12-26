@@ -57,10 +57,6 @@ EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD","")
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS","1") == "1"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL","Tekron Vortex <noreply@localhost>")
 PUBLIC_URL = os.getenv("PUBLIC_URL","http://localhost:8000").rstrip("/")
-PAYMENT_MODE = os.getenv("PAYMENT_MODE","test")
-RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID","")
-RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET","")
-RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET","")
 SHEET_ID = os.getenv("SHEET_ID","")
 GOOGLE_APPLICATION_CREDENTIALS = os.getenv("GOOGLE_APPLICATION_CREDENTIALS","")
 CELERY_BEAT_SCHEDULE = {"drain":{"task":"league.tasks.drain_jobs","schedule":5.0}}

@@ -47,7 +47,7 @@
 <h3>{{ e.get_game_display }}</h3>
 {% if e.accepting_entries %}<a class="event-title" href="/tournament/{{ e.pk }}">Event details ↗</a>{% endif %}
 <p>{{ e.description }}</p>
-{% if e.accepting_entries %}{% include "league/deadline.html" with event=e %}<div class="stock"><b>{% if e.fee %}₹{{ e.fee_rupees }}{% else %}Free entry{% endif %}</b><span data-left>{{ e.remaining }} slots left</span></div>
+{% if e.accepting_entries %}{% include "league/deadline.html" with event=e %}<div class="stock"><b>Free entry</b><span data-left>{{ e.remaining }} slots left</span></div>
 <progress max="{{ e.slots }}" value="{{ e.allocated }}" aria-label="Slots taken"></progress>
 <a class="accent" data-join href="{{ e.registration_url }}" {% if not e.remaining %}hidden{% endif %}>Register squad →</a>
 <a data-full href="/tournament/{{ e.pk }}" {% if e.remaining %}hidden{% endif %}>Full · View details ↗</a>
@@ -80,7 +80,7 @@
 <details><summary>What do I need to register?</summary><p>For BGMI and Free Fire, verify your email, then enter each player’s in-game name and numeric UID for the selected game. A UID can only appear once per tournament.</p></details>
 <details><summary>How many players can join?</summary><p>BGMI and Free Fire each require four players per squad. Real Cricket team size will be announced separately.</p></details>
 <details><summary>Where can I find the rules and scoring?</summary><p>Check your <a href="/tournament">event details</a> for tournament rules and scoring updates. <a href="/rules">General rules ↗</a></p></details>
-<details><summary>How do I confirm my slot?</summary><p>Check your team ID and registration status in the <a href="/dashboard">dashboard</a>. For paid events, complete checkout under <a href="/payments">Payments</a>.</p></details>
+<details><summary>How do I confirm my slot?</summary><p>Check your team ID and registration status in the <a href="/dashboard">dashboard</a>. Confirmed squads receive match updates there.</p></details>
 </section>
 <section class="zone enlist" id="registration"><h2>Enter the arena.</h2><a class="accent" href="#showcase">Choose your game ↑</a></section>
 {% if content.community %}<section class="zone"><h2>Join the community.</h2>
