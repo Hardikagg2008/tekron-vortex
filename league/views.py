@@ -10,6 +10,7 @@ from django.db import transaction, IntegrityError, connection
 from django.http import HttpResponse, JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from .models import *
 from .services import *
@@ -67,9 +68,27 @@ def published_content():
     from urllib.parse import urlsplit
     data = json.loads(Path(__file__).with_name("public_content.json").read_text(encoding="utf-8"))
     for section in ("community", "highlights", "sponsors"):
-        links = data.get(section, [])
-        data[section] = [item for item in links if item.get("name")
-                         and item.get("url","").startswith("https://") and urlsplit(item["url"]).hostname]
+        approved = []
+        for entry in data.get(section, []):
+            if not isinstance(entry, dict) or not entry.get("name"):
+                continue
+            item = entry.copy()
+            url = item.get("url", "")
+            try:
+                if not (isinstance(url, str) and url.startswith("https://") and urlsplit(url).hostname):
+                    item.pop("url", None)
+            except ValueError:
+                item.pop("url", None)
+            for key in ("image", "logo"):
+                filename = item.pop(key, None)
+                if not isinstance(filename, str) or not filename or Path(filename).name != filename:
+                    continue
+                asset = Path("league/media") / filename
+                if asset.suffix.lower() in {".jpg", ".jpeg", ".webp", ".avif", ".png", ".svg"} and (Path(__file__).parent / "static" / asset).is_file():
+                    item[key] = asset.as_posix()
+            if item.get("url") or (section == "highlights" and item.get("image")):
+                approved.append(item)
+        data[section] = approved
     return data
 
 
@@ -225,8 +244,9 @@ def register(request,game,mode):
     return page(request,dict(Tournament.GAMES)[game]+" squad",game_name=dict(Tournament.GAMES)[game],events=events,register_count=range(4),registration=True,selected_id=int(selected) if selected else None)
 
 @authenticated
+@never_cache
 def dashboard(request):
-    return page(request,"Player dashboard",account=Account.objects.filter(user=request.user).first(),regs=Registration.objects.filter(user=request.user).select_related("tournament"))
+    return page(request,"Player dashboard",account=Account.objects.filter(user=request.user).first(),regs=Registration.objects.filter(user=request.user).select_related("tournament").prefetch_related("players").order_by("-created"))
 
 @authenticated
 def payments(request):

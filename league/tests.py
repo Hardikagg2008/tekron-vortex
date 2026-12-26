@@ -1,3 +1,4 @@
+from unittest.mock import patch
 from django.test import TestCase, override_settings, Client
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -76,6 +77,49 @@ class PlatformTests(TestCase):
         reg.refresh_from_db()
         self.assertEqual(reg.status,"confirmed")
         self.assertEqual(self.client.get(f"/receipt/{payment.pk}").status_code,200)
+    def test_pass_privacy_and_access(self):
+        self.assertRedirects(self.client.get("/dashboard"), "/login")
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get("/dashboard"), "No registrations yet")
+        self.event.match_info = "Private room 921"
+        self.event.save()
+        squad, _ = register_team(self.user, self.event.pk, "Test Squad",
+            [("Player",str(123456+j)) for j in range(4)])
+        other = User.objects.create_user(username="other")
+        Registration.objects.create(user=other, tournament=self.event, team="Other Squad", email="other@example.org")
+        pending = self.client.get("/dashboard")
+        self.assertNotContains(pending, "Private room 921")
+        self.assertNotContains(pending, "data-copy-pass")
+        self.assertContains(pending, "Review payment")
+        squad.status = "approved"
+        squad.save()
+        ready = self.client.get("/dashboard")
+        self.assertIn("no-store", ready["Cache-Control"])
+        self.assertContains(ready, "Private room 921")
+        self.assertContains(ready, 'data-copy-pass="Test Squad · Cup · Approved"')
+        self.assertContains(ready, "My roster · 4 players")
+        self.assertNotContains(ready, "Other Squad")
+
+    def test_archive_and_sponsors(self):
+        with patch("pathlib.Path.read_text", return_value="{}"):
+            page = self.client.get("/")
+        self.assertNotContains(page, 'id="highlights"')
+        self.assertNotContains(page, 'id="partners"')
+        content = {
+            "highlights":[{"name":"Season replay","url":"https://example.org/clip","winner":"Example Squad"},
+                          {"name":"Unsafe","url":"javascript:alert(1)","image":"../icon.svg"},
+                          {"name":"Photo","image":"stage.webp"}],
+            "sponsors":[{"name":"Test partner","url":"https://example.org","logo":"company.svg","role":"Venue partner"}]
+        }
+        from .views import published_content
+        with patch("pathlib.Path.read_text",return_value=json.dumps(content)), patch("pathlib.Path.is_file",return_value=True):
+            filtered = published_content()
+        with patch("league.views.published_content",return_value=filtered):
+            page = self.client.get("/")
+        for text in ("Season replay","Example Squad","/static/league/media/stage.webp","company.svg","Venue partner"):
+            self.assertContains(page,text)
+        self.assertNotContains(page, "Unsafe")
+
     def test_admin_console(self):
         self.user.is_staff=True
         self.user.is_superuser=True
@@ -92,6 +136,16 @@ class PlatformTests(TestCase):
         response=self.client.get("/")
         for label in ["TEKRON","Choose your game","Prize pools","Fest schedule","150+","102","Free Fire"]:
             self.assertContains(response,label)
+    def test_prizes_and_stages_without_javascript(self):
+        Tournament.objects.filter(game="bgmi").update(prize="₹1,25,000")
+        Tournament.objects.filter(game="free-fire").update(prize="")
+        response = self.client.get("/")
+        self.assertContains(response, '<strong data-prize>₹1,25,000</strong>')
+        self.assertContains(response, '<strong data-prize>To be announced</strong>')
+        self.assertContains(response, 'Vortex Club will announce the match format')
+        self.assertContains(response, '<span>03</span>Grand finals')
+        self.assertContains(response, 'league/rewards.js')
+
     @override_settings(CINEMA_VIDEO_WEBM="league/media/test.webm",CINEMA_VIDEO_MP4="league/media/test.mp4")
     def test_optional_video_sources(self):
         response=self.client.get("/")

@@ -1,7 +1,7 @@
 {% load static tz %}<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TEKRON 3.0 | BGMI &amp; Free Fire · Pune</title><link rel="icon" href="{% static 'league/icon.svg' %}" type="image/svg+xml">
-<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-31"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=tekron-31"></head>
+<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-36"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=tekron-36"></head>
 <body class="cinema-home">{% include "league/header.html" %}
 <div class="cinema-content">
 <section class="cinema-hero" id="introduction">
@@ -12,17 +12,17 @@
 <div class="sky-layer" aria-hidden="true" {% if video_webm or video_mp4 %}style="background-image:url('{% static cinema_poster %}')"{% endif %}></div>
 <div class="scene hero-scene" aria-hidden="true"></div><div class="scene-poster" aria-hidden="true"></div>
 <div class="atmosphere-rays" aria-hidden="true"></div><div class="film-grain" aria-hidden="true"></div>
-<div class="mist-layer" aria-hidden="true"><i></i><i></i><i></i></div><div class="hero-shade" aria-hidden="true"></div>
+<div class="mist-layer" aria-hidden="true"><i></i><i></i><i></i></div><div class="embers" aria-hidden="true"></div><div class="hero-shade" aria-hidden="true"></div>
 <div class="cinema-copy">
 <div class="eyebrow"><span class="signal"></span> Vortex Club presents</div>
-<h1>TEKRON <em>3.0</em></h1>
+<h1 aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</h1>
 <h2 class="event-name">BGMI &nbsp; / &nbsp; Free Fire</h2>
 <p>Newton School of Technology<br>Ajeenkya DY Patil University, Pune</p>
 <div class="hero-facts"><div><small>FEST DATES</small><strong>30–31 Jan 2027</strong></div>
 <div class="countdown" data-start="2027-01-30T00:00:00+05:30"><small>FEST STARTS IN</small><strong class="timer">30 Jan 2027</strong></div></div>
-<div class="actions"><a class="accent" href="#showcase">Choose game ↓</a><button id="intro" type="button">▷ Play intro</button></div>
+<div class="actions"><a class="accent" href="#showcase">Choose game ↓</a><button id="intro" type="button"><svg width="15" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.5 15 8 3 14.5Z"/></svg>Play intro</button></div>
 </div>
-<div class="scene-coordinate"><button type="button" id="menu-audio" aria-pressed="false">Menu sound · Off</button></div>
+<div class="scene-coordinate"><button type="button" id="menu-audio" class="speaker" aria-label="Menu sound" title="Enable menu sound" aria-pressed="false">{% include "league/speaker.html" %}</button></div>
 <a class="scroll-cue" href="#showcase"><span>SCROLL TO EXPLORE</span><i></i></a>
 </section>
 <main>
@@ -33,7 +33,7 @@
 <div class="lineup">
 {% for e in events %}
 <article class="formation {{ e.game }}" {% if e.open %}data-event="{{ e.pk }}"{% endif %}>
-<button class="portrait" type="button" aria-label="Select {{ e.get_game_display }}" aria-pressed="false"><span>Squad · 04</span></button>
+<button class="portrait" type="button" aria-label="Select {{ e.get_game_display }}" aria-pressed="false"><span>Select {{ e.get_game_display }}</span></button>
 <div class="spec"><small>TEKRON 3.0 &nbsp; / &nbsp; 0{{ forloop.counter }}</small>
 <h3>{{ e.get_game_display }}</h3>
 <a class="event-title" href="/tournament/{{ e.pk }}">Event details ↗</a>
@@ -47,17 +47,40 @@
 {% endfor %}</div></section>
 <section class="zone awards" id="prizes"><div><div class="eyebrow">02 &nbsp; / &nbsp; Rewards</div>
 <h2>Prize pools.</h2>
-{% for e in events %}<div class="payout"><span>{{ e.get_game_display }}</span><strong>{{ e.prize }}</strong></div>{% endfor %}</div>
-<div class="reward-drop" aria-hidden="true"></div></section>
+{% for e in events %}
+<a class="payout" href="/tournament/{{ e.pk }}">
+  <span>{{ e.get_game_display }} ↗</span>
+  <strong data-prize>{{ e.prize|default:"To be announced" }}</strong>
+</a>
+{% endfor %}</div>
+<div class="trophy" aria-hidden="true">
+  <svg viewBox="0 0 300 280" fill="none" stroke="#ffbc55" stroke-width="5">
+    <defs><linearGradient id="alloy"><stop stop-color="#ae6820"/><stop offset=".3" stop-color="#ffeaad"/><stop offset=".62" stop-color="#ce7f1a"/><stop offset="1" stop-color="#ffdc82"/></linearGradient></defs>
+    <path d="M95 60H50Q50 128 120 135M205 60H250Q250 128 180 135" stroke-width="10"/>
+    <path d="M85 42H215Q210 136 160 161V198L188 215H112L140 198V161Q90 136 85 42Z" fill="url(#alloy)"/>
+    <path d="M150 70L170 94L150 118L130 94Z" stroke="#38240e" stroke-width="8"/>
+    <path d="M101 220H199L208 242H92Z" fill="#171513"/>
+  </svg>
+</div></section>
 <section class="zone" id="timeline"><div class="eyebrow">03 &nbsp; / &nbsp; Pune · 30–31 January 2027</div>
 <h2>Fest schedule.</h2>
 <p>Match times and qualifier dates will be announced separately.</p>
-{% for e in events %}<a class="fixture" href="/tournament/{{ e.pk }}"><time>{{ e.get_game_display }}</time><b>{% if e.game == 'bgmi' %}Online qualifiers → Semi-finals → Grand finals{% else %}Schedule to be announced{% endif %}</b><span>Details ↗</span></a>{% endfor %}
+{% for e in events %}
+<article class="competition">
+  <header><h3>{{ e.get_game_display }}</h3><a href="/tournament/{{ e.pk }}">Event details ↗</a></header>
+  {% if e.game == 'bgmi' %}
+  <div class="stages">
+    <details open><summary><span>01</span>Online qualifiers</summary><p>Four-player squads compete online on Rondo, Miramar and Erangel.</p></details>
+    <details><summary><span>02</span>Semi-finals</summary><p>Qualifying squads play on the same three maps for a place in the grand finals.</p></details>
+    <details><summary><span>03</span>Grand finals</summary><p>The top squads compete for the BGMI title. Final match times are still to be announced.</p></details>
+  </div>
+  {% else %}
+  <p>Vortex Club will announce the match format, maps and schedule.</p>
+  {% endif %}
+</article>
+{% endfor %}
 </section>
-{% if content.highlights %}<section class="zone"><h2>Last season.</h2>
-{% for item in content.highlights %}<a class="fixture" href="{{ item.url }}">{{ item.name }} ↗</a>{% endfor %}</section>{% endif %}
-{% if content.sponsors %}<section class="zone"><h2>Our partners.</h2>
-{% for item in content.sponsors %}<a class="fixture" href="{{ item.url }}">{{ item.name }} ↗</a>{% endfor %}</section>{% endif %}
+{% include "league/showcase.html" %}
 <section class="zone" id="faq">
 <div class="eyebrow">04 &nbsp; / &nbsp; Player guide</div><h2>Before you drop.</h2>
 <details><summary>What do I need to register?</summary><p>Verify your email, then enter each player’s in-game name and numeric UID for the selected game. A UID can only appear once per tournament.</p></details>
@@ -72,5 +95,8 @@
 <a class="accent mobile-join" href="#showcase">Choose game ↑</a>
 </div>
 <footer><a href="/contact">Contact</a> · <a href="/rules">Rules</a> · Tekron Vortex Esports</footer>
-<dialog id="intro-dialog"><div class="scene intro-scene" aria-hidden="true"></div><div class="intro-overlay"><div class="eyebrow" id="intro-stage">Supply drop incoming</div><h2 class="intro-logo">TEKRON <span>VORTEX</span></h2></div><button id="skip" type="button">Skip intro →</button></dialog>
-<script type="module" src="{% static 'league/home.js' %}"></script><script defer src="{% static 'league/ui.js' %}"></script><script defer src="{% static 'league/scroll.js' %}"></script></body></html>
+<dialog id="intro-dialog" autofocus aria-label="TEKRON intro"><div class="scene intro-scene" aria-hidden="true"></div><div class="intro-overlay"><div class="eyebrow" id="intro-stage">Supply drop incoming</div><h2 class="intro-logo">TEKRON <span>VORTEX</span></h2></div>
+<button type="button" id="intro-sound" class="speaker" aria-label="Intro sound" aria-pressed="false" hidden>{% include "league/speaker.html" %}</button>
+<button id="skip" type="button">Skip intro <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.5 10 8 2 13.5ZM12 2.5h1.7v11H12z"/></svg></button></dialog>
+<script type="module" src="{% static 'league/rewards.js' %}"></script>
+<script type="module" src="{% static 'league/home.js' %}?v=36"></script><script defer src="{% static 'league/ui.js' %}?v=36"></script><script defer src="{% static 'league/scroll.js' %}"></script></body></html>

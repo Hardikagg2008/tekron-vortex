@@ -457,37 +457,26 @@ function makeEffects(ctx){
   return buffer;
 }
 
-function soundControl(dialog,initial,getTime){
-  let ctx=initial,source,buffer,enabled=!!initial;
-  const button=document.createElement('button');
-  button.id='intro-sound';button.type='button';
-  dialog.append(button);
-  function label(){
-    button.setAttribute('aria-pressed',String(enabled));
-    button.textContent=enabled?'Sound on':'Sound off';
+function soundControl(audio, getTime) {
+  let source, buffer;
+  function stop() {
+    if (!source) return;
+    source.stop();
+    source.disconnect();
+    source = null;
   }
-  function stop(){
-    if(source){source.stop();source.disconnect();source=null}
-  }
-  function sync(){
+  function sync() {
     stop();
-    if(!enabled||document.hidden||getTime()>=14)return;
+    const ctx = audio.activeContext;
+    if (!ctx || document.hidden || getTime() >= duration) return;
     buffer ||= makeEffects(ctx);
-    source=ctx.createBufferSource();source.buffer=buffer;
-    source.connect(ctx.destination);source.start(0,getTime());
+    source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start(0, getTime());
   }
-  function toggle(){
-    enabled=!enabled;
-    if(enabled){
-      ctx ||= new AudioContext();
-      ctx.resume().catch(()=>{enabled=false;stop();label()});
-    }
-    try{localStorage.setItem('vortex-muted',enabled?'0':'1')}catch{}
-    label();sync();
-  }
-  button.addEventListener('click',toggle);
-  label();
-  return {sync,dispose(){stop();button.remove();ctx?.close().catch(()=>{})}};
+  audio.sync = sync;
+  return {sync, dispose() { audio.sync = null; stop(); }};
 }
 
 export async function playStory(container,{weak,audio,onComplete,onFailure,active}){
@@ -503,7 +492,7 @@ export async function playStory(container,{weak,audio,onComplete,onFailure,activ
   const logo=overlay.querySelector('h2');
   logo.setAttribute('aria-label','Tekron × Vortex');
   let raf=0,last=0,seconds=0,ended=false;
-  const sound=soundControl(dialog,audio,()=>seconds);
+  const sound=soundControl(audio,()=>seconds);
   container.append(canvas);container.classList.add('ready');
   dialog.classList.add('story');
   function reset(){last=0;sound.sync()}

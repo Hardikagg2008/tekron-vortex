@@ -1,0 +1,43 @@
+{% load static %}
+{% if content.highlights %}
+<section class="zone" id="highlights">
+  <div class="eyebrow">Vortex Club &nbsp; / &nbsp; Archive</div>
+  <h2>Last season.</h2>
+  <div class="season-grid">
+    {% for item in content.highlights %}
+    <article>
+      {% if item.image %}
+        <a class="season-photo" href="{% static item.image %}" aria-label="View photo · {{ item.name }}">
+          <img src="{% static item.image %}" loading="lazy" alt="{{ item.alt|default:item.name }}">
+        </a>
+      {% endif %}
+      <div class="season-caption">
+        {% if item.winner %}<small>Champions · {{ item.winner }}</small>{% endif %}
+        <h3>{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener">{{ item.name }} ↗</a>{% else %}{{ item.name }}{% endif %}</h3>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  <dialog class="photo-viewer" aria-label="Season photos">
+    <form method="dialog"><button autofocus>Close ×</button></form>
+    <img alt="">
+    <div><button type="button" data-step="-1" aria-label="Previous photo">←</button>
+      <span aria-live="polite"></span>
+      <button type="button" data-step="1" aria-label="Next photo">→</button></div>
+  </dialog>
+</section>
+{% endif %}
+{% if content.sponsors %}
+<section class="zone" id="partners">
+  <div class="eyebrow">TEKRON 3.0 &nbsp; / &nbsp; Partners</div>
+  <h2>Our partners.</h2>
+  <div class="partner-wall">
+    {% for item in content.sponsors %}
+      <a href="{{ item.url }}" target="_blank" rel="noopener">
+        {% if item.logo %}<img loading="lazy" src="{% static item.logo %}" alt="{{ item.name }}">{% else %}<strong>{{ item.name }}</strong>{% endif %}
+        {% if item.role %}<small>{{ item.role }}</small>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

@@ -1,0 +1,46 @@
+{% load tz %}
+<div class="pass-tools">
+  <span>{% if account.verified %}✓ Email verified{% else %}<a href="/verify-email">Verify email →</a>{% endif %}</span>
+  <a href="/payments">Payment details ↗</a>
+</div>
+<div class="passes">
+{% for r in regs %}
+  <article class="squad-pass">
+    <div class="pass-face">
+      <div class="pass-tools">
+        <span class="eyebrow">Squad pass &nbsp; / &nbsp; {{ r.tournament.get_game_display|default:"Vortex" }}</span>
+        {% if r.status == 'confirmed' or r.status == 'approved' %}
+          <span class="status ready">✓ Match ready</span>
+        {% else %}<span class="status">{{ r.status|capfirst }}</span>{% endif %}
+      </div>
+      <h2>{{ r.team }}</h2>
+      <div>{{ r.tournament.name }}</div>
+      <small>{% if r.tournament.game %}30–31 Jan 2027 · Pune{% else %}{{ r.tournament.starts|timezone:"Asia/Kolkata" }} IST{% endif %}</small>
+      {% if r.status == 'confirmed' or r.status == 'approved' %}
+      <button type="button" hidden data-copy-pass="{{ r.team }} · {{ r.tournament.name }} · {{ r.status|capfirst }}">Copy team &amp; event status</button>
+      <span role="status"></span>
+      {% endif %}
+    </div>
+    <div class="pass-private">
+      {% if r.tournament.announcement %}<p>{{ r.tournament.announcement|linebreaksbr }}</p>{% endif %}
+      {% if r.status == 'confirmed' or r.status == 'approved' %}
+        {% if r.tournament.match_info %}<details><summary>Private match details</summary><p>{{ r.tournament.match_info|linebreaksbr }}</p></details>{% endif %}
+      {% elif r.status == 'pending' and r.tournament.fee %}
+        <a class="text-link" href="/payments">Review payment →</a>
+      {% endif %}
+      <details>
+        <summary>My roster · {{ r.players.all|length }} players</summary>
+        <p>Team ID · {{ r.pk }}</p>
+        <ol>{% for player in r.players.all %}<li><span>{{ player.name }}</span> <code>{{ player.uid }}</code></li>{% endfor %}</ol>
+      </details>
+      {% if r.tournament.game %}<a href="/tournament/{{ r.tournament.pk }}">Event details ↗</a>{% endif %}
+    </div>
+  </article>
+{% empty %}
+  <div class="pass-empty">
+    <div class="eyebrow">Squad registration</div><h2>No registrations yet.</h2>
+    <p>When you register a squad, your team pass, roster and match updates will appear here.</p>
+    <a class="accent" href="/#showcase">Explore games →</a>
+  </div>
+{% endfor %}
+</div>
