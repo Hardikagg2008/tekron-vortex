@@ -20,6 +20,4 @@ export default function(){
   http.get(base+'/register/bgmi/squad');
   r=post('/register/bgmi/squad',{event:__ENV.EVENT,team:'Load '+__VU,...Object.fromEntries([0,1,2,3].flatMap(i=>[['name'+i,'Player '+__VU+'-'+i],['uid'+i,String(10000000+__VU*4+i)]]))});
   check(r,{'registration accepted':r=>r.status===302});
-  const p=http.get(base+'/payments').body.match(/\/payment\/([0-9a-f-]+)\/start/);
-  if(p){r=post('/payment/'+p[1]+'/start',{});check(r,{'payment initiated':r=>r.status===200});}
 }

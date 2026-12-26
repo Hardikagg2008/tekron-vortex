@@ -6,7 +6,7 @@ The Django app is auto-detected from manage.py and arena.wsgi. Vercel serves sta
 
 1. In Vercel, choose **Add New → Project**, import `Hardikagg2008/tekron-vortex`, and select the `bgmi` branch. Choose the Django preset if detection does not select it automatically. Leave build and output overrides unset.
 2. Add environment variables in Project Settings. Set `DEBUG=0`, a random `SECRET_KEY`, `DATABASE_URL` to the provider's **pooled** PostgreSQL URL with `sslmode=require`, and `REDIS_URL` to a TLS Redis URL supported by redis-py (usually `rediss://...`). Set `PUBLIC_URL=https://your-domain`, `ALLOWED_HOSTS=your-domain`, and `CSRF_TRUSTED_ORIGINS=https://your-domain`. Include your preview host in trusted origins if using custom preview domains. Vercel's deployment hostname is added to ALLOWED_HOSTS automatically.
-3. Set SMTP variables from .env.example. Set `PAYMENT_MODE=test` until live Razorpay credentials and webhook configuration are ready. Configure Razorpay and Sheets using the variables in .env.example. Keep all secrets server-side.
+3. Set SMTP variables from .env.example. Configure Sheets using the variables in .env.example if needed. Keep all secrets server-side.
 4. Run migrations against the intended database from a trusted environment with the same variables before deploying.
 5. Deploy. Visit /health, /signup and /login. Verify email delivery and registration before opening an event.
 
@@ -25,7 +25,7 @@ The scheduler drains the database outbox every five seconds. Without these proce
 
 ```sh
 python manage.py migrate
-python manage.py provision_admin organizer@example.com view_tournament add_tournament change_tournament view_registration change_registration view_payment
+python manage.py provision_admin organizer@example.com view_tournament add_tournament change_tournament view_registration change_registration
 ```
 
 The organizer must first create and verify their account. Do not expose database credentials in GitHub or browser code.

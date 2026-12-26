@@ -41,7 +41,7 @@ TEKRON 3.0 runs 29–31 January 2027 in Pune. BGMI and Free Fire each use four-p
 
 ## Launch checklist
 
-Run the Django migrations. The festival migrations create three closed events and keeps legacy records outside the festival listing. Confirm fees, squad limits and registration cutoffs for each game before opening registration in the organizer console. The start field controls the registration cutoff and defaults to midnight IST on 29 January. The homepage counts down to the festival date. BGMI and Free Fire share the same three stages. Confirm round times and Free Fire maps separately. Use seed_demo only on a local SQLite test database.
+Run the Django migrations. The festival migrations create three closed events and keeps legacy records outside the festival listing. Confirm squad limits and registration cutoffs for each game before opening registration in the organizer console. The start field controls the registration cutoff and defaults to midnight IST on 29 January. The homepage counts down to the festival date. BGMI and Free Fire share the same three stages. Confirm round times and Free Fire maps separately. Use seed_demo only on a local SQLite test database.
 
 ## 4. TEKRON visual upgrades
 
@@ -98,8 +98,8 @@ Match centre at /matches refreshes published fixtures, results, notices and manu
 ## Phase 6 — Production readiness
 
 - [ ] Add Google sign-in alongside existing account access.
-- [ ] Verify the current payment, receipt and email flows with production settings.
-- [ ] Add registration and payment analytics to the organizer console.
+- [ ] Verify the current confirmation and email flows with production settings.
+- [ ] Add registration analytics to the organizer console.
 - [ ] Test existing duplicate-entry and capacity protections under concurrent PostgreSQL requests.
 - [ ] Measure and optimize mobile performance, especially intro loading and hero images.
 - [ ] Add search metadata and social sharing previews.
