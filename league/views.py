@@ -15,7 +15,6 @@ from django.http import HttpResponse, JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
-from django.views.decorators.csrf import csrf_exempt
 from .models import *
 from .services import *
 
@@ -35,9 +34,18 @@ def page(request,title,**ctx):
         ctx["pending_event"] = Tournament.objects.filter(pk=request.session.get("registration_event")).first()
     return render(request,"league/page.html",{"title":title,"content":published_content(),**ctx})
 
+def client_ip(request):
+    real_ip = request.META.get("HTTP_X_REAL_IP", "").strip()
+    if real_ip:
+        return real_ip
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip()
+    if forwarded:
+        return forwarded
+    return request.META.get("REMOTE_ADDR", "unknown")
+
 def limited(request,key,limit=12):
     if settings.LOAD_TEST_RATE_MULTIPLIER > 1: limit *= settings.LOAD_TEST_RATE_MULTIPLIER
-    bucket=f"rate:{key}:{request.META.get('REMOTE_ADDR','unknown')}:{int(time.time())//60}"
+    bucket=f"rate:{key}:{client_ip(request)}:{int(time.time())//60}"
     if cache.add(bucket,1,65): return False
     try: return cache.incr(bucket)>limit
     except ValueError: return True
@@ -54,7 +62,11 @@ def admin(role):
         @wraps(fn)
         def inner(request,*a,**kw):
             if not request.user.is_authenticated: return redirect("/login")
-            if not request.user.is_active or not request.user.is_staff or not (request.user.is_superuser or request.user.has_perm("league."+role)):
+            if settings.ADMIN_ALLOWED_IPS and client_ip(request) not in settings.ADMIN_ALLOWED_IPS:
+                return HttpResponseForbidden()
+            if (not request.user.is_active or not request.user.is_staff
+                    or not Account.objects.filter(user=request.user, verified=True).exists()
+                    or not (request.user.is_superuser or request.user.has_perm("league."+role))):
                 return HttpResponseForbidden()
             return fn(request,*a,**kw)
         return inner
@@ -217,6 +229,7 @@ def forgot(request):
 
 def reset(request):
     if request.method=="POST":
+        if limited(request,"reset",10): return HttpResponse(status=429)
         password=request.POST.get("password","")
         try: validate_password(password)
         except ValidationError as e:

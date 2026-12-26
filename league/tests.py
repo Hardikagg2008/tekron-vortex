@@ -419,3 +419,18 @@ class RegistrationJourney(TestCase):
         drain_jobs()
         self.assertEqual(len(mail.outbox),1)
         self.assertIn(str(team.pk),mail.outbox[0].body)
+
+    def test_security_headers_and_admin_hardening(self):
+        response = self.client.get("/")
+        self.assertIn("script-src 'self'", response["Content-Security-Policy"])
+        self.assertEqual(response["Referrer-Policy"], "strict-origin-when-cross-origin")
+        self.assertEqual(response["Permissions-Policy"], "camera=(), microphone=(), geolocation=()")
+
+        staff = User.objects.create_user(username="staff@example.com", email="staff@example.com", password="LongPassword!123", is_staff=True, is_superuser=True)
+        Account.objects.create(user=staff, verified=True)
+        self.client.force_login(staff)
+        with override_settings(ADMIN_ALLOWED_IPS=["10.0.0.1"]):
+            self.assertEqual(self.client.get("/admin").status_code, 403)
+            self.assertEqual(self.client.get("/admin", HTTP_X_FORWARDED_FOR="10.0.0.1, 127.0.0.1").status_code, 200)
+        Account.objects.filter(user=staff).update(verified=False)
+        self.assertEqual(self.client.get("/admin").status_code, 403)
