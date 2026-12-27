@@ -26,6 +26,7 @@ class PlatformTests(TestCase):
         self.assertEqual(self.event.allocated,1)
         with self.assertRaises(IntegrityError), transaction.atomic():
             Player.objects.create(registration=r,tournament=self.event,uid="123456",name="P")
+    @override_settings(EMAIL_ENABLED=True)
     def test_unverified(self):
         Account.objects.filter(user=self.user).update(verified=False)
         with self.assertRaises(ValueError): register_team(self.user,self.event.pk,"Team",[("P",str(123456+j)) for j in range(4)])
@@ -34,6 +35,7 @@ class PlatformTests(TestCase):
         raw=Job.objects.get(kind="email").payload["url"].split("token=")[1]
         self.assertIsNotNone(consume_token(raw,"verify"))
         self.assertIsNone(consume_token(raw,"verify"))
+    @override_settings(EMAIL_ENABLED=True)
     def test_new_superuser_verifies_before_console_access(self):
         email = "organizer@example.com"
         password = "LongPassword!123"
@@ -98,6 +100,7 @@ class PlatformTests(TestCase):
         self.assertContains(ready, "My roster · 4 players")
         self.assertNotContains(ready, "Other Squad")
 
+    @override_settings(EMAIL_ENABLED=True)
     def test_squad_invite_requires_email_uid_and_is_single_use(self):
         self.client.force_login(self.user)
         squad, _ = register_team(self.user, self.event.pk, "Falcons",
@@ -329,6 +332,7 @@ class PlatformTests(TestCase):
         self.assertContains(response,"league/media/test.webm")
         self.assertContains(response,"league/media/test.mp4")
         self.assertContains(response,"playsinline")
+    @override_settings(EMAIL_ENABLED=True)
     def test_pages(self):
         for path in ["/","/about","/tournament","/rules","/schedule","/register","/register/bgmi","/signup","/login","/verify-email","/forgot-password","/contact"]:
             self.assertEqual(self.client.get(path).status_code,200,path)
@@ -367,6 +371,46 @@ class RegistrationJourney(TestCase):
         self.path=f"/register/bgmi/squad?event={self.event.pk}"
         self.credentials={"email":"roster@example.com","password":"LongRoster!234"}
 
+    @override_settings(EMAIL_ENABLED=False)
+    def test_registration_without_email_delivery(self):
+        self.client.get(self.path)
+        self.assertContains(self.client.get("/signup"), "Step 1 of 2")
+        self.assertRedirects(self.client.post("/signup", self.credentials), self.path)
+        self.assertContains(self.client.get(self.path), "Step 2 of 2")
+        data = {"event": self.event.pk, "team": "Falcons"}
+        for i in range(4):
+            data[f"name{i}"] = f"Player {i}"
+            data[f"uid{i}"] = str(123456+i)
+        self.assertRedirects(self.client.post(self.path, data), "/dashboard")
+        squad = Registration.objects.get(tournament=self.event)
+        self.assertEqual(squad.status, "confirmed")
+        self.assertFalse(squad.user.account.verified)
+        self.assertNotContains(self.client.get("/dashboard"), "/verify-email")
+        self.assertRedirects(self.client.post("/verify-email"), "/dashboard")
+        self.assertRedirects(self.client.post("/forgot-password", self.credentials), "/dashboard")
+        self.assertFalse(Token.objects.exists())
+        self.assertFalse(Job.objects.filter(kind__in=["email", "confirmation"]).exists())
+        player = squad.players.order_by("pk")[1]
+        guest = {"email": "guest@example.org", "password": "GuestRoster!234"}
+        self.client.post(f"/roster/{player.pk}/invite", {"email": guest["email"]})
+        player.refresh_from_db()
+        link = f"/invite/{player.invite_key}"
+        self.assertEqual(self.client.get(link).status_code, 404)
+        other = Client()
+        other.get(link)
+        self.assertRedirects(other.post("/signup", guest), link)
+        self.assertContains(other.post(link, {"uid": "000000"}), "UID must match")
+        self.assertRedirects(other.post(link, {"uid": player.uid}), "/dashboard")
+        player.refresh_from_db()
+        self.assertEqual(player.member.email, guest["email"])
+        self.assertFalse(player.member.account.verified)
+
+    @override_settings(EMAIL_ENABLED=False)
+    def test_no_email_signup_does_not_grant_staff_access(self):
+        self.assertRedirects(self.client.post("/signup", self.credentials), "/dashboard")
+        User.objects.filter(username=self.credentials["email"]).update(is_staff=True, is_superuser=True)
+        self.assertEqual(self.client.get("/admin").status_code, 403)
+
     def test_login_keeps_selection(self):
         player=User.objects.create_user(username=self.credentials["email"],**self.credentials)
         Account.objects.create(user=player,verified=True)
@@ -390,6 +434,7 @@ class RegistrationJourney(TestCase):
         player.registration_set.update(status="pending")
         self.assertNotContains(self.client.get("/dashboard"), "Match ready")
 
+    @override_settings(EMAIL_ENABLED=True)
     def test_new_account_returns_after_verification(self):
         self.client.get(self.path)
         self.assertRedirects(self.client.post("/signup",self.credentials),"/verify-email")
@@ -430,6 +475,7 @@ class RegistrationJourney(TestCase):
         self.assertIn("attachment", download["Content-Disposition"])
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    @override_settings(EMAIL_ENABLED=True)
     def test_confirmation_email(self):
         from django.core import mail
         user=User.objects.create_user(username=self.credentials["email"],**self.credentials)

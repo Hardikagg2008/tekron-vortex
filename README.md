@@ -2,6 +2,12 @@
 
 Django tournament platform with PostgreSQL, Redis, Celery, a durable database job outbox and server-rendered pages. All event content is managed in the organizer console. The supplied landscape and supply crate are original vector artwork. Replace them with properly licensed battlefield photography or artwork for a photorealistic campaign.
 
+## Temporary registration without email
+
+`EMAIL_ENABLED=0` is the default. Players sign up with an email and password and continue directly to registration. The address remains unverified. Share invitation links privately because the link and matching UID are the proof of access. Email confirmation, self-service password resets and verification are paused. Existing verified staff retain access. New organizers still require verified accounts, including superusers.
+
+Set `EMAIL_ENABLED=1` on web and workers after configuring SMTP and Celery. Restart both. Unverified players will need to verify before registering or accepting invites. Check any previously queued email jobs before restarting delivery. The email setup instructions below apply when enabled.
+
 ## Local development
 
 Use Python 3.13. Create a virtual environment and install requirements.

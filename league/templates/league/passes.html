@@ -2,7 +2,7 @@
 <section class="player-strip" aria-label="Player profile">
   <div class="callsign" aria-hidden="true">{{ player_name|slice:":2"|upper }}</div>
   <div class="player-id"><strong>{{ player_name }}</strong>
-    {% if account.verified %}<span>✓ Email verified</span>{% else %}<a href="/verify-email">Verify email →</a>{% endif %}
+    {% if account.verified %}<span>✓ Email verified</span>{% elif email_enabled %}<a href="/verify-email">Verify email →</a>{% endif %}
   </div>
   <dl>
     <div><dt>Captain</dt><dd>{{ regs|length }} squad{{ regs|length|pluralize }}</dd></div>

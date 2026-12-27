@@ -8,6 +8,9 @@ from .models import *
 def enqueue(kind,payload):
     return Job.objects.create(kind=kind,payload=payload,next_run=timezone.now())
 
+def can_play(user):
+    return not settings.EMAIL_ENABLED or Account.objects.filter(user=user, verified=True).exists()
+
 def issue_token(user,purpose):
     raw = secrets.token_urlsafe(32)
     Token.objects.filter(user=user,purpose=purpose).delete()
@@ -27,7 +30,7 @@ def consume_token(raw,purpose):
 
 @transaction.atomic
 def register_team(user,event_id,team,players):
-    if not Account.objects.filter(user=user,verified=True).exists(): raise ValueError("Verify your email first.")
+    if not can_play(user): raise ValueError("Verify your email first.")
     event = Tournament.objects.select_for_update().get(pk=event_id)
     existing = Registration.objects.filter(tournament=event,user=user).first()
     if existing: return existing, False
@@ -48,6 +51,7 @@ def register_team(user,event_id,team,players):
         raise ValueError("Email or player UID already registered.")
     event.allocated += 1
     event.save(update_fields=["allocated"])
-    enqueue("confirmation",{"registration":str(reg.pk)})
+    if settings.EMAIL_ENABLED:
+        enqueue("confirmation",{"registration":str(reg.pk)})
     enqueue("sheets",{"registration":str(reg.pk)})
     return reg, True

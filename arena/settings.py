@@ -49,6 +49,7 @@ SECURE_SSL_REDIRECT = not DEBUG
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO","https")
 CSRF_TRUSTED_ORIGINS = os.getenv("CSRF_TRUSTED_ORIGINS","").split(",") if os.getenv("CSRF_TRUSTED_ORIGINS") else []
+EMAIL_ENABLED = os.getenv("EMAIL_ENABLED", "0") == "1"
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND","django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend")
 EMAIL_HOST = os.getenv("EMAIL_HOST","localhost")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT","587"))

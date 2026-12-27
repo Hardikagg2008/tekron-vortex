@@ -18,12 +18,12 @@
 <section id="boards">{% include "league/boards.html" %}</section>
 {% endif %}
 {% if pending_mode or registration %}
-<p class="notice">{% if registration %}{{ title }}{% else %}{{ pending_event.name|default:pending_mode }}{% endif %} · {% if registration %}Step 3 of 3 · Enter roster{% elif verify %}Step 2 of 3 · Verify email{% else %}Step 1 of 3 · Account{% endif %}</p>
+<p class="notice">{% if registration %}{{ title }}{% else %}{{ pending_event.name|default:pending_mode }}{% endif %} · {% if registration %}{% if email_enabled %}Step 3 of 3{% else %}Step 2 of 2{% endif %} · Enter roster{% elif verify %}Step 2 of 3 · Verify email{% else %}Step 1 of {% if email_enabled %}3{% else %}2{% endif %} · Account{% endif %}</p>
 {% endif %}
 {% if description %}<p>{{ description }}</p>{% endif %}
 {% if request.path == '/rules' %}
 <div class="rule-grid">
-<article><small>01 / Roster</small><h2>Four per squad</h2><p>For BGMI and Free Fire, one captain registers all four players with a verified email. Enter each player’s in-game name and numeric UID for the selected game.</p></article>
+<article><small>01 / Roster</small><h2>Four per squad</h2><p>For BGMI and Free Fire, one captain registers all four players using one account. Enter each player’s in-game name and numeric UID for the selected game.</p></article>
 <article><small>02 / Fair play</small><h2>One entry per game</h2><p>A player’s UID can appear on only one roster in each tournament. Register separately for each game.</p></article>
 <article class="bgmi"><small>03 / BGMI</small><h2>Online qualifiers</h2><p>Qualifiers and semi-finals use Rondo, Miramar and Erangel. The top squads advance to the grand finals.</p></article>
 <article class="free-fire"><small>04 / Free Fire</small><h2>Squad event</h2><p>Online qualifiers, semi-finals and grand finals follow the BGMI schedule. Free Fire maps and timings will be announced separately.</p></article>
@@ -32,7 +32,7 @@
 {% endif %}
 {% if fields %}<form method="post" class="panel login-panel">{% csrf_token %}{% if token %}<input type="hidden" name="token" value="{{ token }}">{% endif %}
 {% for field in fields %}<label>{{ field|capfirst }}<input name="{{ field }}" type="{{ field }}" required {% if field == 'password' %}{% if request.path == '/login' %}autocomplete="current-password"{% else %}autocomplete="new-password" minlength="12"{% endif %}{% else %}autocomplete="email" placeholder="you@example.com"{% endif %}></label>{% endfor %}
-{% if request.path == '/login' %}<a href="/forgot-password">Forgot password?</a>{% elif request.path == '/signup' %}<p>Use at least 12 characters. Verify your email before registering a squad.</p>{% endif %}
+{% if request.path == '/login' and email_enabled %}<a href="/forgot-password">Forgot password?</a>{% elif request.path == '/signup' %}<p>Use at least 12 characters.{% if email_enabled %} Verify your email before registering a squad.{% else %} Save your password. Email resets are unavailable.{% endif %}</p>{% endif %}
 <button class="accent">{{ title }} →</button></form>
 <p>{% if request.path == '/login' %}New player? <a href="/signup">Create account ↗</a>{% else %}Already registered? <a href="/login">Sign in ↗</a>{% endif %}</p>{% endif %}
 {% if verify %}<p>Open the link in your email to continue. {% if not user.is_authenticated %}<a href="/login">Sign in</a>{% endif %}</p>{% if token or user.is_authenticated %}<form method="post" class="panel">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><button class="accent">{% if token %}Verify mailbox{% else %}{% if user.is_authenticated %}Send verification email{% else %}Sign in to resend{% endif %}{% endif %}</button></form>{% endif %}{% endif %}

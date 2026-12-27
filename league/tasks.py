@@ -23,7 +23,10 @@ def drain_jobs():
     # Claim with a lease so a crashed worker can retry.
     for _ in range(100):
         with transaction.atomic():
-            job=Job.objects.select_for_update(skip_locked=True).filter(state__in=["pending","running"],next_run__lte=timezone.now()).order_by("pk").first()
+            jobs = Job.objects.select_for_update(skip_locked=True)
+            if not settings.EMAIL_ENABLED:
+                jobs = jobs.exclude(kind__in=("email", "confirmation"))
+            job=jobs.filter(state__in=["pending","running"],next_run__lte=timezone.now()).order_by("pk").first()
             if not job: return
             job.state="running"; job.attempts+=1
             job.next_run=timezone.now()+timedelta(minutes=10); job.save()

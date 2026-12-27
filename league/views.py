@@ -32,7 +32,7 @@ def page(request,title,**ctx):
     if registration_target(request) and title in ("Sign in", "Create account", "Verify email"):
         ctx["pending_mode"] = request.session["registration_mode"]
         ctx["pending_event"] = Tournament.objects.filter(pk=request.session.get("registration_event")).first()
-    return render(request,"league/page.html",{"title":title,"content":published_content(),**ctx})
+    return render(request,"league/page.html",{"title":title,"content":published_content(),"email_enabled":settings.EMAIL_ENABLED,**ctx})
 
 def client_ip(request):
     real_ip = request.META.get("HTTP_X_REAL_IP", "").strip()
@@ -67,7 +67,7 @@ def admin(role):
             if not request.user.is_active or not request.user.is_staff:
                 return HttpResponseForbidden()
             verified = Account.objects.filter(user=request.user).values_list("verified", flat=True).first()
-            if verified is None:
+            if verified is None and settings.EMAIL_ENABLED:
                 return redirect("/verify-email")
             if not verified or not (request.user.is_superuser or request.user.has_perm("league."+role)):
                 return HttpResponseForbidden()
@@ -160,6 +160,17 @@ def info(request,page_name=None,page=None):
     if name not in content: return HttpResponse(status=404)
     return globals()["page"](request,name.title(),description=content[name],events=festival_events() if name in ("tournament","schedule") else [])
 
+def after_login(request):
+    invite = request.session.pop("squad_invite", None)
+    if invite:
+        return redirect(f"/invite/{invite}")
+    target = registration_target(request)
+    if target:
+        return redirect(target)
+    if request.user.is_staff and not can_play(request.user):
+        return redirect("/verify-email")
+    return redirect("/admin" if request.user.is_staff else "/dashboard")
+
 def signup(request):
     if request.method=="POST":
         if limited(request,"signup"): return HttpResponse(status=429)
@@ -175,7 +186,11 @@ def signup(request):
                 if User.objects.filter(username=email).exists(): raise ValidationError("Account already exists.")
                 user=User.objects.create_user(username=email,email=email,password=password)
                 Account.objects.create(user=user)
-                issue_token(user,"verify")
+                if settings.EMAIL_ENABLED:
+                    issue_token(user,"verify")
+            if not settings.EMAIL_ENABLED:
+                auth.login(request,user)
+                return after_login(request)
             if registration_target(request):
                 auth.login(request,user)
             return redirect("/verify-email")
@@ -188,15 +203,7 @@ def signin(request):
         user=auth.authenticate(request,username=request.POST.get("email","").strip().lower(),password=request.POST.get("password",""))
         if user:
             auth.login(request,user)
-            invite = request.session.pop("squad_invite", None)
-            if invite:
-                return redirect(f"/invite/{invite}")
-            target = registration_target(request)
-            if target:
-                return redirect(target)
-            if user.is_staff and not Account.objects.filter(user=user, verified=True).exists():
-                return redirect("/verify-email")
-            return redirect("/admin" if user.is_staff else "/dashboard")
+            return after_login(request)
         messages.error(request,"Invalid email or password.")
     return page(request,"Sign in",fields=["email","password"])
 
@@ -206,6 +213,8 @@ def signout(request):
     return redirect("/")
 
 def verify(request):
+    if not settings.EMAIL_ENABLED:
+        return redirect("/dashboard" if request.user.is_authenticated else "/login")
     raw=request.POST.get("token","")
     if request.method=="POST":
         if raw:
@@ -234,6 +243,8 @@ def verify(request):
     return page(request,"Verify email",token=request.GET.get("token",""),description="Verification confirms access to your mailbox.",verify=True)
 
 def forgot(request):
+    if not settings.EMAIL_ENABLED:
+        return redirect("/dashboard" if request.user.is_authenticated else "/login")
     if request.method=="POST":
         if limited(request,"forgot",5): return HttpResponse(status=429)
         user=User.objects.filter(username=request.POST.get("email","").strip().lower(),is_active=True).first()
@@ -242,6 +253,8 @@ def forgot(request):
     return page(request,"Reset password",fields=["email"])
 
 def reset(request):
+    if not settings.EMAIL_ENABLED:
+        return redirect("/dashboard" if request.user.is_authenticated else "/login")
     if request.method=="POST":
         if limited(request,"reset",10): return HttpResponse(status=429)
         password=request.POST.get("password","")
@@ -279,7 +292,7 @@ def register(request,game,mode):
     request.session["registration_event"] = int(selected) if selected else None
     if not request.user.is_authenticated:
         return redirect("/login")
-    if not Account.objects.filter(user=request.user,verified=True).exists():
+    if not can_play(request.user):
         return redirect("/verify-email")
     if request.method=="POST":
         if limited(request,"register",30): return HttpResponse(status=429)
@@ -347,7 +360,7 @@ def accept_invite(request, key):
     if not request.user.is_authenticated:
         request.session["squad_invite"] = str(key)
         return page(request, "Squad invitation", invite_login=True)
-    if not Account.objects.filter(user=request.user, verified=True).exists():
+    if not can_play(request.user):
         return page(request, "Squad invitation", invite_verify=True)
     if request.method == "POST" and limited(request, "accept-invite", 15):
         return HttpResponse(status=429)
