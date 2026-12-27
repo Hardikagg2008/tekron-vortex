@@ -1,4 +1,4 @@
-{% load static tz %}<!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/svg+xml" href="{% static 'league/icon.svg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=43">
+{% load static tz %}<!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/svg+xml" href="{% static 'league/icon.svg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=44"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=44">
 <script defer src="{% static 'league/festival.js' %}?v=43"></script></head><body class="{% if fields or verify %}access{% if request.path == '/signup' %} signup{% endif %}{% elif request.path == '/rules' %}rulebook{% endif %}">
 {% include "league/header.html" %}
 <main class="editorial">
@@ -42,7 +42,7 @@
 <label>In-game name<input name="name{{ i }}" maxlength="80" pattern=".*[^ ]+.*" required></label>
 <label>{{ game_name }} UID<input name="uid{{ i }}" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20" placeholder="6–20 digits" required></label></fieldset>
 {% endfor %}</div><button class="accent">Register team</button></form>{% endif %}{% endif %}
-{% if request.path == "/schedule" %}{% include "league/schedule.html" %}{% elif not registration %}<section class="grid">{% for e in events %}<article class="card">{% if e.banner %}<img loading="lazy" src="{{ e.banner }}" alt="">{% endif %}<div class="eyebrow">{{ e.get_mode_display }} / {{ e.get_game_display }}</div><h2>{{ e.name }}</h2><p>{{ e.description }}</p><p>29–31 Jan 2027 · Free entry{% if e.accepting_entries %} · {{ e.remaining }} slots left{% endif %}</p><a href="/tournament/{{ e.pk }}">Event details →</a>{% if e.remaining %} · <a href="{{ e.registration_url }}">Register squad →</a>{% endif %}{% if request.path == '/admin/tournaments' %}<a href="?id={{ e.pk }}">Edit</a>{% endif %}</article>{% endfor %}</section>
+{% if request.path == "/schedule" %}{% include "league/schedule.html" %}{% elif not registration %}<section class="grid">{% for e in events %}<article class="card">{% if e.banner %}<img loading="lazy" src="{{ e.banner }}" alt="">{% endif %}<div class="eyebrow">{{ e.get_mode_display }} / {{ e.get_game_display }}</div><h2>{{ e.name }}</h2><p>{{ e.description }}</p><p>29–31 Jan 2027 · Free entry{% if e.accepting_entries %} · {{ e.remaining }} slots left{% endif %}</p><a href="/tournament/{{ e.pk }}">Event details →</a>{% if e.remaining %} · <a href="{{ e.registration_url }}">Register squad</a>{% endif %}{% if request.path == '/admin/tournaments' %}<a href="?id={{ e.pk }}">Edit</a>{% endif %}</article>{% endfor %}</section>
 {% endif %}{% if request.path == "/dashboard" %}
 {% include "league/passes.html" %}
 {% else %}
@@ -54,4 +54,4 @@
 {% for j in jobs %}<p>Job {{ j.pk }} · {{ j.kind }} · {{ j.state }}{% if j.state == 'failed' %}<form method="post" action="/admin/jobs/{{ j.pk }}/retry">{% csrf_token %}<button>Retry</button></form>{% endif %}</p>{% endfor %}
 {% for a in audits %}<p>{{ a.created }} · {{ a.action }}</p>{% endfor %}
 </main>{% include "league/footer.html" %}
-<script defer src="{% static 'league/ui.js' %}?v=43"></script><script type="module" src="{% static 'league/matches.js' %}"></script></body></html>
+<script defer src="{% static 'league/ui.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}"></script></body></html>

@@ -190,3 +190,41 @@ html:has(.photo-viewer[open]) {overflow:hidden}
  .squad-progress li {font-size:11px}
  .squad-pass .pass-face h2 {font-size:clamp(28px,8vw,34px)}
 }
+
+/* The lettering in wordmark.html, extended to an uppercase display face. */
+@font-face {
+  font-family:"Tekron Display";
+  src:url("./tekron-display.otf") format("opentype");
+  font-display:swap;
+}
+.cinema-home .zone h2,
+.cinema-home .lineup .spec h3,
+.cinema-home .scene-selector button,
+.cinema-home #prizes .amount,
+.cinema-home .impact span b,
+.editorial>h1,.editorial .event-banner h1,.rule-grid h2 {
+  font-family:"Tekron Display",var(--display-face);
+  font-style:normal;font-weight:400;font-stretch:normal;
+  text-transform:uppercase;letter-spacing:.005em;
+  padding-inline-end:.16em;
+}
+.cinema-home .lineup .formation {container-type:inline-size}
+.cinema-home .lineup .spec h3 {font-size:clamp(26px,11.6cqi,48px)}
+.cinema-home .lineup .spec .accent {
+  display:flex;align-items:center;justify-content:center;
+  font:400 16px/1.25 "Tekron Display",var(--display-face);
+  text-transform:uppercase;letter-spacing:.035em
+}
+.cinema-home .lineup .spec .accent[data-full] {
+  color:var(--game-color);
+  background:color-mix(in srgb,var(--game-color) 9%,#101010);
+  border-color:color-mix(in srgb,var(--game-color) 55%,transparent);
+  box-shadow:none;
+}
+.cinema-home .lineup .spec .accent[data-full]:is(:hover,:focus-visible) {
+  background:var(--game-color);color:#100f0c;border-color:var(--game-color)
+}
+.cinema-home #intro-dialog #intro-sound[data-pending] {
+  width:auto;display:flex;align-items:center;padding-inline:14px;gap:8px
+}
+#intro-sound[data-pending]::after {content:"Tap for sound";font:600 13px/1.2 system-ui}

@@ -21,7 +21,7 @@ async function refreshSlots() {
       card.querySelector('[data-join]').hidden = !left;
       const details = card.querySelector('[data-full]');
       details.hidden = !!left;
-      details.textContent = (left == null ? 'Closed' : 'Full') + ' · View details ↗';
+      details.textContent = (left == null ? 'Closed' : 'Full') + ' · Game details';
     }
   } catch { /* Retain the last server-rendered availability when offline. */ }
 }

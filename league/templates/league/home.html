@@ -1,7 +1,7 @@
 {% load static tz %}<!doctype html>
 <html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TEKRON 3.0 | BGMI, Free Fire &amp; Real Cricket · Pune</title><link rel="icon" href="{% static 'league/icon.svg' %}" type="image/svg+xml">
-<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=43">
+<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=44"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=44">
 <script defer src="{% static 'league/festival.js' %}?v=43"></script></head>
 <body class="cinema-home">{% include "league/header.html" %}
 <div class="cinema-content">
@@ -29,10 +29,9 @@
 <p>Newton School of Technology<br>Ajeenkya DY Patil University, Pune</p>
 <div class="hero-facts"><div><small>FEST DATES</small><strong>29–31 Jan 2027</strong></div>
 <div class="countdown" data-start="2027-01-29T00:00:00+05:30"><small>FEST STARTS IN</small><strong class="timer">29 Jan 2027</strong></div></div>
-<div class="actions"><a class="accent" href="#showcase">Choose game ↓</a></div>
+<div class="actions"><a class="accent" href="#showcase">Choose game</a></div>
 </div>
-<div class="scene-coordinate"><button type="button" id="menu-audio" class="speaker" aria-label="Menu sound" title="Enable menu sound" aria-pressed="false">{% include "league/speaker.html" %}</button></div>
-<a class="scroll-cue" href="#showcase"><span>SCROLL TO EXPLORE</span><i></i></a>
+<div class="scene-coordinate"><button type="button" id="menu-audio" class="speaker" aria-label="Menu sound" title="Mute sound" aria-pressed="true" hidden>{% include "league/speaker.html" %}</button></div>
 </section>
 <main>
 <section id="showcase" class="zone">
@@ -45,13 +44,13 @@
 <button class="portrait" type="button" aria-label="Select {{ e.get_game_display }}" aria-pressed="false"><img class="card-art" fetchpriority="low" src="{% static 'league/' %}{{ e.game }}.jpg" alt="" loading="lazy" decoding="async"><span>Select</span><i aria-hidden="true">0{{ forloop.counter }}</i><b class="air" aria-hidden="true"></b></button>
 <div class="spec"><small>{% if e.mode == "squad" %}Four-player squad{% else %}Format pending{% endif %}</small>
 <h3>{{ e.get_game_display }}</h3>
-{% if e.accepting_entries %}<a class="event-title" href="/tournament/{{ e.pk }}">Event details ↗</a>{% endif %}
+{% if e.accepting_entries %}<a class="event-title" href="/tournament/{{ e.pk }}">Event details</a>{% endif %}
 <p>{{ e.description }}</p>
 {% if e.accepting_entries %}{% include "league/deadline.html" with event=e %}<div class="stock"><b>Free entry</b><span data-left>{{ e.remaining }} slots left</span></div>
 <progress max="{{ e.slots }}" value="{{ e.allocated }}" aria-label="Slots taken"></progress>
-<a class="accent" data-join href="{{ e.registration_url }}" {% if not e.remaining %}hidden{% endif %}>Register squad →</a>
-<a data-full href="/tournament/{{ e.pk }}" {% if e.remaining %}hidden{% endif %}>Full · View details ↗</a>
-{% else %}<a class="accent" data-full href="/tournament/{{ e.pk }}">View {{ e.get_game_display }} →</a><small>Free entry · Registration closed</small>{% endif %}
+<a class="accent" data-join href="{{ e.registration_url }}" {% if not e.remaining %}hidden{% endif %}>Register squad</a>
+<a data-full href="/tournament/{{ e.pk }}" {% if e.remaining %}hidden{% endif %}>Full · Game details</a>
+{% else %}<a class="accent" data-full href="/tournament/{{ e.pk }}" aria-label="Game details for {{ e.get_game_display }}">Game details</a><small>Free entry · Registration closed</small>{% endif %}
 </div></article>
 {% endfor %}</div></section>
 <section class="zone awards" id="prizes"><div><div class="eyebrow">02 &nbsp; / &nbsp; Rewards</div>
@@ -82,11 +81,11 @@
 <details><summary>Where can I find the rules and scoring?</summary><p>Check your <a href="/tournament">event details</a> for tournament rules and scoring updates. <a href="/rules">General rules ↗</a></p></details>
 <details><summary>How do I confirm my slot?</summary><p>Check your team ID and registration status in the <a href="/dashboard">dashboard</a>. Confirmed squads receive match updates there.</p></details>
 </section>
-<section class="zone enlist" id="registration"><h2>Enter the arena.</h2><a class="accent" href="#showcase">Choose your game ↑</a></section>
+<section class="zone enlist" id="registration"><h2>Enter the arena.</h2><a class="accent" href="#showcase">Choose your game</a></section>
 {% if content.community %}<section class="zone"><h2>Join the community.</h2>
 {% for item in content.community %}<a class="accent" href="{{ item.url }}">{{ item.name }} ↗</a>{% endfor %}</section>{% endif %}
 </main>
-<a class="accent mobile-join" href="#showcase">Choose game ↑</a>
+<a class="accent mobile-join" href="#showcase">Choose game</a>
 </div>
 {% include "league/footer.html" %}
 <dialog id="intro-dialog" autofocus aria-label="TEKRON intro"><div class="scene intro-scene" aria-hidden="true"></div><div class="intro-overlay"><div class="eyebrow" id="intro-stage">Supply drop incoming</div><h2 class="intro-logo" aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</h2></div>
@@ -94,4 +93,4 @@
 <button id="skip" type="button">Skip intro <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.5 10 8 2 13.5ZM12 2.5h1.7v11H12z"/></svg></button></dialog>
 <script type="module" src="{% static 'league/scenery.js' %}?v=41"></script>
 <script type="module" src="{% static 'league/rewards.js' %}?v=41"></script>
-<script type="module" src="{% static 'league/home.js' %}?v=43"></script><script defer src="{% static 'league/ui.js' %}?v=43"></script><script defer src="{% static 'league/scroll.js' %}"></script><script type="module" src="{% static 'league/matches.js' %}"></script></body></html>
+<script type="module" src="{% static 'league/home.js' %}?v=44"></script><script defer src="{% static 'league/ui.js' %}?v=44"></script><script defer src="{% static 'league/scroll.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}"></script></body></html>

@@ -119,56 +119,6 @@
     });
   });
 
-  const sound = document.querySelector('#menu-audio');
-  // A short filtered noise burst for switches and a double latch for squad selection.
-  let audio, noise;
-  function setSound(on) {
-    sound.setAttribute('aria-pressed', String(on));
-    sound.title = on ? 'Mute menu sound' : 'Enable menu sound';
-  }
-  if (sound && !window.AudioContext) sound.hidden = true;
-  sound?.addEventListener('click', () => {
-    if (sound.getAttribute('aria-pressed') === 'true') return setSound(false);
-    try {
-      audio ??= new AudioContext();
-      if (!noise) {
-        noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * .08), audio.sampleRate);
-        const samples = noise.getChannelData(0);
-        for (let i=0; i<samples.length; i++) samples[i] = Math.random()*2-1;
-      }
-      audio.resume().catch(() => setSound(false));
-      setSound(true);
-    } catch { setSound(false); }
-  });
-  function clickSound(frequency, offset=0) {
-    const source = audio.createBufferSource();
-    const filter = audio.createBiquadFilter();
-    const gain = audio.createGain();
-    const start = audio.currentTime + offset;
-    source.buffer = noise;
-    filter.type = 'bandpass';
-    filter.frequency.value = frequency;
-    gain.gain.setValueAtTime(.13, start);
-    gain.gain.exponentialRampToValueAtTime(.0001, start+.07);
-    source.connect(filter).connect(gain).connect(audio.destination);
-    source.start(start);
-  }
-  document.addEventListener('click', event => {
-    if (!audio || sound.getAttribute('aria-pressed') !== 'true') return;
-    const control = event.target.closest('a,button,summary');
-    if (!control) return;
-    if (control.closest('#intro-dialog')) {
-      if (control.id === 'intro-sound' && control.getAttribute('aria-pressed') === 'false') setSound(false);
-      return;
-    }
-    if (control.matches('.portrait')) {
-      clickSound(620);
-      clickSound(1700, .055);
-    } else if (control.matches('summary')) {
-      clickSound(control.parentElement.open ? 700 : 2200);
-    } else clickSound(1300);
-  });
-
   document.querySelectorAll('.roster').forEach(form => {
     function update() {
       const slots = [...form.querySelectorAll('fieldset')];
