@@ -5,7 +5,7 @@ from django.utils import timezone
 from datetime import timedelta
 from league.models import Account,Tournament
 class Command(BaseCommand):
-    help="Create isolated load-test accounts and paid event. Never run in production."
+    help="Create isolated load-test accounts and a free squad event. Never run in production."
     def handle(self,*args,**kwargs):
         if os.getenv("ALLOW_LOAD_SEED")!="1": raise CommandError("Set ALLOW_LOAD_SEED=1 on an isolated test database.")
         password=os.getenv("LOAD_PASSWORD","")

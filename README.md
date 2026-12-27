@@ -37,7 +37,7 @@ Create an ordinary account through signup and verify the email link. An operator
 docker compose run --rm web python manage.py provision_admin organizer@example.com view_tournament change_tournament view_registration change_registration
 ```
 
-Permissions are replaced by the command. Staff can sign in at /login and open /admin. Use least privilege. For a trusted full-access operator, Django's `createsuperuser` is available, with an interactive password prompt. Public signup never grants staff privileges. Admin actions are recorded in Audit. MFA is not implemented. Use an identity-aware proxy for additional administrator protection.
+Permissions are replaced by the command. Staff can sign in at /login and open /admin. Use least privilege. For a trusted full-access operator, run `python manage.py createsuperuser` with the same lowercase email address for username and email. Sign in at /login, select **Send verification email**, and confirm the link in the mailbox. The worker must be running to deliver the message. Verification creates the missing league account and unlocks /admin. Public signup never grants staff privileges. Admin actions are recorded in Audit. MFA is not implemented. Use an identity-aware proxy for additional administrator protection.
 
 ## External services
 
@@ -72,11 +72,11 @@ k6 run -e BASE=http://localhost:8000 -e EVENT=1 -e USERS_FILE=$USERS_FILE load/r
 k6 run -e BASE=http://localhost:8000 -e RUN=unique-run-id -e LOAD_PASSWORD=$LOAD_PASSWORD load/accounts.js
 ```
 
-Use the event ID printed by the seed command. Run the registration scenario as a single opening burst and inspect checks and HTTP failures alongside p95 latency. The account scenario measures verification-link requests through signup and queue delivery. Inspect worker throughput and email sink delivery separately. Remove the temporary credentials file securely afterward. The registration loop repeats and therefore exercises idempotency after the first attempt. The scripts use 2,000 virtual users. Gateway test mode measures local initiation only.
+Use the event ID printed by the seed command. Run the registration scenario as a single opening burst and inspect checks and HTTP failures alongside p95 latency. The account scenario measures verification-link requests through signup and queue delivery. Inspect worker throughput and email sink delivery separately. Remove the temporary credentials file securely afterward. The registration loop repeats and therefore exercises idempotency after the first attempt. The scripts use 2,000 virtual users.
 
 No 2,000-user production capacity claim has been established. Run these tests against the intended infrastructure before opening registration. Watch PostgreSQL lock wait times, Argon2 CPU and memory, connection pool saturation, queue lag and Redis latency. Scale web replicas for CPU pressure, tune database pools for available connections and add workers for queue lag. A single hot tournament row serializes reservations and may be the limiting factor.
 
-For sample events in local development, run `DEBUG=1 .venv/bin/python manage.py seed_demo`.
+Run `DEBUG=1 .venv/bin/python manage.py seed_demo` to enable 10 free squad slots each for BGMI and Free Fire in local SQLite. This leaves production capacity unchanged.
 
 ## Cinematic interface
 

@@ -51,7 +51,7 @@
 <progress max="{{ e.slots }}" value="{{ e.allocated }}" aria-label="Slots taken"></progress>
 <a class="accent" data-join href="{{ e.registration_url }}" {% if not e.remaining %}hidden{% endif %}>Register squad →</a>
 <a data-full href="/tournament/{{ e.pk }}" {% if e.remaining %}hidden{% endif %}>Full · View details ↗</a>
-{% else %}<a class="accent" data-full href="/tournament/{{ e.pk }}">View {{ e.get_game_display }} →</a><small>Registration closed</small>{% endif %}
+{% else %}<a class="accent" data-full href="/tournament/{{ e.pk }}">View {{ e.get_game_display }} →</a><small>Free entry · Registration closed</small>{% endif %}
 </div></article>
 {% endfor %}</div></section>
 <section class="zone awards" id="prizes"><div><div class="eyebrow">02 &nbsp; / &nbsp; Rewards</div>

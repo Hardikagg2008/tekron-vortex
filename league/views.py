@@ -64,9 +64,12 @@ def admin(role):
             if not request.user.is_authenticated: return redirect("/login")
             if settings.ADMIN_ALLOWED_IPS and client_ip(request) not in settings.ADMIN_ALLOWED_IPS:
                 return HttpResponseForbidden()
-            if (not request.user.is_active or not request.user.is_staff
-                    or not Account.objects.filter(user=request.user, verified=True).exists()
-                    or not (request.user.is_superuser or request.user.has_perm("league."+role))):
+            if not request.user.is_active or not request.user.is_staff:
+                return HttpResponseForbidden()
+            verified = Account.objects.filter(user=request.user).values_list("verified", flat=True).first()
+            if verified is None:
+                return redirect("/verify-email")
+            if not verified or not (request.user.is_superuser or request.user.has_perm("league."+role)):
                 return HttpResponseForbidden()
             return fn(request,*a,**kw)
         return inner
@@ -191,6 +194,8 @@ def signin(request):
             target = registration_target(request)
             if target:
                 return redirect(target)
+            if user.is_staff and not Account.objects.filter(user=user, verified=True).exists():
+                return redirect("/verify-email")
             return redirect("/admin" if user.is_staff else "/dashboard")
         messages.error(request,"Invalid email or password.")
     return page(request,"Sign in",fields=["email","password"])
@@ -209,11 +214,20 @@ def verify(request):
                 messages.success(request, "Mailbox access verified.")
                 if request.user == verified and registration_target(request):
                     return redirect(registration_target(request))
+                if request.user == verified and verified.is_staff:
+                    return redirect("/admin")
                 if not request.user.is_authenticated:
                     return redirect("/login")
             else: messages.error(request,"Link expired or already used.")
         elif request.user.is_authenticated:
-            if not limited(request,"resend",4): issue_token(request.user,"verify")
+            if not request.user.email:
+                messages.error(request, "Ask an organizer to set an email address for this account.")
+            elif limited(request,"resend",4):
+                return HttpResponse(status=429)
+            else:
+                issue_token(request.user,"verify")
+                messages.success(request, "Verification email queued. Open the link in your inbox.")
+            return redirect("/verify-email")
         if registration_target(request):
             return redirect("/verify-email")
         return redirect("/dashboard" if request.user.is_authenticated else "/verify-email")

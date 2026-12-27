@@ -34,6 +34,27 @@ class PlatformTests(TestCase):
         raw=Job.objects.get(kind="email").payload["url"].split("token=")[1]
         self.assertIsNotNone(consume_token(raw,"verify"))
         self.assertIsNone(consume_token(raw,"verify"))
+    def test_new_superuser_verifies_before_console_access(self):
+        email = "organizer@example.com"
+        password = "LongPassword!123"
+        organizer = User.objects.create_superuser(email, email, password)
+        self.assertRedirects(self.client.post("/login", {"email": email, "password": password}), "/verify-email")
+        self.assertRedirects(self.client.get("/admin"), "/verify-email")
+        self.assertRedirects(self.client.post("/verify-email"), "/verify-email")
+        self.assertFalse(Account.objects.filter(user=organizer, verified=True).exists())
+        job = Job.objects.get(kind="email")
+        self.assertEqual(job.payload["to"], email)
+        token = job.payload["url"].split("token=")[1]
+        self.assertRedirects(self.client.post("/verify-email", {"token": token}), "/admin")
+        self.assertTrue(Account.objects.get(user=organizer).verified)
+
+    def test_closed_event_still_has_free_entry(self):
+        self.event.open = False
+        self.event.save()
+        detail = self.client.get(f"/tournament/{self.event.pk}")
+        self.assertContains(detail, "<strong>Free</strong>")
+        self.assertContains(detail, "Closed")
+
     def test_admin_denied(self):
         self.client.force_login(self.user)
         self.assertEqual(self.client.get("/admin").status_code,403)

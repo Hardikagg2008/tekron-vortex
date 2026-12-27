@@ -22,7 +22,7 @@ def consume_token(raw,purpose):
         if not token: return None
         user = token.user
         token.delete()
-        if purpose=="verify": Account.objects.filter(user=user).update(verified=True)
+        if purpose=="verify": Account.objects.update_or_create(user=user, defaults={"verified": True})
         return user
 
 @transaction.atomic
