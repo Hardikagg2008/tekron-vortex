@@ -32,6 +32,7 @@
         <li {% if r.tournament.match_info and r.status == 'confirmed' or r.tournament.match_info and r.status == 'approved' %}class="done"{% endif %}>{% if r.tournament.match_info and r.status == 'confirmed' or r.tournament.match_info and r.status == 'approved' %}Room ready{% else %}Awaiting room{% endif %}</li>
       </ol>
       {% if r.status == 'confirmed' or r.status == 'approved' %}
+      {% include "league/card_tools.html" with squad=r roster=r.players.all %}
       <button type="button" hidden data-copy-pass="{{ r.team }} · {{ r.tournament.name }} · {{ r.status|capfirst }}">Copy team &amp; event status</button>
       <span role="status"></span>
       {% endif %}
@@ -73,6 +74,9 @@
       <div class="eyebrow">Teammate / {{ player.tournament.get_game_display }}</div>
       <h2>{{ player.registration.team }}</h2>
       <strong>{{ player.name }}</strong> · {{ player.registration.status|capfirst }}
+      {% if player.registration.status == 'confirmed' or player.registration.status == 'approved' %}
+        {% include "league/card_tools.html" with squad=player.registration member=player %}
+      {% endif %}
     </div>
     <div class="pass-private">
       {% if player.tournament.announcement %}<p>{{ player.tournament.announcement|linebreaksbr }}</p>{% endif %}

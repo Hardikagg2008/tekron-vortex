@@ -1,0 +1,18 @@
+{% load static %}
+{% if squad.tournament.game %}
+<div class="card-tools" hidden data-team="{{ squad.team }}" data-game="{{ squad.tournament.get_game_display }}"
+     data-art="{% static 'league/' %}{{ squad.tournament.game }}.jpg" data-id="{{ squad.pk }}">
+  <button type="button" class="accent" data-reveal>Squad reveal</button>
+  <details>
+    <summary>Player passes</summary>
+    <p>Keep these QR codes private. Show your pass to an organizer at check-in.</p>
+    {% if member %}
+      <button type="button" data-pass="{% url 'verify-pass' squad.pk member.pk %}">{{ member.name }}</button>
+    {% else %}
+      {% for person in roster %}
+        <button type="button" data-pass="{% url 'verify-pass' squad.pk person.pk %}">{{ person.name }}</button>
+      {% endfor %}
+    {% endif %}
+  </details>
+</div>
+{% endif %}

@@ -10,6 +10,7 @@ urlpatterns = [
     path("invite/<uuid:key>",views.accept_invite),
     path("register/<str:game>/<str:mode>",views.register),
     path("register/real-cricket",views.modes),path("register/free-fire",views.modes),path("register/bgmi",views.modes),path("register",views.modes),
+    path("admin/pass/<uuid:registration>/<int:player>", views.verify_pass, name="verify-pass"),
     path("admin",views.admin_home),path("admin/registrations",views.admin_regs),
     path("admin/tournaments",views.admin_tournaments),
     path("admin/export",views.export),path("admin/jobs/<int:pk>/retry",views.retry_job),

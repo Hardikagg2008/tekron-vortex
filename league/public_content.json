@@ -12,11 +12,7 @@
       "role": "Event sponsor"
     }
   ],
-  "highlights": [
-    {"name": "The Paradise on stage", "image": "tekron-bass.jpg", "alt": "The Paradise bassist performing under purple lights at TEKRON 2.0"},
-    {"name": "Campus dance circle", "image": "tekron-dance.jpg", "alt": "Students gathering around a dance performance on campus", "kind": "Reel still"},
-    {"name": "Behind the drums", "image": "tekron-drums.jpg", "alt": "The Paradise drummer on the TEKRON 2.0 stage"}
-  ],
+  "highlights": [],
   "prize_split": {},
   "scoring": {},
   "tournaments": {}

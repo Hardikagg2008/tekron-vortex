@@ -1,4 +1,4 @@
-{% load static tz %}<!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/jpeg" href="{% static 'league/tekron-clock.jpg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=47"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=48">
+{% load static tz %}<!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/jpeg" href="{% static 'league/tekron-clock.jpg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=47"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=49">
 <script defer src="{% static 'league/festival.js' %}?v=43"></script></head><body class="{% if fields or verify %}access{% if request.path == '/signup' %} signup{% endif %}{% elif request.path == '/rules' %}rulebook{% endif %}">
 {% include "league/header.html" %}
 <main class="editorial">
@@ -12,6 +12,16 @@
 <form method="post" class="panel">{% csrf_token %}
 <label>Your {{ invited_player.tournament.get_game_display }} UID<input type="text" inputmode="numeric" name="uid" required maxlength="20" pattern="[0-9]{6,20}"></label>
 <button class="accent">Join squad</button></form>
+{% endif %}
+{% if holder %}
+<article class="pass-check {{ holder.tournament.game }}">
+  <strong>{% if pass_valid %}Valid registration{% else %}Not valid for entry{% endif %}</strong>
+  <h2>{{ holder.name }}</h2>
+  <p>{{ holder.registration.team }} · {{ holder.registration.tournament.name }}</p>
+  <p>Team ID · {{ holder.registration_id }}</p>
+  <p>Registration · {{ holder.registration.status|capfirst }}</p>
+  <p>Check the player's in-game name against their profile. This scan does not record attendance.</p>
+</article>
 {% endif %}
 {% if boards != None %}
 <div class="board-nav"><div class="jump-games" role="navigation" aria-label="Jump to event">{% for e in boards %}<a class="{{ e.game }}" href="#event-{{ e.pk }}">{{ e.get_game_display }}</a>{% endfor %}</div><span id="board-status">Updates every 30 seconds</span></div>
@@ -52,6 +62,13 @@
 {% if request.path == "/schedule" %}{% include "league/schedule.html" %}{% elif not registration %}<section class="grid">{% for e in events %}<article class="card event-summary {{ e.game }}">{% if e.banner %}<img loading="lazy" src="{{ e.banner }}" alt="">{% endif %}<div class="eyebrow">{{ e.get_mode_display }} / {{ e.get_game_display }}</div><h2>{{ e.name }}</h2><span class="entry-badge">{{ e.registration_status }}</span><p>{{ e.description }}</p><p>29–31 Jan 2027 · Free entry{% if e.accepting_entries %} · {{ e.remaining }} slots left{% endif %}</p><a href="/tournament/{{ e.pk }}">Event details</a>{% if e.remaining %} · <a href="{{ e.registration_url }}">Register squad</a>{% endif %}{% if request.path == '/admin/tournaments' %}<a href="?id={{ e.pk }}">Edit</a>{% endif %}</article>{% endfor %}</section>
 {% endif %}{% if request.path == "/dashboard" %}
 {% include "league/passes.html" %}
+<dialog id="card-preview" aria-labelledby="preview-title">
+  <div><h2 id="preview-title">Squad reveal</h2><form method="dialog"><button>Close</button></form></div>
+  <p role="status"></p>
+  <img hidden alt="">
+  <a class="accent" hidden download>Download PNG</a>
+</dialog>
+<script type="module" src="{% static 'league/cards.js' %}?v=1"></script>
 {% else %}
 <section class="grid">{% for r in regs %}<article class="card"><h2>{{ r.team }}</h2><p>{{ r.tournament.name }} · {{ r.status }}</p><p>Team ID · {{ r.pk }}</p>{% for p in r.players.all %}<p>{{ p.name }} · {{ p.uid }}</p>{% endfor %}<p>{% if r.tournament.game %}Fest · 29–31 Jan 2027{% else %}{{ r.tournament.starts|timezone:"Asia/Kolkata" }} IST{% endif %}</p>{% if r.status == "confirmed" or r.status == "approved" %}<p>{{ r.tournament.match_info }}</p>{% endif %}<p>{{ r.tournament.announcement }}</p>{% if admin_regs %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ r.pk }}"><input name="team" value="{{ r.team }}" required><select name="status"><option>approved</option><option>rejected</option><option>confirmed</option></select><button>Update</button></form>{% endif %}</article>{% endfor %}</section>
 {% endif %}
@@ -61,4 +78,4 @@
 {% for j in jobs %}<p>Job {{ j.pk }} · {{ j.kind }} · {{ j.state }}{% if j.state == 'failed' %}<form method="post" action="/admin/jobs/{{ j.pk }}/retry">{% csrf_token %}<button>Retry</button></form>{% endif %}</p>{% endfor %}
 {% for a in audits %}<p>{{ a.created }} · {{ a.action }}</p>{% endfor %}
 </main>{% include "league/footer.html" %}
-<script defer src="{% static 'league/ui.js' %}?v=47"></script><script type="module" src="{% static 'league/matches.js' %}?v=47"></script></body></html>
+<script defer src="{% static 'league/ui.js' %}?v=47"></script><script type="module" src="{% static 'league/matches.js' %}?v=49"></script></body></html>

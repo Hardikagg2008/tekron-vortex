@@ -6,7 +6,8 @@ const light = hero.querySelector('.scene-light');
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 const pointer = matchMedia('(hover: hover) and (pointer: fine)');
 const duration = 8000;
-let timer, sweep, progress;
+const ring = hero.querySelector('.time-shift');
+let timer, sweep, progress, warp;
 
 function select(index) {
   clearTimeout(timer);
@@ -14,11 +15,17 @@ function select(index) {
   const changed = hero.dataset.scene !== next.dataset.game;
   hero.dataset.scene = next.dataset.game;
   buttons.forEach(button => button.setAttribute('aria-pressed', String(button === next)));
-  timer = setTimeout(() => select((index + 1) % buttons.length), duration);
+  if (motion.matches) timer = setTimeout(() => select((index + 1) % buttons.length), duration);
   progress?.cancel();
   sweep?.cancel();
   if (!motion.matches || !light.animate) return;
   if (changed && !hero.classList.contains('offscreen')) {
+    warp?.cancel();
+    warp = ring.animate([
+      {opacity:0, transform:'scale(.24) rotate(-35deg)'},
+      {opacity:.68, offset:.32},
+      {opacity:0, transform:'scale(1.6) rotate(30deg)'}
+    ], {duration:1050, easing:'cubic-bezier(.2,.65,.35,1)'});
     sweep = light.animate([
       {opacity:.36, transform:'translateX(-13%)'},
       {opacity:1, offset:.36},
@@ -42,8 +49,8 @@ hero.addEventListener('pointermove', event => {
 hero.addEventListener('pointerleave', () => depth(0, 0));
 motion.addEventListener('change', () => {
   depth(0, 0);
-  progress?.cancel();
-  sweep?.cancel();
+  warp?.cancel();
+  select(buttons.findIndex(button => button.getAttribute('aria-pressed') === 'true'));
 });
 buttons.forEach((button, index) => {
   button.append(document.createElement('i'));

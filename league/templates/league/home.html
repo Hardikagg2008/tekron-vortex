@@ -1,7 +1,7 @@
 {% load static tz %}<!doctype html>
 <html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TEKRON 3.0 | BGMI, Free Fire &amp; Real Cricket · Pune</title><link rel="icon" href="{% static 'league/tekron-clock.jpg' %}" type="image/jpeg">
-<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=47"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=48">
+<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=47"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=49">
 <script defer src="{% static 'league/festival.js' %}?v=43"></script></head>
 <body class="cinema-home">{% include "league/header.html" %}
 <div class="cinema-content">
@@ -13,6 +13,7 @@
 <div class="sky-layer" aria-hidden="true" {% if video_webm or video_mp4 %}style="background-image:url('{% static cinema_poster %}')"{% endif %}></div>
 <div class="scenery coast" aria-hidden="true"></div>
 <div class="scenery stadium" aria-hidden="true"></div>
+<div class="time-shift" aria-hidden="true"></div>
 <div class="scene-light" aria-hidden="true"></div>
 <div class="scene hero-scene" aria-hidden="true"></div><div class="scene-poster" aria-hidden="true"></div>
 <div class="atmosphere-rays" aria-hidden="true"></div><div class="film-grain" aria-hidden="true"></div>
@@ -124,7 +125,7 @@
 <div class="arena-gate">
   <div class="gate-sparks" aria-hidden="true"></div>
   <div class="gate-content">
-    <img class="gate-emblem" src="{% static 'league/tekron-clock.jpg' %}" width="104" height="104" alt="">
+    <div class="timepiece" aria-hidden="true"><img class="gate-emblem" src="{% static 'league/tekron-clock.jpg' %}" width="104" height="104" alt=""><i></i><b></b></div>
     <p class="gate-credit">Vortex Club presents</p>
     <div class="gate-mark" role="img" aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</div>
     <p class="gate-date">29–31 Jan 2027 · Pune</p>
@@ -135,6 +136,6 @@
 <div class="scene intro-scene" aria-hidden="true"></div><div class="intro-overlay"><div class="eyebrow" id="intro-stage">Supply drop incoming</div><h2 class="intro-logo" aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</h2></div>
 <button type="button" id="intro-sound" class="speaker" aria-label="Intro sound" aria-pressed="false" hidden>{% include "league/speaker.html" %}</button>
 <button id="skip" type="button" hidden>Skip intro <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.5 10 8 2 13.5ZM12 2.5h1.7v11H12z"/></svg></button></dialog>
-<script type="module" src="{% static 'league/scenery.js' %}?v=41"></script>
+<script type="module" src="{% static 'league/scenery.js' %}?v=49"></script>
 <script type="module" src="{% static 'league/rewards.js' %}?v=47"></script>
-<script type="module" src="{% static 'league/home.js' %}?v=47"></script><script defer src="{% static 'league/ui.js' %}?v=47"></script><script defer src="{% static 'league/scroll.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}?v=47"></script></body></html>
+<script type="module" src="{% static 'league/home.js' %}?v=47"></script><script defer src="{% static 'league/ui.js' %}?v=47"></script><script defer src="{% static 'league/scroll.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}?v=49"></script></body></html>

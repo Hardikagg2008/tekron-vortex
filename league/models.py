@@ -33,6 +33,17 @@ class Tournament(models.Model):
         return self._rows(self.fixtures)
 
     @property
+    def bracket_rounds(self):
+        # Public lobby fixtures can have more than two teams. Preserve the
+        # organizer's stage order without inferring seeds or qualification.
+        rounds = {}
+        for stage, match, result in self.fixture_rows:
+            rounds.setdefault(stage, []).append((match, result))
+        if not rounds and self.game in ("bgmi", "free-fire"):
+            rounds = dict.fromkeys(("Online qualifiers", "Semi-finals", "Grand finals"), ())
+        return rounds.items()
+
+    @property
     def schedule_days(self):
         from .timeline import schedule_days
         return schedule_days(self)

@@ -393,6 +393,18 @@ def audit(user,action): Audit.objects.create(actor=user,action=action)
 def admin_home(request):
     return page(request,"Organizer console",events=Tournament.objects.all(),summary=f"{Registration.objects.count()} registrations",jobs=Job.objects.exclude(state="done"),audits=Audit.objects.order_by("-created")[:20])
 
+@never_cache
+@admin("view_registration")
+def verify_pass(request, registration, player):
+    person = get_object_or_404(
+        Player.objects.select_related("registration__tournament"),
+        pk=player, registration_id=registration,
+    )
+    squad = person.registration
+    ready = squad.status in ("confirmed", "approved") and squad.tournament.ends > timezone.now()
+    return page(request, "Player pass", holder=person, pass_valid=ready)
+
+
 @admin("view_registration")
 def admin_regs(request):
     if request.method=="POST":

@@ -68,6 +68,52 @@ class PlatformTests(TestCase):
             self.assertNotContains(response, "noreply@localhost")
             self.assertNotContains(response, "mailto:")
 
+    def test_private_cards_and_staff_scan(self):
+        squad, _ = register_team(self.user, self.event.pk, "Silver <Stars>",
+            [("Pilot " + str(i), str(123456+i)) for i in range(4)])
+        player = squad.players.order_by("pk").last()
+        path = f"/admin/pass/{squad.pk}/{player.pk}"
+        self.assertRedirects(self.client.get(path), "/login")
+        self.client.force_login(self.user)
+        dashboard = self.client.get("/dashboard")
+        self.assertContains(dashboard, 'data-pass="', count=4)
+        self.assertContains(dashboard, 'data-team="Silver &lt;Stars&gt;"')
+        self.assertContains(dashboard, path)
+        self.assertEqual(self.client.get(path).status_code, 403)
+
+        member = User.objects.create_user(username="teammate")
+        player.member = member
+        player.save()
+        self.client.force_login(member)
+        dashboard = self.client.get("/dashboard")
+        self.assertContains(dashboard, 'data-pass="', count=1)
+        self.assertContains(dashboard, path)
+        staff = User.objects.create_user(username="desk", is_staff=True, is_superuser=True)
+        Account.objects.create(user=staff, verified=True)
+        self.client.force_login(staff)
+        scan = self.client.get(path)
+        self.assertContains(scan, "Valid registration")
+        self.assertContains(scan, player.name)
+        self.assertNotContains(scan, player.uid)
+        self.assertIn("no-store", scan["Cache-Control"])
+        self.assertEqual(self.client.get(f"/admin/pass/{uuid.uuid4()}/{player.pk}").status_code, 404)
+        squad.status = "rejected"
+        squad.save()
+        self.assertContains(self.client.get(path), "Not valid for entry")
+        self.client.force_login(self.user)
+        self.assertNotContains(self.client.get("/dashboard"), "data-pass=")
+
+    def test_bracket_groups_published_lobbies(self):
+        self.event.fixtures = "Qualifier | Lobby A | 10:00\nFinal | Top squads | Pending\nQualifier | Lobby B | 11:00"
+        self.event.save()
+        for route in ("/matches", "/matches?fragment=1"):
+            response = self.client.get(route)
+            article = response.content.split(f'id="event-{self.event.pk}"'.encode())[1].split(b"</article>")[0]
+            self.assertEqual(article.count(b'class="bracket-stage"'), 2)
+            self.assertContains(response, 'data-fixture', count=3)
+            self.assertContains(response, 'type="search"')
+            self.assertLess(response.content.index(b"Lobby B"), response.content.index(b"Top squads"))
+
     def test_admin_denied(self):
         self.client.force_login(self.user)
         self.assertEqual(self.client.get("/admin").status_code,403)

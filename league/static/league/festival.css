@@ -426,3 +426,58 @@ body.access .password-field button {position:absolute;inset:0 0 0 auto;padding:0
   #highlights .season-grid {grid-template-columns:repeat(3,80%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
   #highlights .season-grid article {scroll-snap-align:start}
 }
+
+/* Clock face and game changes */
+.timepiece {position:relative;width:clamp(68px,13svh,112px);margin:0 auto clamp(12px,2svh,22px)}
+.timepiece .gate-emblem {width:100%;margin:0}
+.timepiece :is(i,b) {position:absolute;left:50%;bottom:50%;width:2px;height:24%;border-radius:3px;background:#ffca68;transform-origin:bottom center;box-shadow:0 0 6px #ffb138}
+.timepiece b {height:16%;transform:rotate(90deg)}
+.timepiece::after {content:"";position:absolute;inset:-7px;border:1px solid #ffce7826;border-top-color:#ffd98c;border-radius:50%}
+.time-shift {position:absolute;z-index:-1;pointer-events:none;width:90%;aspect-ratio:1;left:27%;top:50%;translate:0 -50%;border-radius:50%;opacity:0;
+ background:repeating-conic-gradient(var(--game-color) 0deg .14deg,transparent .18deg 6deg);
+ mask-image:radial-gradient(circle,transparent 47%,black 48% 51%,transparent 52% 58%,black 58.3%,transparent 58.6%)}
+@media(prefers-reduced-motion:no-preference) {
+  .timepiece i,.timepiece::after {animation:clock-sweep 60s linear infinite}
+  .timepiece::after {animation-duration:15s}
+  .timepiece b {animation:clock-sweep 720s linear infinite;animation-delay:-180s}
+  @keyframes clock-sweep {to{rotate:1turn}}
+}
+@media(prefers-reduced-motion:reduce),(max-height:440px) {
+  .timepiece :is(i,b),.timepiece::after {display:none}
+}
+@media(max-width:700px) {
+  .time-shift {top:28%;left:-25%;width:150%}
+}
+
+/* Private dashboard downloads */
+.card-tools {margin:16px 0;display:grid;gap:14px;justify-items:start}
+.card-tools details {width:100%;min-width:0}
+.card-tools summary {color:var(--game-color);cursor:pointer;padding:12px 0;font-weight:700}
+.card-tools button {overflow-wrap:anywhere;max-width:100%;margin:0 4px 6px 0}
+.card-tools p {color:#ece3d7;font-size:14px}
+#card-preview {width:min(92vw,470px);max-height:96dvh;overflow:auto;padding:18px;border-radius:18px;background:#151412;border:1px solid #ffcf7945;color:#fff7e7}
+#card-preview::backdrop {background:#060604eb}
+#card-preview>div {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#card-preview h2 {font:400 26px/1.1 "Tekron Display",sans-serif;margin:0;text-transform:uppercase}
+#card-preview form {margin:0}
+#card-preview img {display:block;width:min(100%,35svh);height:auto;margin:12px auto;border-radius:8px}
+#card-preview p {font-size:14px;color:#e4dbc9;text-align:center}
+#card-preview .accent {display:flex;justify-content:center;width:100%}
+.pass-check {max-width:600px;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:16px;padding:24px}
+.pass-check strong {color:var(--game-color);font-size:22px}
+
+/* Round columns work for squad lobbies as well as head-to-head fixtures. */
+.bracket {margin:22px 0;min-width:0}
+.bracket-head {display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.bracket-head h3 {font:400 clamp(22px,3vw,32px)/1.2 "Tekron Display",sans-serif;text-transform:uppercase;margin:0}
+.bracket-head label {font-size:14px;color:#e9e2d7}
+.bracket-head input {display:block;width:min(100%,300px);padding:10px 14px;margin:5px 0 0;border-radius:9px;font-size:16px}
+.bracket-track {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min(215px,85%),1fr);gap:22px;overflow-x:auto;padding:18px 0;scroll-snap-type:x proximity}
+.bracket-stage {scroll-snap-align:start;position:relative;border-top:2px solid var(--game-color);background:#ffffff05;border-radius:4px;overflow-wrap:anywhere}
+.bracket-stage+.bracket-stage::before {content:"";position:absolute;width:22px;height:1px;top:25px;left:-22px;background:var(--game-color)}
+.bracket-stage h4 {font-size:16px;margin:14px}
+.bracket-stage h4 span {color:var(--game-color);font:700 13px monospace;margin-right:6px}
+.bracket-stage details {border:1px solid #ffffff26;margin:8px;border-radius:8px;background:#100f0e}
+.bracket-stage summary {cursor:pointer;padding:14px;font-weight:600}
+.bracket-stage details[open] {border-color:var(--game-color)}
+.bracket-stage p {margin:0 14px 14px;color:#ded9cf;font-size:14px}

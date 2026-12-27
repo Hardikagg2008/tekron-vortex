@@ -4,6 +4,26 @@
     <a href="/tournament/{{ event.pk }}">Event details</a>
   </header>
   {% if event.public_notice %}<div class="bulletin"><strong>From Vortex Club</strong>{{ event.public_notice|linebreaksbr }}</div>{% endif %}
+  {% with rounds=event.bracket_rounds %}
+  {% if rounds %}
+  <section class="bracket" aria-label="{{ event.get_game_display }} bracket">
+    <div class="bracket-head"><h3>Tournament bracket</h3>
+      {% if event.fixtures %}<label hidden>Find a team or lobby <input type="search" placeholder="Search fixtures"></label>{% endif %}
+    </div>
+    <div class="bracket-track">
+    {% for stage, matches in rounds %}
+      <section class="bracket-stage">
+        <h4><span>{{ forloop.counter|stringformat:"02d" }}</span> {{ stage }}</h4>
+        {% for match, result in matches %}
+        <details data-fixture><summary>{{ match }}</summary><p>{{ result }}</p></details>
+        {% empty %}<p>Fixtures pending</p>{% endfor %}
+      </section>
+    {% endfor %}
+    </div>
+    <p role="status" hidden>No matching fixtures.</p>
+  </section>
+  {% endif %}
+  {% endwith %}
   {% if event.fixtures or event.standings %}
   <div class="scores">
     {% if event.fixtures %}<table><caption>Fixtures &amp; results</caption>
@@ -16,7 +36,6 @@
     </table>{% endif %}
   </div>
   {% elif event.game == "bgmi" or event.game == "free-fire" %}
-  <ol class="rounds"><li>Online qualifiers</li><li>Semi-finals</li><li>Grand finals</li></ol>
   <p>Lobby assignments and match times are pending.</p>
   {% elif not event.public_notice %}<p>Vortex Club will post the format and fixtures here once confirmed.</p>{% endif %}
 </article>
