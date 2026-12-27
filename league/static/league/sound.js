@@ -9,6 +9,7 @@ export function setupSound() {
     get activeContext() {
       return enabled && context?.state === 'running' ? context : null;
     },
+    start,
     sync: null,
     dispose() {
       context?.removeEventListener('statechange', update);
@@ -17,10 +18,8 @@ export function setupSound() {
   };
   function update() {
     for (const button of controls) {
-      const pending = button === intro && enabled && !audio.activeContext;
-      button.toggleAttribute('data-pending', pending);
-      button.setAttribute('aria-pressed', String(enabled && !pending));
-      button.title = pending ? 'Play intro sound' : enabled ? 'Mute sound' : 'Enable sound';
+      button.setAttribute('aria-pressed', String(enabled));
+      button.title = enabled ? 'Mute sound' : 'Enable sound';
     }
     audio.sync?.();
   }
@@ -31,11 +30,11 @@ export function setupSound() {
         context = new AudioContext();
         context.addEventListener('statechange', update);
       }
-      if (context.state !== 'running') context.resume().catch(update);
+      if (context.state !== 'running') return context.resume().catch(update);
     } catch { update(); }
   }
   for (const button of controls) {
-    button.hidden = !window.AudioContext;
+    button.hidden = button === intro || !window.AudioContext;
     button.addEventListener('click', () => {
       enabled = button.getAttribute('aria-pressed') !== 'true';
       try { localStorage.setItem('vortex-muted', enabled ? '0' : '1'); } catch {}
@@ -43,14 +42,6 @@ export function setupSound() {
       update();
     });
   }
-  // A first visit can leave Web Audio suspended. Resume inside a trusted gesture.
-  function unlock(event) {
-    if (!event.target.closest?.('.speaker')) start();
-  }
-  for (const type of ['pointerdown', 'pointerup', 'keydown']) {
-    document.addEventListener(type, unlock, true);
-  }
-  start();
   update();
 
   function clickSound(frequency, offset = 0) {
@@ -72,9 +63,10 @@ export function setupSound() {
     source.start(start);
   }
   document.addEventListener('click', event => {
-    unlock(event);
     const control = event.target.closest('a,button,summary');
-    if (!control || !enabled || !context || control.closest('#intro-dialog')) return;
+    if (!control || !enabled || control.closest('#intro-dialog')) return;
+    start();
+    if (!context) return;
     if (control.matches('.portrait')) {
       clickSound(620);
       clickSound(1700, .055);

@@ -1,4 +1,4 @@
-import { setupSound } from './sound.js';
+import { setupSound } from './sound.js?v=46';
 import { setupVideo } from './media.js';
 
 const hero = document.querySelector('.hero-scene');
@@ -9,6 +9,10 @@ let introScene, watchdog, exitTimer, generation = 0;
 
 const media = setupVideo(() => {});
 const audio = setupSound();
+const enter = dialog.querySelector('#enter-arena');
+const skip = dialog.querySelector('#skip');
+const gate = dialog.querySelector('.arena-gate');
+const loadStory = () => import('./story.js?v=37');
 
 function closeIntro(immediate = false) {
   if (!dialog.open || dialog.classList.contains('leaving')) return;
@@ -28,49 +32,65 @@ function closeIntro(immediate = false) {
   else exitTimer = setTimeout(finish, 260);
 }
 
-async function playIntro() {
-  if (dialog.open) return;
-  const current = ++generation;
-  dialog.querySelector('#intro-stage').textContent = '';
-
-  dialog.showModal();
-
+function showEntry() {
   media.pause();
+  dialog.showModal();
+  // Warm the image cache without starting the timeline or opening Web Audio.
+  if (!reduced.matches && !navigator.connection?.saveData) {
+    loadStory().then(story => story.load()).catch(() => {});
+  }
+}
+
+async function playIntro() {
+  if (!dialog.open || enter.disabled || dialog.classList.contains('leaving')) return;
+  const current = ++generation;
+  // The browser needs this call inside the button gesture, before any await.
+  const soundReady = audio.start();
+  enter.disabled = true;
   if (reduced.matches) {
-    dialog.querySelector('#intro-sound').hidden = true;
-    dialog.classList.add('reveal');
-    watchdog = setTimeout(() => closeIntro(true), 2200);
+    closeIntro(true);
     return;
   }
-  dialog.querySelector('#intro-sound').hidden = !window.AudioContext;
+  gate.querySelector('.gate-status').textContent = 'Loading cinematic…';
+  dialog.querySelector('#intro-stage').textContent = '';
   const fail=()=>{
     if (current !== generation || !dialog.open) return;
     clearTimeout(watchdog);
+    gate.hidden = true;
     dialog.classList.add('reveal');
     watchdog = setTimeout(() => closeIntro(), 2200);
   };
   // Only time out loading. A background tab must not skip the remaining shots.
   watchdog = setTimeout(() => closeIntro(), 14000);
   try {
-    const { playStory } = await import('./story.js?v=37');
+    // A blocked audio device must never trap the visitor on the entry screen.
+    const [{ playStory }] = await Promise.all([
+      loadStory(), Promise.race([soundReady, new Promise(resolve => setTimeout(resolve, 800))])
+    ]);
     if (current !== generation || !dialog.open) return;
     const story=await playStory(dialog.querySelector('.intro-scene'),{
       weak, audio, onComplete:()=>closeIntro(),onFailure:fail,
       active:()=>current===generation && dialog.open
     });
     if (!story) return;
+    if (current !== generation || !dialog.open) { story.dispose(); return; }
     introScene=story;
+    skip.hidden = false;
+    dialog.querySelector('#intro-sound').hidden = !window.AudioContext;
+    skip.focus({preventScroll: true});
+    gate.querySelector('.gate-status').textContent = '';
     clearTimeout(watchdog);
   } catch (error) {
     console.error(error);
     fail();
   }
 }
-document.querySelector('#skip')?.addEventListener('click', () => closeIntro(true));
+enter.addEventListener('click', playIntro);
+skip.addEventListener('click', () => closeIntro(true));
 dialog?.addEventListener('cancel', event => { event.preventDefault(); closeIntro(true); });
 // Keep direct section links usable, but replay on every explicit reload.
 const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-if (hero && dialog && (reload || !location.hash)) playIntro();
+if (hero && dialog && (reload || !location.hash)) showEntry();
 const motionChanged = () => {
   if (reduced.matches) {
     if (dialog.open) closeIntro(true);

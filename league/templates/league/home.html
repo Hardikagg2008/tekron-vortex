@@ -1,7 +1,7 @@
 {% load static tz %}<!doctype html>
 <html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TEKRON 3.0 | BGMI, Free Fire &amp; Real Cricket · Pune</title><link rel="icon" href="{% static 'league/icon.svg' %}" type="image/svg+xml">
-<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=44"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=44">
+<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=44"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=45">
 <script defer src="{% static 'league/festival.js' %}?v=43"></script></head>
 <body class="cinema-home">{% include "league/header.html" %}
 <div class="cinema-content">
@@ -88,9 +88,19 @@
 <a class="accent mobile-join" href="#showcase">Choose game</a>
 </div>
 {% include "league/footer.html" %}
-<dialog id="intro-dialog" autofocus aria-label="TEKRON intro"><div class="scene intro-scene" aria-hidden="true"></div><div class="intro-overlay"><div class="eyebrow" id="intro-stage">Supply drop incoming</div><h2 class="intro-logo" aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</h2></div>
+<dialog id="intro-dialog" aria-label="TEKRON intro">
+<div class="arena-gate">
+  <div class="gate-sparks" aria-hidden="true"></div>
+  <div class="gate-content">
+    <p class="gate-credit">Vortex Club presents</p>
+    <div class="gate-mark" role="img" aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</div>
+    <button type="button" id="enter-arena" autofocus>Enter the arena</button>
+    <span class="gate-status" role="status"></span>
+  </div>
+</div>
+<div class="scene intro-scene" aria-hidden="true"></div><div class="intro-overlay"><div class="eyebrow" id="intro-stage">Supply drop incoming</div><h2 class="intro-logo" aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</h2></div>
 <button type="button" id="intro-sound" class="speaker" aria-label="Intro sound" aria-pressed="false" hidden>{% include "league/speaker.html" %}</button>
-<button id="skip" type="button">Skip intro <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.5 10 8 2 13.5ZM12 2.5h1.7v11H12z"/></svg></button></dialog>
+<button id="skip" type="button" hidden>Skip intro <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.5 10 8 2 13.5ZM12 2.5h1.7v11H12z"/></svg></button></dialog>
 <script type="module" src="{% static 'league/scenery.js' %}?v=41"></script>
 <script type="module" src="{% static 'league/rewards.js' %}?v=41"></script>
-<script type="module" src="{% static 'league/home.js' %}?v=44"></script><script defer src="{% static 'league/ui.js' %}?v=44"></script><script defer src="{% static 'league/scroll.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}"></script></body></html>
+<script type="module" src="{% static 'league/home.js' %}?v=46"></script><script defer src="{% static 'league/ui.js' %}?v=44"></script><script defer src="{% static 'league/scroll.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}"></script></body></html>
