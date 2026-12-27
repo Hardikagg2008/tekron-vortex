@@ -35,7 +35,7 @@ function tick() {
       if (card) {
         card.querySelector('[data-join]').hidden = true;
         card.querySelector('[data-full]').hidden = false;
-        card.querySelector('[data-full]').textContent = 'View details ↗';
+        card.querySelector('[data-full]').textContent = 'Game details';
         card.querySelector('[data-left]').textContent = 'Closed';
         card.querySelector('progress').hidden = true;
       }

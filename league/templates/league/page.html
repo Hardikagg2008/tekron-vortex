@@ -1,17 +1,17 @@
-{% load static tz %}<!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/svg+xml" href="{% static 'league/icon.svg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=44"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=44">
+{% load static tz %}<!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/jpeg" href="{% static 'league/tekron-clock.jpg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=47"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=48">
 <script defer src="{% static 'league/festival.js' %}?v=43"></script></head><body class="{% if fields or verify %}access{% if request.path == '/signup' %} signup{% endif %}{% elif request.path == '/rules' %}rulebook{% endif %}">
 {% include "league/header.html" %}
 <main class="editorial">
 {% if request.user.is_staff %}{% if request.path == '/admin' or request.path == '/admin/registrations' or request.path == '/admin/tournaments' %}<nav class="admin-nav" aria-label="Organizer console"><a href="/admin">Overview</a><a href="/admin/tournaments">Tournaments</a><a href="/admin/registrations">Registrations</a></nav>{% endif %}{% endif %}
 {% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}
 <div class="eyebrow">TEKRON 3.0 &nbsp; / &nbsp; {% if fields or verify %}Player access{% else %}Vortex Club{% endif %}</div><h1>{{ title }}</h1>
-{% if invite_login %}<p>Sign in with the email your captain invited.</p><a class="accent" href="/login">Sign in →</a> <a href="/signup">Create account ↗</a>
-{% elif invite_verify %}<p>Verify your email, then reopen your captain’s link.</p><a href="/verify-email">Verify email →</a>
+{% if invite_login %}<p>Sign in with the email your captain invited.</p><a class="accent" href="/login">Sign in</a> <a href="/signup">Create account</a>
+{% elif invite_verify %}<p>Verify your email, then reopen your captain’s link.</p><a href="/verify-email">Verify email</a>
 {% elif invited_player %}
 <p>{{ invited_player.registration.team }} · {{ invited_player.tournament.name }}</p>
 <form method="post" class="panel">{% csrf_token %}
 <label>Your {{ invited_player.tournament.get_game_display }} UID<input type="text" inputmode="numeric" name="uid" required maxlength="20" pattern="[0-9]{6,20}"></label>
-<button class="accent">Join squad →</button></form>
+<button class="accent">Join squad</button></form>
 {% endif %}
 {% if boards != None %}
 <div class="board-nav"><div class="jump-games" role="navigation" aria-label="Jump to event">{% for e in boards %}<a class="{{ e.game }}" href="#event-{{ e.pk }}">{{ e.get_game_display }}</a>{% endfor %}</div><span id="board-status">Updates every 30 seconds</span></div>
@@ -21,6 +21,12 @@
 <p class="notice">{% if registration %}{{ title }}{% else %}{{ pending_event.name|default:pending_mode }}{% endif %} · {% if registration %}{% if email_enabled %}Step 3 of 3{% else %}Step 2 of 2{% endif %} · Enter roster{% elif verify %}Step 2 of 3 · Verify email{% else %}Step 1 of {% if email_enabled %}3{% else %}2{% endif %} · Account{% endif %}</p>
 {% endif %}
 {% if description %}<p>{{ description }}</p>{% endif %}
+{% if request.path == '/contact' %}
+{% include "league/team.html" %}
+<section class="help-links"><h2>Player support</h2>
+<a href="/#faq">Registration FAQ</a><a href="/rules">Tournament rules</a><a href="/matches">Match centre</a><a href="/#venue">Campus directions</a>
+</section>
+{% endif %}
 {% if request.path == '/rules' %}
 <div class="rule-grid">
 <article><small>01 / Roster</small><h2>Four per squad</h2><p>For BGMI and Free Fire, one captain registers all four players using one account. Enter each player’s in-game name and numeric UID for the selected game.</p></article>
@@ -28,21 +34,22 @@
 <article class="bgmi"><small>03 / BGMI</small><h2>Online qualifiers</h2><p>Qualifiers and semi-finals use Rondo, Miramar and Erangel. The top squads advance to the grand finals.</p></article>
 <article class="free-fire"><small>04 / Free Fire</small><h2>Squad event</h2><p>Online qualifiers, semi-finals and grand finals follow the BGMI schedule. Free Fire maps and timings will be announced separately.</p></article>
 <article><small>05 / Real Cricket</small><h2>Format pending</h2><p>Team size, rules and match timings will be announced before registration opens.</p></article>
-</div><a class="accent" href="/#showcase">Explore games →</a>
+</div><a class="accent" href="/#showcase">Explore games</a>
 {% endif %}
 {% if fields %}<form method="post" class="panel login-panel">{% csrf_token %}{% if token %}<input type="hidden" name="token" value="{{ token }}">{% endif %}
 {% for field in fields %}<label>{{ field|capfirst }}<input name="{{ field }}" type="{{ field }}" required {% if field == 'password' %}{% if request.path == '/login' %}autocomplete="current-password"{% else %}autocomplete="new-password" minlength="12"{% endif %}{% else %}autocomplete="email" placeholder="you@example.com"{% endif %}></label>{% endfor %}
-{% if request.path == '/login' and email_enabled %}<a href="/forgot-password">Forgot password?</a>{% elif request.path == '/signup' %}<p>Use at least 12 characters.{% if email_enabled %} Verify your email before registering a squad.{% else %} Save your password. Email resets are unavailable.{% endif %}</p>{% endif %}
-<button class="accent">{{ title }} →</button></form>
-<p>{% if request.path == '/login' %}New player? <a href="/signup">Create account ↗</a>{% else %}Already registered? <a href="/login">Sign in ↗</a>{% endif %}</p>{% endif %}
+{% if request.path == '/login' and email_enabled %}<a href="/forgot-password">Forgot password?</a>{% elif request.path == '/signup' %}<p><span id="password-guide">Use at least 12 characters.</span>{% if email_enabled %} Verify your email before registering a squad.{% else %} Save your password. Email resets are unavailable.{% endif %}</p>{% endif %}
+{% if request.path == '/login' and not email_enabled %}<p>Email resets are unavailable. <a href="/contact">Player support</a></p>{% endif %}
+<button class="accent">{{ title }}</button></form>
+<p>{% if request.path == '/login' %}New player? <a href="/signup">Create account</a>{% else %}Already have an account? <a href="/login">Sign in</a>{% endif %}</p>{% endif %}
 {% if verify %}<p>Open the link in your email to continue. {% if not user.is_authenticated %}<a href="/login">Sign in</a>{% endif %}</p>{% if token or user.is_authenticated %}<form method="post" class="panel">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><button class="accent">{% if token %}Verify mailbox{% else %}{% if user.is_authenticated %}Send verification email{% else %}Sign in to resend{% endif %}{% endif %}</button></form>{% endif %}{% endif %}
-{% if registration %}{% if not events %}<p class="notice">No open events in this format right now. <a href="/tournament">Explore events →</a></p>{% else %}<form method="post" class="panel roster">{% csrf_token %}<label>Event<select name="event" required>{% for e in events %}<option value="{{ e.pk }}" {% if selected_id == e.pk %}selected{% endif %} {% if not e.remaining %}disabled{% endif %}>{{ e.name }} · Free entry · {{ e.remaining }} left</option>{% endfor %}</select></label><label>Team name (optional)<input name="team" maxlength="100" placeholder="Defaults to player 1"></label>
+{% if registration %}{% if not events %}<p class="notice">No open events in this format right now. <a href="/tournament">Explore events</a></p>{% else %}<form method="post" class="panel roster">{% csrf_token %}<label>Event<select name="event" required>{% for e in events %}<option value="{{ e.pk }}" {% if selected_id == e.pk %}selected{% endif %} {% if not e.remaining %}disabled{% endif %}>{{ e.name }} · Free entry · {{ e.remaining }} left</option>{% endfor %}</select></label><label>Team name (optional)<input name="team" maxlength="100" placeholder="Defaults to player 1"></label>
 <div class="roster-head"><b>Active roster</b><output aria-live="polite"></output></div>
 <div class="players">{% for i in register_count %}<fieldset><legend>0{{ forloop.counter }} / {% if forloop.first %}Captain{% else %}Player {{ forloop.counter }}{% endif %}</legend>
 <label>In-game name<input name="name{{ i }}" maxlength="80" pattern=".*[^ ]+.*" required></label>
 <label>{{ game_name }} UID<input name="uid{{ i }}" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20" placeholder="6–20 digits" required></label></fieldset>
 {% endfor %}</div><button class="accent">Register team</button></form>{% endif %}{% endif %}
-{% if request.path == "/schedule" %}{% include "league/schedule.html" %}{% elif not registration %}<section class="grid">{% for e in events %}<article class="card">{% if e.banner %}<img loading="lazy" src="{{ e.banner }}" alt="">{% endif %}<div class="eyebrow">{{ e.get_mode_display }} / {{ e.get_game_display }}</div><h2>{{ e.name }}</h2><p>{{ e.description }}</p><p>29–31 Jan 2027 · Free entry{% if e.accepting_entries %} · {{ e.remaining }} slots left{% endif %}</p><a href="/tournament/{{ e.pk }}">Event details →</a>{% if e.remaining %} · <a href="{{ e.registration_url }}">Register squad</a>{% endif %}{% if request.path == '/admin/tournaments' %}<a href="?id={{ e.pk }}">Edit</a>{% endif %}</article>{% endfor %}</section>
+{% if request.path == "/schedule" %}{% include "league/schedule.html" %}{% elif not registration %}<section class="grid">{% for e in events %}<article class="card event-summary {{ e.game }}">{% if e.banner %}<img loading="lazy" src="{{ e.banner }}" alt="">{% endif %}<div class="eyebrow">{{ e.get_mode_display }} / {{ e.get_game_display }}</div><h2>{{ e.name }}</h2><span class="entry-badge">{{ e.registration_status }}</span><p>{{ e.description }}</p><p>29–31 Jan 2027 · Free entry{% if e.accepting_entries %} · {{ e.remaining }} slots left{% endif %}</p><a href="/tournament/{{ e.pk }}">Event details</a>{% if e.remaining %} · <a href="{{ e.registration_url }}">Register squad</a>{% endif %}{% if request.path == '/admin/tournaments' %}<a href="?id={{ e.pk }}">Edit</a>{% endif %}</article>{% endfor %}</section>
 {% endif %}{% if request.path == "/dashboard" %}
 {% include "league/passes.html" %}
 {% else %}
@@ -54,4 +61,4 @@
 {% for j in jobs %}<p>Job {{ j.pk }} · {{ j.kind }} · {{ j.state }}{% if j.state == 'failed' %}<form method="post" action="/admin/jobs/{{ j.pk }}/retry">{% csrf_token %}<button>Retry</button></form>{% endif %}</p>{% endfor %}
 {% for a in audits %}<p>{{ a.created }} · {{ a.action }}</p>{% endfor %}
 </main>{% include "league/footer.html" %}
-<script defer src="{% static 'league/ui.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}"></script></body></html>
+<script defer src="{% static 'league/ui.js' %}?v=47"></script><script type="module" src="{% static 'league/matches.js' %}?v=47"></script></body></html>

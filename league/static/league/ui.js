@@ -49,6 +49,38 @@
   desktop.addEventListener('change', () => {
     if (desktop.matches && toggle?.getAttribute('aria-expanded') === 'true') toggle.click();
   });
+  const password = document.querySelector('.login-panel input[name="password"]');
+  if (password) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'password-field';
+    const label = password.closest('label');
+    password.id = 'player-password';
+    label.htmlFor = password.id;
+    label.after(wrapper);
+    const show = document.createElement('button');
+    show.type = 'button';
+    show.textContent = 'Show';
+    show.setAttribute('aria-controls', password.id);
+    show.addEventListener('click', () => {
+      const hidden = password.type === 'password';
+      password.type = hidden ? 'text' : 'password';
+      show.textContent = hidden ? 'Hide' : 'Show';
+    });
+    wrapper.append(password, show);
+    const guide = document.querySelector('#password-guide');
+    if (guide) {
+      password.setAttribute('aria-describedby', guide.id);
+      guide.setAttribute('aria-live', 'polite');
+      const check = () => {
+        const remaining = password.minLength - password.value.length;
+        guide.classList.toggle('met', remaining <= 0);
+        guide.textContent = remaining <= 0 ? 'Minimum length met.' :
+          password.value ? remaining + ' more character' + (remaining === 1 ? '' : 's') + ' required.' : 'Use at least 12 characters.';
+      };
+      password.addEventListener('input', check);
+      check();
+    }
+  }
   const timer = document.querySelector('[data-start]');
   if (timer) {
     const tick = () => {
@@ -86,22 +118,12 @@
 
 (() => {
   const cards = [...document.querySelectorAll('.formation')];
-  function select(card) {
-    for (const item of cards) {
-      const active = item === card;
-      item.classList.toggle('selected', active);
-      item.querySelector('.portrait').setAttribute('aria-pressed', String(active));
-      item.querySelector('.portrait span').textContent = active ? '✓ Selected' : 'Select';
-    }
-    const action = card.querySelector('[data-join]:not([hidden]),[data-full]:not([hidden])');
-    if (action) {
-      action.focus({preventScroll:true});
-      action.scrollIntoView({block:'nearest'});
-    }
-  }
   cards.forEach(card => {
     const portrait = card.querySelector('.portrait');
-    portrait.addEventListener('click', () => select(card));
+    card.addEventListener('click', event => {
+      if (event.target.closest('a,button') || window.getSelection()?.toString()) return;
+      card.querySelector('[data-join]:not([hidden]),[data-full]:not([hidden])')?.click();
+    });
     const fine = matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
     portrait.addEventListener('pointermove', event => {
       if (!fine.matches) return;

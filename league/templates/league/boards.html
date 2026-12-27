@@ -1,7 +1,7 @@
 {% for event in boards %}
 <article id="event-{{ event.pk }}" class="scoreboard {{ event.game }}">
   <header><div><div class="eyebrow">{{ event.get_game_display }}</div><h2>{{ event.name }}</h2></div>
-    <a href="/tournament/{{ event.pk }}">Event details ↗</a>
+    <a href="/tournament/{{ event.pk }}">Event details</a>
   </header>
   {% if event.public_notice %}<div class="bulletin"><strong>From Vortex Club</strong>{{ event.public_notice|linebreaksbr }}</div>{% endif %}
   {% if event.fixtures or event.standings %}

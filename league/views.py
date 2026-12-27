@@ -153,10 +153,10 @@ def tournament_detail(request,pk):
 def info(request,page_name=None,page=None):
     name=page or page_name
     content={"about":"Vortex Club presents TEKRON 3.0 at Newton School of Technology, Ajeenkya DY Patil University, Pune. BGMI, Free Fire and Real Cricket · Sponsored by KRAFTON · 29–31 January 2027.",
-    "tournament":"Explore upcoming competitive events and secure your place.",
+    "tournament":"Compare games, formats and registration status.",
     "rules":"Use your own game account. One entry per player per tournament. Follow organizer instructions and fair-play rules.",
     "schedule":"All tournament times are in India Standard Time (IST).",
-    "contact":"For tournament support, email "+settings.DEFAULT_FROM_EMAIL}
+    "contact":"Meet the Vortex Club tournament coordinators."}
     if name not in content: return HttpResponse(status=404)
     return globals()["page"](request,name.title(),description=content[name],events=festival_events() if name in ("tournament","schedule") else [])
 

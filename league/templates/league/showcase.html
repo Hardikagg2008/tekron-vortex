@@ -2,7 +2,7 @@
 {% if content.highlights %}
 <section class="zone" id="highlights">
   <div class="eyebrow">Vortex Club &nbsp; / &nbsp; Archive</div>
-  <h2>Last season.</h2>
+  <h2>TEKRON 2.0 highlights.</h2>
   <div class="archive-lead"><strong>102</strong> teams last edition</div>
   <div class="season-grid">
     {% for item in content.highlights %}
@@ -13,13 +13,14 @@
         </a>
       {% endif %}
       <div class="season-caption">
-        <span class="archive-kind">{% if item.url %}▶ Replay{% else %}Photo{% endif %} &nbsp; / &nbsp; {{ forloop.counter|stringformat:"02d" }}</span>
+        <span class="archive-kind">{% if item.url %}▶ Replay{% else %}{{ item.kind|default:"Photo" }}{% endif %} &nbsp; / &nbsp; {{ forloop.counter|stringformat:"02d" }}</span>
         {% if item.winner %}<small>Champions · {{ item.winner }}</small>{% endif %}
         <h3>{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener">{{ item.name }} ↗</a>{% else %}{{ item.name }}{% endif %}</h3>
       </div>
     </article>
     {% endfor %}
   </div>
+  <p class="gallery-credit">Images from the TEKRON festival team · @tekronfest</p>
   <dialog class="photo-viewer" aria-label="Season photos">
     <form method="dialog"><button autofocus>Close ×</button></form>
     <img alt="">

@@ -4,6 +4,8 @@
 <details class="event-plan {{ e.game }}">
   <summary><strong>{{ e.get_game_display }}</strong><time datetime="2027-01-29">29–31 Jan 2027</time></summary>
   <div class="plan-body">
+    {% include "league/deadline.html" with event=e %}
+    {% if not e.fixture_rows %}<p class="plan-note">Detailed schedule coming soon. All times will be in IST.</p>{% endif %}
     {% with days=e.schedule_days %}
     <div class="date-track" role="group" aria-label="{{ e.get_game_display }} festival days" hidden>
       {% for day in days %}
@@ -35,7 +37,7 @@
     {% else %}
     <p>Match format, team size and timings will be announced by Vortex Club.</p>
     {% endif %}
-    <div class="plan-links"><a href="/tournament/{{ e.pk }}">Event details ↗</a><a href="/matches#event-{{ e.pk }}">Match centre ↗</a></div>
+    <div class="plan-links"><a href="/tournament/{{ e.pk }}">Event details</a><a href="/matches#event-{{ e.pk }}">Match centre</a></div>
   </div>
 </details>
 {% endfor %}

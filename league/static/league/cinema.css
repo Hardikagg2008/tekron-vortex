@@ -238,7 +238,7 @@ body :focus-visible{outline:2px solid #ffcd7e;outline-offset:3px}
 .mist-layer i{position:absolute;left:52%;top:12%;width:53%;height:33%;background:radial-gradient(closest-side at 38% 55%,#f7eee636,transparent),radial-gradient(closest-side at 65% 42%,#e9ddd333,transparent);border-radius:50%}
 .mist-layer i:nth-child(2){top:45%;left:48%;animation-delay:-6s}
 .mist-layer i:last-child{top:2%;left:63%;width:21%;height:50%;background:radial-gradient(ellipse,#ed381c77,transparent 68%);animation-delay:-3s}
-.cinema-home button.portrait{display:block;width:100%;border:0;position:relative;overflow:hidden;isolation:isolate;background:#1c1916}
+.cinema-home .portrait{display:block;width:100%;border:0;position:relative;overflow:hidden;isolation:isolate;background:#1c1916}
 .portrait span,.status,.roster-head,fieldset legend,.ranking caption{font:700 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em}
 .portrait span{position:absolute;top:15px;left:15px;background:#10100ee0;border-left:3px solid #ffb440;color:#fff;padding:7px 11px}
 .cinema-home .formation.selected{border-color:#ffbd50;box-shadow:0 0 24px #ff980020}
@@ -365,7 +365,7 @@ body .event-banner p {max-width:min(47%,48ch)}
 @media(max-width:520px){
  body.access .editorial {padding-top:138px}
  body.access::before {height:230px}
- .cinema-home button.portrait {height:auto;aspect-ratio:1.65}
+ .cinema-home .portrait {height:auto;aspect-ratio:1.65}
 
 }
 @media(max-width:900px){
@@ -391,7 +391,7 @@ body .event-banner p {max-width:min(47%,48ch)}
 }
 .cinema-home .portrait::before {background:var(--art) 55% top/cover no-repeat}
 .cinema-home .portrait::after {background:linear-gradient(transparent 42%,#160f0766 72%,#1c1916)}
-.cinema-home button.portrait:focus-visible {outline-offset:-5px}
+.cinema-home .portrait:focus-visible {outline-offset:-5px}
 .cinema-home .formation.selected {border-color:#ffbc55;box-shadow:0 0 0 1px #ffbc55}
 @media(min-width:960px){
  .lineup:has(> :nth-child(2):last-child){grid-template-columns:1fr 1fr}
@@ -795,7 +795,7 @@ body .site-header #site-nav>a:not(.accent) {font-size:clamp(13px,1.08vw,15px);li
 .cinema-home .lineup .formation:is(.selected,:focus-within,:hover) {
  border-color:var(--game-color);box-shadow:0 12px 44px color-mix(in srgb,var(--game-color) 12%,transparent)
 }
-.cinema-home .lineup button.portrait {
+.cinema-home .lineup .portrait {
  aspect-ratio:auto;height:clamp(340px,31vw,455px);padding:0;
  border-radius:0;flex-shrink:0;box-shadow:none;background:var(--base)
 }
@@ -818,7 +818,7 @@ body .site-header #site-nav>a:not(.accent) {font-size:clamp(13px,1.08vw,15px);li
 .cinema-home .lineup .spec a+small {color:#bbb5ab;letter-spacing:.1em;text-align:center;font-size:11px}
 .cinema-home .lineup .spec .accent {width:100%;justify-content:center}
 @media(max-width:959px){
- .cinema-home .lineup button.portrait {height:clamp(290px,68vw,410px)}
+ .cinema-home .lineup .portrait {height:clamp(290px,68vw,410px)}
  .cinema-home .lineup .spec h3 {font-size:clamp(32px,7vw,48px)}
 }
 @media(prefers-reduced-motion:no-preference) {

@@ -55,7 +55,18 @@ class PlatformTests(TestCase):
         self.event.save()
         detail = self.client.get(f"/tournament/{self.event.pk}")
         self.assertContains(detail, "<strong>Free</strong>")
-        self.assertContains(detail, "Closed")
+        self.assertContains(detail, "Date to be announced")
+        self.event.registration_deadline = timezone.now() - timedelta(minutes=10)
+        self.event.save()
+        self.assertContains(self.client.get(f"/tournament/{self.event.pk}"), "Closed")
+
+    def test_public_contact(self):
+        for route in ("/contact", "/"):
+            response = self.client.get(route)
+            for name in ("Harvender Singh Rawat", "Prateek Jaiswal", "Mustafa"):
+                self.assertContains(response, name)
+            self.assertNotContains(response, "noreply@localhost")
+            self.assertNotContains(response, "mailto:")
 
     def test_admin_denied(self):
         self.client.force_login(self.user)
@@ -251,7 +262,7 @@ class PlatformTests(TestCase):
         Tournament.objects.filter(game="bgmi").update(prize="₹1,25,000")
         Tournament.objects.filter(game="free-fire").update(prize="")
         response = self.client.get("/")
-        self.assertContains(response, "₹80,000", count=1)
+        self.assertContains(response, "₹80,000", count=2)
         self.assertNotContains(response, "₹1,25,000")
         self.assertContains(response, "KRAFTON")
         self.assertContains(response, 'class="intro-logo" aria-label="TEKRON 3.0"')
@@ -264,7 +275,7 @@ class PlatformTests(TestCase):
         self.assertContains(response, 'league/rewards.js')
         self.assertContains(response, 'aria-label="Rotate trophy"')
         self.assertContains(response, 'class="scene-light"')
-        self.assertContains(response, 'aria-label="Select Free Fire"')
+        self.assertNotContains(response, 'aria-label="Select Free Fire"')
         self.assertContains(response, 'class="air" aria-hidden="true"')
 
     def test_festival_dates_and_rounds(self):
@@ -316,7 +327,7 @@ class PlatformTests(TestCase):
         event = Tournament.objects.get(game="real-cricket")
         self.assertFalse(event.open)
         self.assertEqual(event.mode, "tba")
-        self.assertContains(self.client.get("/"), "Select Real Cricket")
+        self.assertContains(self.client.get("/"), "Game details for Real Cricket")
         self.assertContains(self.client.get("/rules"), "05 / Real Cricket")
         self.assertContains(self.client.get("/register/real-cricket"), event.name)
         self.assertRedirects(self.client.get("/register/real-cricket/squad"), "/tournament")

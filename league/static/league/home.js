@@ -17,6 +17,7 @@ const loadStory = () => import('./story.js?v=37');
 function closeIntro(immediate = false) {
   if (!dialog.open || dialog.classList.contains('leaving')) return;
   generation++;
+  try { localStorage.setItem('tekron-3-intro', 'seen'); } catch {}
   dialog.querySelector('#intro-sound').hidden = true;
   clearTimeout(watchdog);
   dialog.classList.add('leaving');
@@ -33,6 +34,10 @@ function closeIntro(immediate = false) {
 }
 
 function showEntry() {
+  enter.disabled = false;
+  skip.hidden = true;
+  gate.hidden = false;
+  gate.querySelector('.gate-status').textContent = '';
   media.pause();
   dialog.showModal();
   // Warm the image cache without starting the timeline or opening Web Audio.
@@ -88,10 +93,17 @@ async function playIntro() {
 enter.addEventListener('click', playIntro);
 skip.addEventListener('click', () => closeIntro(true));
 dialog?.addEventListener('cancel', event => { event.preventDefault(); closeIntro(true); });
-// Keep direct section links usable, but replay on every explicit reload.
-const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-if (hero && dialog && (reload || !location.hash)) showEntry();
+const replay = document.querySelector('#replay');
+replay.hidden = reduced.matches;
+replay.addEventListener('click', () => {
+  showEntry();
+  playIntro();
+});
+let seen = false;
+try { seen = localStorage.getItem('tekron-3-intro') === 'seen'; } catch {}
+if (hero && !seen && !location.hash) showEntry();
 const motionChanged = () => {
+  replay.hidden = reduced.matches;
   if (reduced.matches) {
     if (dialog.open) closeIntro(true);
   }

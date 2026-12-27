@@ -21,6 +21,14 @@ class Tournament(models.Model):
         return self.open and self.mode == "squad" and timezone.now() < min(self.starts, self.registration_deadline or self.starts)
 
     @property
+    def registration_status(self):
+        if self.accepting_entries:
+            return "Open" if self.remaining else "Full"
+        if timezone.now() >= min(self.starts, self.registration_deadline or self.starts) or self.allocated:
+            return "Closed"
+        return "Date to be announced"
+
+    @property
     def fixture_rows(self):
         return self._rows(self.fixtures)
 

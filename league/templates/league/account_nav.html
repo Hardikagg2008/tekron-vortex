@@ -7,4 +7,4 @@
     <form method="post" action="/logout">{% csrf_token %}<button type="submit">Log out</button></form>
   </div>
 </details>
-{% else %}<a href="/login">Login</a><a class="accent" href="/signup">Sign up</a>{% endif %}
+{% else %}<a href="/login">Sign in</a><a class="accent" href="/signup">Create account</a>{% endif %}

@@ -1,7 +1,7 @@
 {% load static tz %}<!doctype html>
 <html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TEKRON 3.0 | BGMI, Free Fire &amp; Real Cricket · Pune</title><link rel="icon" href="{% static 'league/icon.svg' %}" type="image/svg+xml">
-<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=44"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=45">
+<title>TEKRON 3.0 | BGMI, Free Fire &amp; Real Cricket · Pune</title><link rel="icon" href="{% static 'league/tekron-clock.jpg' %}" type="image/jpeg">
+<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=47"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=48">
 <script defer src="{% static 'league/festival.js' %}?v=43"></script></head>
 <body class="cinema-home">{% include "league/header.html" %}
 <div class="cinema-content">
@@ -27,73 +27,107 @@
 </div>
 <noscript><h2 class="event-name">BGMI / Free Fire / Real Cricket</h2></noscript>
 <p>Newton School of Technology<br>Ajeenkya DY Patil University, Pune</p>
+<div class="hero-rewards"><strong>{{ festival_prize }} combined prize pool</strong><span>Free entry</span></div>
 <div class="hero-facts"><div><small>FEST DATES</small><strong>29–31 Jan 2027</strong></div>
 <div class="countdown" data-start="2027-01-29T00:00:00+05:30"><small>FEST STARTS IN</small><strong class="timer">29 Jan 2027</strong></div></div>
-<div class="actions"><a class="accent" href="#showcase">Choose game</a></div>
+<div class="actions"><a class="accent" href="#showcase">Explore tournaments</a><button type="button" id="replay" hidden>Replay intro</button></div>
 </div>
 <div class="scene-coordinate"><button type="button" id="menu-audio" class="speaker" aria-label="Menu sound" title="Mute sound" aria-pressed="true" hidden>{% include "league/speaker.html" %}</button></div>
 </section>
 <main>
 <section id="showcase" class="zone">
-<div class="impact"><span><b>150+</b> teams expected</span><span><b>102</b> teams last edition</span>{% if content.highlights %}<a href="#highlights">Season highlights ↗</a>{% endif %}</div>
+<div class="impact"><span><b>150+</b> teams expected</span><span><b>102</b> teams last edition</span>{% if content.highlights %}<a href="#highlights">Festival highlights</a>{% endif %}</div>
 <div class="eyebrow">01 &nbsp; / &nbsp; Three games · One prize pool</div>
 <h2>Choose your game.</h2>
 <div class="lineup">
 {% for e in events %}
 <article class="formation {{ e.game }}" {% if e.accepting_entries %}data-event="{{ e.pk }}"{% endif %}>
-<button class="portrait" type="button" aria-label="Select {{ e.get_game_display }}" aria-pressed="false"><img class="card-art" fetchpriority="low" src="{% static 'league/' %}{{ e.game }}.jpg" alt="" loading="lazy" decoding="async"><span>Select</span><i aria-hidden="true">0{{ forloop.counter }}</i><b class="air" aria-hidden="true"></b></button>
-<div class="spec"><small>{% if e.mode == "squad" %}Four-player squad{% else %}Format pending{% endif %}</small>
+<div class="portrait"><img class="card-art" fetchpriority="low" src="{% static 'league/' %}{{ e.game }}.jpg" alt="" loading="lazy" decoding="async"><i aria-hidden="true">0{{ forloop.counter }}</i><b class="air" aria-hidden="true"></b></div>
+<div class="spec"><small>{% if e.mode == "squad" %}Four-player squad{% else %}Coming soon{% endif %}</small>
 <h3>{{ e.get_game_display }}</h3>
 {% if e.accepting_entries %}<a class="event-title" href="/tournament/{{ e.pk }}">Event details</a>{% endif %}
-<p>{{ e.description }}</p>
+<p>{% if e.mode == "tba" %}Format and team size to be announced{% else %}Online qualifiers · Semi-finals · Grand finals{% endif %}</p>
 {% if e.accepting_entries %}{% include "league/deadline.html" with event=e %}<div class="stock"><b>Free entry</b><span data-left>{{ e.remaining }} slots left</span></div>
 <progress max="{{ e.slots }}" value="{{ e.allocated }}" aria-label="Slots taken"></progress>
 <a class="accent" data-join href="{{ e.registration_url }}" {% if not e.remaining %}hidden{% endif %}>Register squad</a>
 <a data-full href="/tournament/{{ e.pk }}" {% if e.remaining %}hidden{% endif %}>Full · Game details</a>
-{% else %}<a class="accent" data-full href="/tournament/{{ e.pk }}" aria-label="Game details for {{ e.get_game_display }}">Game details</a><small>Free entry · Registration closed</small>{% endif %}
+{% else %}<a class="accent" data-full href="/tournament/{{ e.pk }}" aria-label="Game details for {{ e.get_game_display }}">Game details</a><span class="entry-badge">Free entry · {{ e.registration_status }}</span>{% endif %}
 </div></article>
 {% endfor %}</div></section>
 <section class="zone awards" id="prizes"><div><div class="eyebrow">02 &nbsp; / &nbsp; Rewards</div>
 <h2>Combined prize pool.</h2>
 <div class="festival-total"><strong class="amount" data-prize>{{ festival_prize }}</strong></div>
 <p>Shared across BGMI, Free Fire and Real Cricket.</p>
+{% for game, amount in content.prize_split.items %}<p class="prize-share">{{ game }} <strong>{{ amount }}</strong></p>{% endfor %}
 </div>
 <div class="trophy">
   <button class="spin-cup" type="button" hidden aria-label="Rotate trophy">↻ &nbsp; Spin trophy</button>
   <svg aria-hidden="true" viewBox="0 0 300 280" fill="none" stroke="#ffbc55" stroke-width="5">
-    <defs><linearGradient id="alloy"><stop stop-color="#ae6820"/><stop offset=".3" stop-color="#ffeaad"/><stop offset=".62" stop-color="#ce7f1a"/><stop offset="1" stop-color="#ffdc82"/></linearGradient></defs>
-    <path d="M95 60H50Q50 128 120 135M205 60H250Q250 128 180 135" stroke-width="10"/>
-    <path d="M85 42H215Q210 136 160 161V198L188 215H112L140 198V161Q90 136 85 42Z" fill="url(#alloy)"/>
+    <defs>
+      <linearGradient id="alloy">
+        <stop stop-color="#743710"/><stop offset=".11" stop-color="#e19933"/>
+        <stop offset=".24" stop-color="#fff7ce"/><stop offset=".4" stop-color="#e5a844"/>
+        <stop offset=".61" stop-color="#9c4e14"/><stop offset=".82" stop-color="#ffde87"/>
+        <stop offset=".94" stop-color="#fff9e2"/><stop offset="1" stop-color="#ac5b16"/>
+      </linearGradient>
+      <linearGradient id="pedestal" x2="0" y2="1">
+        <stop stop-color="#594335"/><stop offset=".3" stop-color="#201d19"/><stop offset="1" stop-color="#080706"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="150" cy="250" rx="86" ry="7" fill="#090705" stroke="none"/>
+    <path d="M95 60H50Q50 128 120 135M205 60H250Q250 128 180 135" stroke="url(#alloy)" stroke-width="11"/>
+    <g fill="url(#alloy)" stroke="#ffcd78" stroke-width="1">
+      <path d="M85 42H215Q210 136 160 161V198L188 215H112L140 198V161Q90 136 85 42Z"/>
+      <rect x="80" y="37" width="140" height="11" rx="5"/>
+      <rect x="131" y="161" width="38" height="8" rx="4"/>
+      <path d="M101 215H199L208 242H92Z" fill="url(#pedestal)"/>
+      <rect x="89" y="241" width="122" height="6" rx="2"/>
+      <rect x="125" y="221" width="50" height="14" rx="2"/>
+    </g>
     <path d="M150 70L170 94L150 118L130 94Z" stroke="#38240e" stroke-width="8"/>
-    <path d="M101 220H199L208 242H92Z" fill="#171513"/>
   </svg>
 </div></section>
 <section class="zone" id="timeline"><div class="eyebrow">03 &nbsp; / &nbsp; Pune · 29–31 January 2027</div>
 <h2>Fest schedule.</h2>
 {% include "league/schedule.html" %}
-<a class="board-link" href="/matches">Match centre · Fixtures &amp; standings ↗</a>
+<a class="board-link" href="/matches">Match centre · Fixtures &amp; standings</a>
 </section>
 {% include "league/showcase.html" %}
+<section class="zone" id="venue">
+<div class="eyebrow">Pune &nbsp; / &nbsp; 29–31 January 2027</div>
+<h2>Festival venue.</h2>
+<div class="venue-panel">
+  <div><strong>Newton School of Technology</strong>
+  <p>Ajeenkya DY Patil University, Pune</p>
+  <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Ajeenkya+DY+Patil+University+Pune" target="_blank" rel="noopener">Open campus in Google Maps</a></div>
+  <div><strong>Match check-in</strong><p>Check the <a href="/matches">match centre</a> for session times and reporting details when announced.</p></div>
+</div>
+<h3 class="crew-heading">Tournament coordinators</h3>
+{% include "league/team.html" %}
+<a class="text-link" href="/contact">Player support</a>
+</section>
 <section class="zone" id="faq">
 <div class="eyebrow">04 &nbsp; / &nbsp; Player guide</div><h2>Before you drop.</h2>
 <details><summary>What do I need to register?</summary><p>For BGMI and Free Fire, sign in and enter each player’s in-game name and numeric UID for the selected game. A UID can only appear once per tournament.</p></details>
 <details><summary>How many players can join?</summary><p>BGMI and Free Fire each require four players per squad. Real Cricket team size will be announced separately.</p></details>
-<details><summary>Where can I find the rules and scoring?</summary><p>Check your <a href="/tournament">event details</a> for tournament rules and scoring updates. <a href="/rules">General rules ↗</a></p></details>
+<details><summary>Where can I find the rules and scoring?</summary><p>Check your <a href="/tournament">event details</a> for tournament rules and scoring updates. <a href="/rules">General rules</a></p></details>
 <details><summary>How do I confirm my slot?</summary><p>Check your team ID and registration status in the <a href="/dashboard">dashboard</a>. Confirmed squads receive match updates there.</p></details>
 </section>
 <section class="zone enlist" id="registration"><h2>Enter the arena.</h2><a class="accent" href="#showcase">Choose your game</a></section>
 {% if content.community %}<section class="zone"><h2>Join the community.</h2>
-{% for item in content.community %}<a class="accent" href="{{ item.url }}">{{ item.name }} ↗</a>{% endfor %}</section>{% endif %}
+{% for item in content.community %}<a class="accent" href="{{ item.url }}">{{ item.name }}</a>{% endfor %}</section>{% endif %}
 </main>
-<a class="accent mobile-join" href="#showcase">Choose game</a>
+<a class="accent mobile-join" href="#showcase">Explore tournaments</a>
 </div>
 {% include "league/footer.html" %}
 <dialog id="intro-dialog" aria-label="TEKRON intro">
 <div class="arena-gate">
   <div class="gate-sparks" aria-hidden="true"></div>
   <div class="gate-content">
+    <img class="gate-emblem" src="{% static 'league/tekron-clock.jpg' %}" width="104" height="104" alt="">
     <p class="gate-credit">Vortex Club presents</p>
     <div class="gate-mark" role="img" aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</div>
+    <p class="gate-date">29–31 Jan 2027 · Pune</p>
     <button type="button" id="enter-arena" autofocus>Enter the arena</button>
     <span class="gate-status" role="status"></span>
   </div>
@@ -102,5 +136,5 @@
 <button type="button" id="intro-sound" class="speaker" aria-label="Intro sound" aria-pressed="false" hidden>{% include "league/speaker.html" %}</button>
 <button id="skip" type="button" hidden>Skip intro <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.5 10 8 2 13.5ZM12 2.5h1.7v11H12z"/></svg></button></dialog>
 <script type="module" src="{% static 'league/scenery.js' %}?v=41"></script>
-<script type="module" src="{% static 'league/rewards.js' %}?v=41"></script>
-<script type="module" src="{% static 'league/home.js' %}?v=46"></script><script defer src="{% static 'league/ui.js' %}?v=44"></script><script defer src="{% static 'league/scroll.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}"></script></body></html>
+<script type="module" src="{% static 'league/rewards.js' %}?v=47"></script>
+<script type="module" src="{% static 'league/home.js' %}?v=47"></script><script defer src="{% static 'league/ui.js' %}?v=47"></script><script defer src="{% static 'league/scroll.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}?v=47"></script></body></html>
