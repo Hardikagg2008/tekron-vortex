@@ -17,7 +17,6 @@ const loadStory = () => import('./story.js?v=37');
 function closeIntro(immediate = false) {
   if (!dialog.open || dialog.classList.contains('leaving')) return;
   generation++;
-  try { localStorage.setItem('tekron-3-intro', 'seen'); } catch {}
   dialog.querySelector('#intro-sound').hidden = true;
   clearTimeout(watchdog);
   dialog.classList.add('leaving');
@@ -99,12 +98,10 @@ replay.addEventListener('click', () => {
   showEntry();
   playIntro();
 });
-let seen = false;
-try { seen = localStorage.getItem('tekron-3-intro') === 'seen'; } catch {}
-// Refresh always opens the gate, even on a section URL like /#showcase.
-// Ordinary navigation to a section should still land there directly.
-const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-if (hero && (reloaded || (!seen && !location.hash))) showEntry();
+// Open on every homepage load. Only direct section links bypass the gate.
+if (hero && (!location.hash || performance.getEntriesByType('navigation')[0]?.type === 'reload')) {
+  showEntry();
+}
 const motionChanged = () => {
   replay.hidden = reduced.matches;
   if (reduced.matches) {
