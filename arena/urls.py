@@ -1,5 +1,7 @@
 from django.urls import path, re_path
 from league import views
+handler404 = views.not_found
+
 urlpatterns = [
     path("",views.home), path("matches",views.matches), path("availability",views.availability),
     path("tournament/<int:pk>",views.tournament_detail),

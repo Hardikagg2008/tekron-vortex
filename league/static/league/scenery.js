@@ -7,7 +7,17 @@ const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 const pointer = matchMedia('(hover: hover) and (pointer: fine)');
 const duration = 8000;
 const ring = hero.querySelector('.time-shift');
-let timer, sweep, progress, warp;
+const effect = document.createElement('div');
+effect.className = 'scene-effect';
+effect.setAttribute('aria-hidden', 'true');
+light.after(effect);
+
+const transitions = {
+  bgmi: ['translate(-7%, 12%) scale(.8)', 'translate(5%, -12%) scale(1.18)', 1600],
+  'free-fire': ['translate(-9%, 28%)', 'translate(8%, -38%)', 1050],
+  'real-cricket': ['translateX(-14%) skewX(-22deg)', 'translateX(24%) skewX(-22deg)', 1200],
+};
+let timer, sweep, progress, warp, burst;
 
 function select(index) {
   clearTimeout(timer);
@@ -21,6 +31,13 @@ function select(index) {
   if (!motion.matches || !light.animate) return;
   if (changed && !hero.classList.contains('offscreen')) {
     warp?.cancel();
+    burst?.cancel();
+    const [from, to, durationMs] = transitions[next.dataset.game];
+    burst = effect.animate([
+      {opacity:0, transform:from},
+      {opacity:.8, offset:.35},
+      {opacity:0, transform:to},
+    ], {duration:durationMs, easing:'cubic-bezier(.24,.62,.4,1)'});
     warp = ring.animate([
       {opacity:0, transform:'scale(.24) rotate(-35deg)'},
       {opacity:.68, offset:.32},
@@ -50,6 +67,7 @@ hero.addEventListener('pointerleave', () => depth(0, 0));
 motion.addEventListener('change', () => {
   depth(0, 0);
   warp?.cancel();
+  burst?.cancel();
   select(buttons.findIndex(button => button.getAttribute('aria-pressed') === 'true'));
 });
 buttons.forEach((button, index) => {
@@ -58,3 +76,23 @@ buttons.forEach((button, index) => {
 });
 controls.hidden = false;
 select(0);
+
+// Keep pointer motion on primary actions, away from form and menu controls.
+const magnets = document.querySelectorAll('.cinema-copy .actions .accent, .lineup a.accent, .enlist a.accent');
+function release(button) {
+  button.style.removeProperty('--pull-x');
+  button.style.removeProperty('--pull-y');
+}
+for (const button of magnets) {
+  button.addEventListener('pointermove', event => {
+    if (!pointer.matches || !motion.matches || event.pointerType !== 'mouse') return;
+    const rect = button.getBoundingClientRect();
+    const x = event.clientX - rect.left - rect.width / 2;
+    const y = event.clientY - rect.top - rect.height / 2;
+    button.style.setProperty('--pull-x', (x * .05) + 'px');
+    button.style.setProperty('--pull-y', (y * .12) + 'px');
+  });
+  for (const name of ['pointerleave', 'pointercancel', 'blur']) {
+    button.addEventListener(name, () => release(button));
+  }
+}

@@ -132,7 +132,29 @@ class PlatformTests(TestCase):
         self.assertEqual(response["Location"],"/dashboard")
         reg=Registration.objects.get(user=self.user)
         self.assertEqual(reg.status,"confirmed")
-        self.assertEqual(self.client.get("/dashboard").status_code,200)
+        dashboard = self.client.get("/dashboard")
+        self.assertContains(dashboard, "Registration confirmed")
+        self.assertContains(dashboard, "Team · BGMI")
+        self.assertNotContains(self.client.get("/dashboard"), "Registration confirmed")
+
+    @override_settings(PUBLIC_URL="https://tekron.example")
+    def test_preview_metadata(self):
+        for path in ("/", "/matches", f"/tournament/{self.event.pk}"):
+            response = self.client.get(path + "?ref=test")
+            self.assertContains(response, f'property="og:url" content="https://tekron.example{path}"')
+            self.assertContains(response, 'property="og:image" content="https://tekron.example/static/league/tekron-preview.jpg"')
+            self.assertContains(response, 'name="twitter:card" content="summary_large_image"')
+        private = self.client.get("/login?next=private")
+        self.assertContains(private, 'property="og:url" content="https://tekron.example/"')
+        self.assertContains(private, 'name="robots" content="noindex, nofollow"')
+
+    @override_settings(DEBUG=False)
+    def test_branded_not_found(self):
+        for path in ("/missing", "/missing/page", "/tournament/999999"):
+            response = self.client.get(path)
+            self.assertContains(response, "Outside the zone.", status_code=404)
+            self.assertContains(response, 'href="/#showcase"', status_code=404)
+
     def test_pass_privacy_and_access(self):
         self.assertRedirects(self.client.get("/dashboard"), "/login")
         self.client.force_login(self.user)
@@ -308,7 +330,10 @@ class PlatformTests(TestCase):
         Tournament.objects.filter(game="bgmi").update(prize="₹1,25,000")
         Tournament.objects.filter(game="free-fire").update(prize="")
         response = self.client.get("/")
-        self.assertContains(response, "₹80,000", count=2)
+        self.assertContains(response, "₹80,000", count=1)
+        self.assertContains(response, 'data-prize>₹80,000</strong>')
+        self.assertNotContains(response, 'id="replay"')
+        self.assertContains(response, 'id="enter-arena"')
         self.assertNotContains(response, "₹1,25,000")
         self.assertContains(response, "KRAFTON")
         self.assertContains(response, 'class="intro-logo" aria-label="TEKRON 3.0"')

@@ -150,6 +150,10 @@ def tournament_detail(request,pk):
     return render(request,"league/detail.html",{"title":event.name,"content":published_content(),"event":event,"festival_prize":FESTIVAL_PRIZE})
 
 
+def not_found(request, exception=None):
+    return render(request, "league/not_found.html", status=404)
+
+
 def info(request,page_name=None,page=None):
     name=page or page_name
     content={"about":"Vortex Club presents TEKRON 3.0 at Newton School of Technology, Ajeenkya DY Patil University, Pune. BGMI, Free Fire and Real Cricket · Sponsored by KRAFTON · 29–31 January 2027.",
@@ -157,7 +161,7 @@ def info(request,page_name=None,page=None):
     "rules":"Use your own game account. One entry per player per tournament. Follow organizer instructions and fair-play rules.",
     "schedule":"All tournament times are in India Standard Time (IST).",
     "contact":"Meet the Vortex Club tournament coordinators."}
-    if name not in content: return HttpResponse(status=404)
+    if name not in content: return not_found(request)
     return globals()["page"](request,name.title(),description=content[name],events=festival_events() if name in ("tournament","schedule") else [])
 
 def after_login(request):
@@ -274,11 +278,11 @@ def modes(request):
     return page(request,"Choose your game",events=festival_events())
 
 def register(request,game,mode):
-    if mode != "squad" or game not in dict(Tournament.GAMES): return HttpResponse(status=404)
+    if mode != "squad" or game not in dict(Tournament.GAMES): return not_found(request)
     events = entry_events().filter(game=game).order_by("starts")
     selected = request.POST.get("event") or request.GET.get("event")
     if selected and (not selected.isascii() or not selected.isdigit() or len(selected)>18):
-        return HttpResponse(status=404)
+        return not_found(request)
     if selected and not events.filter(pk=selected).exists():
         messages.error(request, "This tournament is no longer available. Choose another event.")
         request.session.pop("registration_mode", None)
@@ -303,7 +307,10 @@ def register(request,game,mode):
             request.session.pop("registration_mode", None)
             request.session.pop("registration_event", None)
             request.session.pop("registration_game", None)
-            messages.success(request, "Roster saved." if created else "You already registered for this tournament.")
+            if created:
+                messages.success(request, f"{reg.team} · {event.get_game_display()}", extra_tags="squad-created")
+            else:
+                messages.info(request, "You already registered for this tournament.")
             return redirect("/dashboard")
         except (ValueError,TypeError) as e: messages.error(request,str(e))
     return page(request,dict(Tournament.GAMES)[game]+" squad",game_name=dict(Tournament.GAMES)[game],events=events,register_count=range(4),registration=True,selected_id=int(selected) if selected else None)

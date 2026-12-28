@@ -1,7 +1,9 @@
 {% load static tz %}<!doctype html>
 <html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+{% include "league/meta.html" %}
+
 <title>TEKRON 3.0 | BGMI, Free Fire &amp; Real Cricket · Pune</title><link rel="icon" href="{% static 'league/tekron-clock.jpg' %}" type="image/jpeg">
-<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=53"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=49">
+<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=53"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=56">
 <script defer src="{% static 'league/festival.js' %}?v=43"></script></head>
 <body class="cinema-home">{% include "league/header.html" %}
 <div class="cinema-content">
@@ -28,10 +30,9 @@
 </div>
 <noscript><h2 class="event-name">BGMI / Free Fire / Real Cricket</h2></noscript>
 <p>Newton School of Technology<br>Ajeenkya DY Patil University, Pune</p>
-<div class="hero-rewards"><strong>{{ festival_prize }} combined prize pool</strong><span>Free entry</span></div>
 <div class="hero-facts"><div><small>FEST DATES</small><strong>29–31 Jan 2027</strong></div>
 <div class="countdown" data-start="2027-01-29T00:00:00+05:30"><small>FEST STARTS IN</small><strong class="timer">29 Jan 2027</strong></div></div>
-<div class="actions"><a class="accent" href="#showcase">Explore tournaments</a><button type="button" id="replay" hidden>Replay intro</button></div>
+<div class="actions"><a class="accent" href="#showcase">Explore tournaments</a></div>
 </div>
 <div class="scene-coordinate"><button type="button" id="menu-audio" class="speaker" aria-label="Menu sound" title="Mute sound" aria-pressed="true" hidden>{% include "league/speaker.html" %}</button></div>
 </section>
@@ -136,6 +137,6 @@
 <div class="scene intro-scene" aria-hidden="true"></div><div class="intro-overlay"><div class="eyebrow" id="intro-stage">Supply drop incoming</div><h2 class="intro-logo" aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</h2></div>
 <button type="button" id="intro-sound" class="speaker" aria-label="Intro sound" aria-pressed="false" hidden>{% include "league/speaker.html" %}</button>
 <button id="skip" type="button" hidden>Skip intro <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.5 10 8 2 13.5ZM12 2.5h1.7v11H12z"/></svg></button></dialog>
-<script type="module" src="{% static 'league/scenery.js' %}?v=49"></script>
+<script type="module" src="{% static 'league/scenery.js' %}?v=56"></script>
 <script type="module" src="{% static 'league/rewards.js' %}?v=47"></script>
-<script type="module" src="{% static 'league/home.js' %}?v=55"></script><script defer src="{% static 'league/ui.js' %}?v=47"></script><script defer src="{% static 'league/scroll.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}?v=49"></script></body></html>
+<script type="module" src="{% static 'league/home.js' %}?v=56"></script><script defer src="{% static 'league/ui.js' %}?v=47"></script><script defer src="{% static 'league/scroll.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}?v=49"></script></body></html>

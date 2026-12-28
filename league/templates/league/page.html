@@ -1,9 +1,19 @@
-{% load static tz %}<!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/jpeg" href="{% static 'league/tekron-clock.jpg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=53"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=49">
+{% load static tz %}<!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+{% include "league/meta.html" %}
+<title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/jpeg" href="{% static 'league/tekron-clock.jpg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=53"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=56">
 <script defer src="{% static 'league/festival.js' %}?v=43"></script></head><body class="{% if fields or verify %}access{% if request.path == '/signup' %} signup{% endif %}{% elif request.path == '/rules' %}rulebook{% endif %}">
 {% include "league/header.html" %}
 <main class="editorial">
 {% if request.user.is_staff %}{% if request.path == '/admin' or request.path == '/admin/registrations' or request.path == '/admin/tournaments' %}<nav class="admin-nav" aria-label="Organizer console"><a href="/admin">Overview</a><a href="/admin/tournaments">Tournaments</a><a href="/admin/registrations">Registrations</a></nav>{% endif %}{% endif %}
-{% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}
+{% for message in messages %}
+{% if message.extra_tags == "squad-created" %}
+<section class="squad-success" role="status">
+  <svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="25"/><path d="M16 28l8 8 16-17"/></svg>
+  <div><span class="eyebrow">Registration confirmed</span>
+  <h2>{{ message }}</h2><p>Your squad pass is ready below. Share the invite links with your teammates.</p></div>
+</section>
+{% else %}<p class="notice">{{ message }}</p>{% endif %}
+{% endfor %}
 <div class="eyebrow">TEKRON 3.0 &nbsp; / &nbsp; {% if fields or verify %}Player access{% else %}Vortex Club{% endif %}</div><h1>{{ title }}</h1>
 {% if invite_login %}<p>Sign in with the email your captain invited.</p><a class="accent" href="/login">Sign in</a> <a href="/signup">Create account</a>
 {% elif invite_verify %}<p>Verify your email, then reopen your captain’s link.</p><a href="/verify-email">Verify email</a>

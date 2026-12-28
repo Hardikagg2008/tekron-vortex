@@ -323,9 +323,8 @@ html:has(.photo-viewer[open]) {overflow:hidden}
   .gate-content .gate-date {margin-top:8px}
   .cinema-home #intro-dialog #enter-arena {margin-top:12px}
 }
-.hero-rewards,.cinema-home .cinema-copy .actions {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.hero-rewards {font-size:clamp(15px,1.4vw,21px);color:#fff7e6}
-.hero-rewards span,.entry-badge {
+.cinema-home .cinema-copy .actions {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.entry-badge {
   display:inline-flex;align-self:flex-start;align-items:center;
   font:700 12px/1.45 var(--numeric-face);text-transform:uppercase;letter-spacing:.06em;
   color:var(--game-color,#ffcb76);border:1px solid color-mix(in srgb,currentColor 42%,transparent);
@@ -333,19 +332,14 @@ html:has(.photo-viewer[open]) {overflow:hidden}
 }
 .cinema-home .cinema-copy .scene-selector button[aria-pressed=true] {text-shadow:0 0 16px color-mix(in srgb,var(--game-color) 55%,transparent);box-shadow:inset 0 -2px var(--game-color)}
 .cinema-home .hero-facts .timer {font-size:17px}
-.cinema-home #replay {background:transparent;box-shadow:none;border:0;color:#fff3dd;padding-inline:8px;text-decoration:underline;text-underline-offset:5px}
 @media(max-width:600px) {
   .cinema-home .cinema-copy {padding-top:max(200px,38svh)}
   .cinema-home .cinema-copy .eyebrow {text-wrap:balance;line-height:1.55}
-  .hero-rewards {margin-block:12px;gap:8px}
   .cinema-home .hero-facts .timer {font-size:14px}
   .cinema-home .cinema-copy .actions {gap:6px}
   .cinema-home .cinema-copy .actions .accent {padding-inline:12px;font-size:12px}
-  .cinema-home #replay {font-size:13px}
 }
 @media(max-width:355px) {
-  .hero-rewards {font-size:14px}
-  .hero-rewards span {font-size:11px;padding-inline:5px}
   .cinema-home .hero-facts .timer {font-size:13px}
   .cinema-home .cinema-copy .actions {gap:0}
 }
@@ -481,3 +475,87 @@ body.access .password-field button {position:absolute;inset:0 0 0 auto;padding:0
 .bracket-stage summary {cursor:pointer;padding:14px;font-weight:600}
 .bracket-stage details[open] {border-color:var(--game-color)}
 .bracket-stage p {margin:0 14px 14px;color:#ded9cf;font-size:14px}
+
+/* Keep the photograph visible behind the opening navigation. */
+.cinema-home .site-header:not(.compact) {
+  background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;
+  text-shadow:0 2px 8px #100f0ee6
+}
+.cinema-home .site-header .accent {text-shadow:none}
+.cinema-home .cinema-hero::before {
+  content:"";position:absolute;inset:0 0 auto;height:155px;pointer-events:none;
+  background:linear-gradient(#100f0eb8,#100f0e95 32%,#100f0e30 76%,transparent)
+}
+@media(min-width:851px) {
+  .cinema-home .site-header.compact {background:#100f0ecd;backdrop-filter:blur(16px) saturate(125%)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .cinema-home .site-header {transition:background-color .32s,border-color .32s,box-shadow .32s,top .25s,padding .25s}
+}
+.cinema-home .hero-facts .timer {
+  gap:.68em;font-family:var(--numeric-face);font-weight:700;letter-spacing:-.03em
+}
+.cinema-home .hero-facts .timer span {padding:0;background:none;position:relative}
+.cinema-home .hero-facts .timer span+span::before {
+  content:"";position:absolute;top:50%;left:-.4em;width:3px;height:3px;
+  border-radius:50%;background:var(--game-color);transform:translateY(-50%)
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .cinema-home :is(.cinema-copy .actions,.lineup,.enlist) a.accent:hover {
+    translate:var(--pull-x,0px) var(--pull-y,0px);
+    box-shadow:0 6px 30px color-mix(in srgb,var(--game-color,#ffb440) 26%,transparent)
+  }
+}
+
+/* One transient layer per scene change. The artwork stays behind the text. */
+.scene-effect {position:absolute;pointer-events:none;z-index:-2;inset:0 0 0 32%;opacity:0}
+[data-scene="bgmi"] .scene-effect {
+  background:radial-gradient(ellipse at 42% 62%,#e1c39d88,transparent 44%),
+    radial-gradient(ellipse at 73% 44%,#efdac266,transparent 33%),
+    radial-gradient(ellipse at 65% 80%,#66534299,transparent 42%)
+}
+[data-scene="free-fire"] .scene-effect {
+  background:radial-gradient(ellipse 2px 8px at 60% 44%,#ffe8ad,transparent) 0 0/173px 193px,
+    radial-gradient(ellipse 3px 6px at 31% 72%,#ff9e36,transparent) 0 0/109px 251px,
+    radial-gradient(ellipse 2px 4px at 84% 64%,#fff3cc,transparent) 0 0/257px 131px,
+    radial-gradient(ellipse at 57% 65%,#ff6f223f,transparent 55%);
+  rotate:15deg
+}
+[data-scene="real-cricket"] .scene-effect {
+  background:linear-gradient(90deg,transparent 22%,#9bdfff26 38%,#e4faff88 47%,#c7ebff33 55%,transparent 68%),
+    radial-gradient(ellipse at 45% 17%,#f4fdffbb,transparent 34%)
+}
+@media(max-aspect-ratio:4/5),(max-width:600px) {
+  .scene-effect {inset:0 0 42%}
+}
+
+/* A one-time confirmation above the player's passes. */
+.squad-success {
+  display:flex;align-items:center;gap:clamp(14px,3vw,32px);padding:clamp(18px,3vw,34px);
+  margin-bottom:28px;border:1px solid #ffb44055;border-radius:14px;
+  background:radial-gradient(ellipse at left,#42301a,transparent 75%),#181612;
+  overflow-wrap:anywhere
+}
+.squad-success svg {width:clamp(40px,6vw,72px);flex:none;fill:none;stroke:#ffbd59;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.squad-success h2 {font:400 clamp(23px,3vw,42px)/1.12 "Tekron Display",var(--display-face);margin:8px 0}
+.squad-success p {margin:0;color:#e7dfd3}
+@media(prefers-reduced-motion:no-preference) {
+  .squad-success {animation:pass-arrive .5s cubic-bezier(.2,.7,.2,1) both}
+  .squad-success svg path {stroke-dasharray:40;animation:pass-check .4s .26s ease-out both}
+}
+@keyframes pass-arrive {from {opacity:0;transform:translateY(12px)}}
+@keyframes pass-check {from {stroke-dashoffset:40} to {stroke-dashoffset:0}}
+
+body.lost-page {
+  display:grid;align-items:center;min-height:100svh;padding:8vw;
+  background:linear-gradient(95deg,#100f0e 5%,#100f0ef2 30%,#100f0e77 62%,#100f0e22),url('drop-3.jpg') 60% center/cover #100f0e
+}
+.lost-copy {width:100%;min-width:0}
+.lost-copy>a {display:block;width:min(200px,60vw);margin-bottom:clamp(56px,12svh,120px)}
+.lost-copy h1 {letter-spacing:.005em;font:400 clamp(min(14vw,56px),9vw,140px)/.99 "Tekron Display",var(--display-face);text-transform:uppercase;max-width:5.25em;margin:16px 0}
+.lost-copy .actions {display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:32px}
+.lost-copy .actions a:last-child {text-decoration:underline;text-underline-offset:5px}
+@media(max-width:600px) {
+  body.lost-page {background-image:linear-gradient(#100f0e55,#100f0eee 58%,#100f0e),url('drop-3.jpg')}
+  .lost-copy .actions .accent {padding-inline:14px;font-size:13px}
+}

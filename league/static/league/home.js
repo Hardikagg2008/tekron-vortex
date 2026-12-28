@@ -92,18 +92,11 @@ async function playIntro() {
 enter.addEventListener('click', playIntro);
 skip.addEventListener('click', () => closeIntro(true));
 dialog?.addEventListener('cancel', event => { event.preventDefault(); closeIntro(true); });
-const replay = document.querySelector('#replay');
-replay.hidden = reduced.matches;
-replay.addEventListener('click', () => {
-  showEntry();
-  playIntro();
-});
 // Open on every homepage load. Only direct section links bypass the gate.
 if (hero && (!location.hash || performance.getEntriesByType('navigation')[0]?.type === 'reload')) {
   showEntry();
 }
 const motionChanged = () => {
-  replay.hidden = reduced.matches;
   if (reduced.matches) {
     if (dialog.open) closeIntro(true);
   }
