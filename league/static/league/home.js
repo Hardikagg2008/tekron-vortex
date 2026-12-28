@@ -101,7 +101,10 @@ replay.addEventListener('click', () => {
 });
 let seen = false;
 try { seen = localStorage.getItem('tekron-3-intro') === 'seen'; } catch {}
-if (hero && !seen && !location.hash) showEntry();
+// Refresh always opens the gate, even on a section URL like /#showcase.
+// Ordinary navigation to a section should still land there directly.
+const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+if (hero && (reloaded || (!seen && !location.hash))) showEntry();
 const motionChanged = () => {
   replay.hidden = reduced.matches;
   if (reduced.matches) {
