@@ -1,8 +1,12 @@
 from django.urls import path, re_path
-from league import views
+from league import command, views
 handler404 = views.not_found
 
 urlpatterns = [
+    path("worker.js", command.worker),
+    path("notices", command.notices),
+    path("squad/<uuid:registration>/customize", views.authenticated(command.customize)),
+    path("squad/<uuid:registration>/certificate", views.authenticated(command.certificate)),
     path("",views.home), path("matches",views.matches), path("availability",views.availability),
     path("tournament/<int:pk>",views.tournament_detail),
     path("signup",views.signup),path("login",views.signin),path("logout",views.signout),

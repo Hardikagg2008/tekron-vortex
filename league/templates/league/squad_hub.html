@@ -1,0 +1,28 @@
+<div class="squad-heading">
+  {% if squad.logo_pixels %}<canvas width="128" height="128" data-crest="{{ squad.logo_pixels }}" aria-label="Squad logo"></canvas>
+  {% else %}<span class="team-mark" aria-hidden="true">{{ squad.team|slice:":2"|upper }}</span>{% endif %}
+  <div><h2>{{ squad.team }}</h2>{% if squad.profile.motto %}<p>{{ squad.profile.motto }}</p>{% endif %}</div>
+</div>
+{% if captain %}
+<details class="customize">
+  <summary>Customise squad</summary>
+  <form method="post" action="/squad/{{ squad.pk }}/customize" data-branding>{% csrf_token %}
+    <label>Team motto<input name="motto" maxlength="60" value="{{ squad.profile.motto }}"></label>
+    <label hidden>Team logo · PNG, JPEG or WebP, up to 4 MB<input type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <input type="hidden" name="pixels">
+    <canvas width="128" height="128" hidden aria-label="New logo preview"></canvas>
+    {% if squad.logo_pixels %}<label><input type="checkbox" name="remove"> Remove current logo</label>{% endif %}
+    <span role="status"></span><button class="accent">Save changes</button>
+  </form>
+</details>
+{% endif %}
+{% if squad.ready %}
+<ul class="lineup-strip" aria-label="Squad lineup">
+  {% for person in squad.lineup %}
+  <li><b>{{ person.name|slice:":2"|upper }}</b><span>{{ person.name }}</span>
+    <small>{% if forloop.first %}Captain{% elif person.member_id %}Joined{% elif person.invitation_url %}Invited{% else %}On roster{% endif %}</small>
+  </li>
+  {% endfor %}
+</ul>
+{% if squad.has_certificate %}<a class="certificate-link" href="/squad/{{ squad.pk }}/certificate">Squad certificate ↗</a>{% endif %}
+{% endif %}

@@ -102,6 +102,22 @@ async function renderCard(tools, button) {
     label('TEAM  ' + id, 1260, 28);
     drawCode(ctx, new URL(pass, location.origin).href);
     label('PRIVATE   /   SHOW AT CHECK-IN', 1842, 26);
+  } else if (button.hasAttribute('data-story')) {
+    const face = tools.closest('.pass-face');
+    const crest = face.querySelector('[data-crest]');
+    const motto = face.querySelector('.squad-heading p')?.textContent || '';
+    const nickname = tools.querySelector('.story-name input').value.trim();
+    if (crest) {
+      ctx.fillStyle = '#100f0ee6';
+      ctx.fillRect(450,738,180,180);
+      ctx.drawImage(crest,460,748,160,160);
+    }
+    label(game.toUpperCase() + '   /   SQUAD', 981, 36);
+    nameBlock(ctx, team, 1025, 286, 130);
+    if (nickname) nameBlock(ctx, nickname, 1320, 130, 70);
+    if (motto) nameBlock(ctx, motto, 1460, 100, 38);
+    title('SEE YOU IN THE ARENA', 1625, 70);
+    label('29–31 JAN 2027   /   PUNE', 1720, 36);
   } else {
     title(game.toUpperCase(), 980, 82);
     nameBlock(ctx, team, 1050, 340, 134);
@@ -115,12 +131,12 @@ async function renderCard(tools, button) {
 for (const tools of document.querySelectorAll('.card-tools')) {
   tools.hidden = false;
   tools.addEventListener('click', async event => {
-    const button = event.target.closest('[data-reveal],[data-pass]');
+    const button = event.target.closest('[data-reveal],[data-pass],[data-story]');
     if (!button) return;
     clearPreview();
     const task = current;
     const pass = button.dataset.pass;
-    preview.querySelector('h2').textContent = pass ? 'Player pass' : 'Squad reveal';
+    preview.querySelector('h2').textContent = pass ? 'Player pass' : button.hasAttribute('data-story') ? 'Instagram Story' : 'Squad reveal';
     status.textContent = 'Preparing your card…';
     preview.showModal();
     try {

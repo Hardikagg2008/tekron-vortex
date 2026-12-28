@@ -1,7 +1,7 @@
 {% load tz %}
 <section class="player-strip" aria-label="Player profile">
   <div class="callsign" aria-hidden="true">{{ player_name|slice:":2"|upper }}</div>
-  <div class="player-id"><strong>{{ player_name }}</strong>
+  <div class="player-id"><strong>{{ player_name }}</strong><span class="vortex-id">Vortex ID · {{ vortex_id }}</span>
     {% if account.verified %}<span>✓ Email verified</span>{% elif email_enabled %}<a href="/verify-email">Verify email →</a>{% endif %}
   </div>
   <dl>
@@ -20,10 +20,10 @@
       <div class="pass-tools">
         <span class="eyebrow">Squad pass &nbsp; / &nbsp; {{ r.tournament.get_game_display|default:"Vortex" }}</span>
         {% if r.status == 'confirmed' or r.status == 'approved' %}
-          <span class="status ready">✓ Match ready</span>
+          <span class="status ready">{% if r.ended %}Event finished{% else %}✓ Match ready{% endif %}</span>
         {% else %}<span class="status">{{ r.status|capfirst }}</span>{% endif %}
       </div>
-      <h2>{{ r.team }}</h2>
+      {% include "league/squad_hub.html" with squad=r captain=True %}
       <div>{{ r.tournament.name }}</div>
       <small>{% if r.tournament.game %}29–31 Jan 2027 · Pune{% else %}{{ r.tournament.starts|timezone:"Asia/Kolkata" }} IST{% endif %}</small>
       <ol class="squad-progress" aria-label="Squad progress">
@@ -38,7 +38,7 @@
       {% endif %}
     </div>
     <div class="pass-private">
-      {% if r.tournament.announcement %}<p class="bulletin"><strong>Organizer update</strong>{{ r.tournament.announcement|linebreaksbr }}</p>{% endif %}
+      {% include "league/fixture_hub.html" with squad=r %}
       {% if r.status == 'confirmed' or r.status == 'approved' %}
         {% if r.tournament.match_info %}<details><summary>Private match details</summary><p>{{ r.tournament.match_info|linebreaksbr }}</p></details>{% endif %}
       {% endif %}
@@ -72,14 +72,14 @@
   <article class="squad-pass {{ player.tournament.game }}">
     <div class="pass-face">
       <div class="eyebrow">Teammate / {{ player.tournament.get_game_display }}</div>
-      <h2>{{ player.registration.team }}</h2>
+      {% include "league/squad_hub.html" with squad=player.registration captain=False %}
       <strong>{{ player.name }}</strong> · {{ player.registration.status|capfirst }}
       {% if player.registration.status == 'confirmed' or player.registration.status == 'approved' %}
         {% include "league/card_tools.html" with squad=player.registration member=player %}
       {% endif %}
     </div>
     <div class="pass-private">
-      {% if player.tournament.announcement %}<p>{{ player.tournament.announcement|linebreaksbr }}</p>{% endif %}
+      {% include "league/fixture_hub.html" with squad=player.registration %}
       {% if player.registration.status == 'confirmed' or player.registration.status == 'approved' %}
         {% if player.tournament.match_info %}<details><summary>Private match details</summary><p>{{ player.tournament.match_info|linebreaksbr }}</p></details>{% endif %}
       {% endif %}

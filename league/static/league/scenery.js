@@ -75,7 +75,7 @@ buttons.forEach((button, index) => {
   button.addEventListener('click', () => select(index));
 });
 controls.hidden = false;
-select(0);
+select(Math.max(0, buttons.findIndex(button => button.dataset.game === document.documentElement.dataset.theme)));
 
 // Keep pointer motion on primary actions, away from form and menu controls.
 const magnets = document.querySelectorAll('.cinema-copy .actions .accent, .lineup a.accent, .enlist a.accent');

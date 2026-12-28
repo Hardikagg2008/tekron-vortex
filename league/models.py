@@ -135,3 +135,11 @@ class Audit(models.Model):
 
 class SheetRow(models.Model):
     registration = models.OneToOneField(Registration,on_delete=models.PROTECT)
+
+
+class SquadProfile(models.Model):
+    registration = models.OneToOneField(Registration, related_name="profile", on_delete=models.CASCADE)
+    motto = models.CharField(max_length=60, blank=True)
+    # Fixed-size RGBA pixels only. Never store or serve the original upload.
+    logo = models.BinaryField(blank=True, default=bytes)
+    certificate_released = models.BooleanField(default=False)

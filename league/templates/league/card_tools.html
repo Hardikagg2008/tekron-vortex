@@ -3,6 +3,9 @@
 <div class="card-tools" hidden data-team="{{ squad.team }}" data-game="{{ squad.tournament.get_game_display }}"
      data-art="{% static 'league/' %}{{ squad.tournament.game }}.jpg" data-id="{{ squad.pk }}">
   <button type="button" class="accent" data-reveal>Squad reveal</button>
+  <label class="story-name">Story display name (optional)<input maxlength="32" placeholder="Public nickname" autocomplete="off"></label>
+  <button type="button" data-story>Create Instagram Story</button>
+  <small>Public card · Includes squad branding and your optional nickname. No UIDs or QR codes.</small>
   <details>
     <summary>Player passes</summary>
     <p>Keep these QR codes private. Show your pass to an organizer at check-in.</p>

@@ -15,6 +15,7 @@ from django.http import HttpResponse, JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
+from .command import prepare_squad
 from .models import *
 from .services import *
 
@@ -318,13 +319,17 @@ def register(request,game,mode):
 @authenticated
 @never_cache
 def dashboard(request):
-    regs = list(Registration.objects.filter(user=request.user).select_related("tournament")
+    regs = list(Registration.objects.filter(user=request.user).select_related("tournament", "profile")
                 .prefetch_related(Prefetch("players", queryset=Player.objects.order_by("pk"))).order_by("-created"))
-    memberships = list(Player.objects.filter(member=request.user).select_related("registration", "tournament"))
+    memberships = list(Player.objects.filter(member=request.user).select_related(
+        "registration__profile", "registration__tournament", "tournament"
+    ).prefetch_related(Prefetch("registration__players", queryset=Player.objects.order_by("pk"))))
+    for squad in regs + [player.registration for player in memberships]:
+        prepare_squad(squad)
     for r in regs:
         r.can_invite = r.status in ("confirmed", "approved") and r.tournament.ends > timezone.now()
     ready = sum(r.status in ("confirmed", "approved") for r in regs)
-    return page(request, "Player dashboard", account=Account.objects.filter(user=request.user).first(),
+    return page(request, "Vortex Command Centre", vortex_id=f"VTX-{request.user.pk:06d}", account=Account.objects.filter(user=request.user).first(),
                 regs=regs, memberships=memberships, ready_count=ready,
                 player_name=request.user.first_name or request.user.username.partition("@")[0])
 
@@ -421,11 +426,15 @@ def admin_regs(request):
         if status not in ("approved","rejected","confirmed"): return HttpResponse(status=400)
         team=request.POST.get("team","").strip()
         if team: reg.team=team[:100]
+        if reg.tournament.ends <= timezone.now() and "certificate" in request.POST:
+            SquadProfile.objects.update_or_create(registration=reg, defaults={
+                "certificate_released": request.POST["certificate"] == "release" and status in ("approved", "confirmed")
+            })
         reg.status=status; reg.save(); audit(request.user,f"Registration {reg.pk}: {status}")
         enqueue("sheets",{"registration":str(reg.pk)})
         return redirect("/admin/registrations")
-    regs=Registration.objects.select_related("tournament").filter(team__icontains=request.GET.get("q",""))
-    return page(request,"Registrations",regs=regs,admin_regs=True)
+    regs=Registration.objects.select_related("tournament","profile").filter(team__icontains=request.GET.get("q",""))
+    return page(request,"Registrations",regs=regs,admin_regs=True,now=timezone.now())
 
 @admin("view_tournament")
 @timezone.override("Asia/Kolkata")

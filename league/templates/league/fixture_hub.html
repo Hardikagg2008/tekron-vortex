@@ -1,0 +1,24 @@
+{% load tz %}
+{% if squad.ready %}
+<div class="player-notice" data-player-notice="{{ squad.tournament_id }}" aria-live="polite" {% if not squad.tournament.announcement %}hidden{% endif %}>
+  <strong>Organizer update</strong><p>{{ squad.tournament.announcement }}</p>
+</div>
+{% endif %}
+<section class="fixture-hub">
+  <h3>Tournament schedule</h3>
+  {% for fixture in squad.fixtures %}
+    <div class="hub-slot" data-kickoff="{{ fixture.start|date:'c' }}" data-finish="{{ fixture.end|date:'c' }}">
+      <span>{{ fixture.status }}</span>
+      <strong>{{ fixture.stage }} · {{ fixture.match }}</strong>
+      <time>{{ fixture.start|timezone:"Asia/Kolkata"|date:"j M, H:i" }}–{{ fixture.end|timezone:"Asia/Kolkata"|date:"H:i" }} IST</time>
+      <a target="_blank" rel="noopener noreferrer" href="{{ fixture.calendar }}" {% if fixture.status == "Past" %}hidden{% endif %}>Add to Google Calendar ↗</a>
+    </div>
+  {% empty %}<p>Match times will appear here once published.</p>{% endfor %}
+  <details data-history hidden><summary>Match history</summary></details>
+  {% if squad.tournament.standing_rows %}
+  <details><summary>Tournament standings</summary>
+    <ol>{% for rank, team, score in squad.tournament.standing_rows %}<li><span>#{{ rank }} · {{ team }}</span> <strong>{{ score }}</strong></li>{% endfor %}</ol>
+  </details>
+  {% endif %}
+  <a href="/matches#event-{{ squad.tournament_id }}">Fixtures &amp; results ↗</a>
+</section>

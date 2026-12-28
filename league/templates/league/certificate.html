@@ -1,0 +1,14 @@
+{% load static tz %}<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Squad certificate · TEKRON 3.0</title>
+<link rel="stylesheet" href="{% static 'league/command.css' %}?v=1">
+</head><body class="certificate-page">
+<main><div>{% include "league/wordmark.html" %}</div>
+<p>Vortex Club · Pune</p><h1>Certificate of participation</h1>
+<p>Presented to</p><h2>{{ squad.team }}</h2>
+<p>for participating in {{ squad.tournament.name }}</p>
+<strong>{{ squad.tournament.ends|timezone:'Asia/Kolkata'|date:'j F Y' }}</strong></main>
+<nav><a href="/dashboard">Back to dashboard</a><button type="button" data-print>Print or save PDF</button></nav>
+<script defer src="{% static 'league/command.js' %}?v=1"></script></body></html>

@@ -1,3 +1,8 @@
+{% load static %}
+<link rel="manifest" href="{% static 'league/manifest.webmanifest' %}">
+<link rel="apple-touch-icon" href="{% static 'league/icon-192.png' %}">
+<link rel="stylesheet" href="{% static 'league/command.css' %}?v=1">
+<script defer src="{% static 'league/command.js' %}?v=1"></script>
 {% with summary="Free entry for BGMI, Free Fire and Real Cricket at TEKRON 3.0. Join Vortex Club at Ajeenkya DY Patil University, Pune, 29–31 January 2027." %}
 <meta name="description" content="{{ summary }}">
 <meta name="theme-color" content="#100f0e">

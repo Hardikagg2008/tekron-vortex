@@ -1,9 +1,10 @@
 {% load static tz %}<!doctype html><html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 {% include "league/meta.html" %}
 <title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/jpeg" href="{% static 'league/tekron-clock.jpg' %}"><link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=53"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=56">
-<script defer src="{% static 'league/festival.js' %}?v=43"></script></head><body class="{% if fields or verify %}access{% if request.path == '/signup' %} signup{% endif %}{% elif request.path == '/rules' %}rulebook{% endif %}">
+<script defer src="{% static 'league/festival.js' %}?v=43"></script></head><body class="{% if request.path == '/dashboard' %}command-centre{% elif fields or verify %}access{% if request.path == '/signup' %} signup{% endif %}{% elif request.path == '/rules' %}rulebook{% endif %}">
 {% include "league/header.html" %}
 <main class="editorial">
+{% if public_page and request.path != "/matches" or request.path == "/dashboard" %}<aside class="live-feed" aria-label="Public announcements" aria-live="polite" hidden></aside>{% endif %}
 {% if request.user.is_staff %}{% if request.path == '/admin' or request.path == '/admin/registrations' or request.path == '/admin/tournaments' %}<nav class="admin-nav" aria-label="Organizer console"><a href="/admin">Overview</a><a href="/admin/tournaments">Tournaments</a><a href="/admin/registrations">Registrations</a></nav>{% endif %}{% endif %}
 {% for message in messages %}
 {% if message.extra_tags == "squad-created" %}
@@ -78,9 +79,10 @@
   <img hidden alt="">
   <a class="accent" hidden download>Download PNG</a>
 </dialog>
-<script type="module" src="{% static 'league/cards.js' %}?v=1"></script>
+<script type="module" src="{% static 'league/cards.js' %}?v=2"></script>
 {% else %}
-<section class="grid">{% for r in regs %}<article class="card"><h2>{{ r.team }}</h2><p>{{ r.tournament.name }} · {{ r.status }}</p><p>Team ID · {{ r.pk }}</p>{% for p in r.players.all %}<p>{{ p.name }} · {{ p.uid }}</p>{% endfor %}<p>{% if r.tournament.game %}Fest · 29–31 Jan 2027{% else %}{{ r.tournament.starts|timezone:"Asia/Kolkata" }} IST{% endif %}</p>{% if r.status == "confirmed" or r.status == "approved" %}<p>{{ r.tournament.match_info }}</p>{% endif %}<p>{{ r.tournament.announcement }}</p>{% if admin_regs %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ r.pk }}"><input name="team" value="{{ r.team }}" required><select name="status"><option>approved</option><option>rejected</option><option>confirmed</option></select><button>Update</button></form>{% endif %}</article>{% endfor %}</section>
+<section class="grid">{% for r in regs %}<article class="card"><h2>{{ r.team }}</h2><p>{{ r.tournament.name }} · {{ r.status }}</p><p>Team ID · {{ r.pk }}</p>{% for p in r.players.all %}<p>{{ p.name }} · {{ p.uid }}</p>{% endfor %}<p>{% if r.tournament.game %}Fest · 29–31 Jan 2027{% else %}{{ r.tournament.starts|timezone:"Asia/Kolkata" }} IST{% endif %}</p>{% if r.status == "confirmed" or r.status == "approved" %}<p>{{ r.tournament.match_info }}</p>{% endif %}<p>{{ r.tournament.announcement }}</p>{% if admin_regs %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ r.pk }}"><input name="team" value="{{ r.team }}" required><select name="status" required>{% if r.status == "pending" %}<option selected disabled value="">pending</option>{% endif %}<option {% if r.status == "approved" %}selected{% endif %}>approved</option><option {% if r.status == "rejected" %}selected{% endif %}>rejected</option><option {% if r.status == "confirmed" %}selected{% endif %}>confirmed</option></select>
+{% if r.tournament.ends <= now %}<label>Squad participation certificate<select name="certificate"><option value="hold">Withhold</option><option value="release" {% if r.profile.certificate_released %}selected{% endif %}>Release to participants</option></select></label>{% endif %}<button>Update</button></form>{% endif %}</article>{% endfor %}</section>
 {% endif %}
 {% if admin_regs %}<form method="get"><input name="q" placeholder="Search teams"><button>Search</button></form><a href="/admin/export">Export CSV</a>{% endif %}
 {% if summary %}<p>{{ summary }}</p><p><a href="/admin/registrations">Registrations</a> · <a href="/admin/tournaments">Tournaments</a></p>{% endif %}

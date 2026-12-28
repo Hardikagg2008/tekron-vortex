@@ -37,6 +37,7 @@
 <div class="scene-coordinate"><button type="button" id="menu-audio" class="speaker" aria-label="Menu sound" title="Mute sound" aria-pressed="true" hidden>{% include "league/speaker.html" %}</button></div>
 </section>
 <main>
+{% if public_page or request.path == "/dashboard" %}<aside class="live-feed" aria-label="Public announcements" aria-live="polite" hidden></aside>{% endif %}
 <section id="showcase" class="zone">
 <div class="impact"><span><b>150+</b> teams expected</span><span><b>102</b> teams last edition</span>{% if content.highlights %}<a href="#highlights">Festival highlights</a>{% endif %}</div>
 <div class="eyebrow">01 &nbsp; / &nbsp; Three games · One prize pool</div>
@@ -137,6 +138,6 @@
 <div class="scene intro-scene" aria-hidden="true"></div><div class="intro-overlay"><div class="eyebrow" id="intro-stage">Supply drop incoming</div><h2 class="intro-logo" aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</h2></div>
 <button type="button" id="intro-sound" class="speaker" aria-label="Intro sound" aria-pressed="false" hidden>{% include "league/speaker.html" %}</button>
 <button id="skip" type="button" hidden>Skip intro <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.5 10 8 2 13.5ZM12 2.5h1.7v11H12z"/></svg></button></dialog>
-<script type="module" src="{% static 'league/scenery.js' %}?v=56"></script>
+<script type="module" src="{% static 'league/scenery.js' %}?v=57"></script>
 <script type="module" src="{% static 'league/rewards.js' %}?v=47"></script>
 <script type="module" src="{% static 'league/home.js' %}?v=56"></script><script defer src="{% static 'league/ui.js' %}?v=47"></script><script defer src="{% static 'league/scroll.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}?v=49"></script></body></html>
