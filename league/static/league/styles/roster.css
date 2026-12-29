@@ -1,0 +1,327 @@
+.squad-builder {
+  --tone: var(--game-color, #ffbb51);
+  --title: 'Tekron Display', var(--display-face);
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(325px, 1fr);
+  gap: clamp(32px, 5vw, 76px);
+  align-items: start;
+  margin: 12px auto;
+}
+.squad-entry {
+  min-width: 0;
+}
+.entry-step,
+.slot-id,
+.poster-foot,
+.squad-poster li span {
+  font: 700 12px/1.4 var(--numeric-face);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.entry-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--tone);
+}
+.entry-step::before {
+  content: '';
+  width: 30px;
+  height: 10px;
+  transform: skew(-25deg);
+  background: repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 10px);
+}
+.squad-builder .squad-entry h1,
+.squad-builder h2,
+.poster-stamp {
+  font: 400 clamp(46px, 5.3vw, 80px)/1 var(--title);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  margin: 13px 0 26px;
+  color: #fff9eb;
+}
+.squad-builder em {
+  font-style: normal;
+  color: var(--tone);
+}
+.editorial .squad-entry .panel.roster {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  max-width: none;
+}
+.squad-entry .team-setup,
+.squad-entry .roster fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: center;
+}
+.squad-entry .roster label {
+  margin: 0;
+  min-width: 0;
+  display: block;
+  color: #ede6da;
+  font:
+    600 14px/1.4 system-ui,
+    sans-serif;
+  text-transform: none;
+}
+.squad-entry .roster label small {
+  font-size: 13px;
+  color: #bfb5ab;
+}
+.squad-entry .roster :is(input, select) {
+  font:
+    400 16px/1.4 system-ui,
+    sans-serif;
+  color: #fffaf2;
+  letter-spacing: 0;
+  border: 1px solid #ffffff29;
+  border-radius: 7px;
+  padding: 10px 12px;
+  margin: 6px 0 0;
+  background: #100f0f;
+  width: 100%;
+  height: 46px;
+  text-overflow: ellipsis;
+  color-scheme: dark;
+}
+.squad-entry input::placeholder {
+  color: #a59c94;
+}
+.squad-entry .roster :is(input, select):focus {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.squad-entry .roster .roster-head {
+  margin: 32px 0 14px;
+  align-items: center;
+  color: var(--tone);
+  letter-spacing: 0.08em;
+}
+.squad-entry .roster-head h2 {
+  font-size: 29px;
+  margin: 0;
+}
+.squad-entry .players {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+.squad-entry .players fieldset {
+  position: relative;
+  grid-template-columns: 64px repeat(2, minmax(0, 1fr));
+  border-radius: 10px;
+  padding: 14px 16px;
+  border: 1px solid #ffffff19;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--tone) 7%, #171615), #191817 45%);
+}
+.squad-entry .players legend {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.slot-id {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #ccc1b6;
+  text-align: center;
+}
+.slot-id b {
+  display: block;
+  font: 400 39px/1 var(--title);
+  letter-spacing: 0;
+}
+.squad-entry fieldset:first-child .slot-id,
+.squad-entry fieldset:focus-within .slot-id {
+  color: var(--tone);
+}
+.squad-entry fieldset.complete {
+  border-color: color-mix(in srgb, var(--tone) 50%, transparent);
+}
+.squad-entry fieldset.complete .slot-id {
+  color: var(--tone);
+}
+.squad-entry fieldset.duplicate::after {
+  grid-column: 2/-1;
+}
+.squad-entry .roster button.accent {
+  width: 100%;
+  min-height: 52px;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  font-weight: 800;
+}
+.squad-poster {
+  position: sticky;
+  top: 104px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 18px;
+  background: #151312;
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, #211d18);
+  box-shadow: 0 18px 68px color-mix(in srgb, var(--tone) 9%, transparent);
+}
+.squad-poster img {
+  display: block;
+  width: 100%;
+  height: clamp(280px, 28vw, 380px);
+  object-fit: cover;
+  object-position: 52% center;
+  mask-image: linear-gradient(black 46%, #000d 61%, #0004 84%, transparent);
+}
+.bgmi .squad-poster img {
+  object-position: 59% center;
+}
+.poster-stamp {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  font-size: 26px;
+  margin: 0;
+  padding: 18px 22px 42px;
+  background: linear-gradient(#090807cf, transparent);
+}
+.poster-body {
+  position: relative;
+  padding: 0 clamp(18px, 2vw, 30px);
+  margin-top: -86px;
+}
+.poster-body .entry-step {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-shadow: 0 1px 5px #000;
+}
+.poster-body h2 {
+  font-size: clamp(36px, 3.2vw, 48px);
+  margin: 10px 0 18px;
+  overflow-wrap: anywhere;
+}
+.poster-body ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.poster-body li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid #fff2;
+  min-height: 52px;
+  padding: 8px 0;
+  color: #c4bdb3;
+}
+.poster-body li b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 550;
+}
+.poster-body li span,
+.poster-body svg {
+  color: var(--tone);
+}
+.poster-body li i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px dashed #b8aca0;
+  flex: none;
+}
+.poster-body li.ready {
+  color: #fff9ec;
+}
+.poster-body li.ready i {
+  border: none;
+  background: var(--tone);
+  clip-path: polygon(0 52%, 14% 38%, 40% 63%, 87% 13%, 100% 27%, 40% 87%);
+}
+.poster-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  border-top: 1px dashed #ffffff40;
+  padding: 20px 0;
+  color: var(--tone);
+  font-size: 11px;
+}
+@media (max-width: 960px) {
+  .squad-builder {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 710px;
+    gap: 24px;
+  }
+  .squad-poster {
+    position: relative;
+    top: auto;
+  }
+  .squad-entry {
+    position: relative;
+    isolation: isolate;
+  }
+  .squad-entry::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -36px -5% auto;
+    height: 205px;
+    background: var(--illustration) center 25% / cover;
+    mask-image: linear-gradient(black, transparent 97%);
+    opacity: 0.48;
+  }
+  .squad-entry .entry-step {
+    text-shadow: 0 1px 5px #000;
+  }
+  .squad-builder .squad-entry h1 {
+    text-shadow: 0 2px 16px #000;
+    font-size: clamp(33px, 9vw, 60px);
+  }
+}
+@media (max-width: 580px) {
+  .squad-entry .team-setup {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .squad-entry .players fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+  }
+  .slot-id {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+  }
+  .slot-id b {
+    font-size: 24px;
+  }
+  .squad-entry .roster-head h2 {
+    font-size: 24px;
+  }
+  .squad-entry .roster fieldset input {
+    padding-inline: 8px;
+  }
+  .squad-entry fieldset.duplicate::after {
+    grid-column: 1/-1;
+  }
+  .squad-entry .roster label {
+    font-size: 13px;
+  }
+  .squad-entry .roster .roster-head {
+    margin-top: 24px;
+  }
+  .squad-entry output {
+    font-size: 11px;
+  }
+}

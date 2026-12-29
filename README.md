@@ -1,109 +1,74 @@
-# Tekron Vortex Esports
+# TEKRON 3.0 · Vortex Club
 
-Django tournament platform with PostgreSQL, Redis, Celery, a durable database job outbox and server-rendered pages. All event content is managed in the organizer console. The supplied landscape and supply crate are original vector artwork. Replace them with properly licensed battlefield photography or artwork for a photorealistic campaign.
+The esports site for BGMI, Free Fire and Real Cricket at Newton School of Technology, Ajeenkya DY Patil University, Pune. The festival runs **29–31 January 2027**. Registration is free.
 
-## Temporary registration without email
+Players can explore tournaments, register a squad, manage invitations and view their passes. The Match Centre shows published fixtures, results and standings. Organizers manage tournaments and registrations through the staff console.
 
-`EMAIL_ENABLED=0` is the default. Players sign up with an email and password and continue directly to registration. The address remains unverified. Share invitation links privately because the link and matching UID are the proof of access. Email confirmation, self-service password resets and verification are paused. Existing verified staff retain access. New organizers still require verified accounts, including superusers.
+## Run locally
 
-Set `EMAIL_ENABLED=1` on web and workers after configuring SMTP and Celery. Restart both. Unverified players will need to verify before registering or accepting invites. Check any previously queued email jobs before restarting delivery. The email setup instructions below apply when enabled.
-
-## Local development
-
-Use Python 3.13. Create a virtual environment and install requirements.
+The project targets Python 3.13. Start in a fresh terminal at the repository root. If you already have a working virtual environment, skip the first two commands. These commands use a local SQLite database. Clearing inherited service settings first prevents a local migration from targeting a configured remote database.
 
 ```sh
-python3.13 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-export DEBUG=1
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+unset DATABASE_URL REDIS_URL SECRET_KEY VERCEL VERCEL_URL
+export DEBUG=1 EMAIL_ENABLED=0 PUBLIC_URL=http://127.0.0.1:8000
 .venv/bin/python manage.py migrate
-.venv/bin/python manage.py runserver
+.venv/bin/python manage.py runserver 127.0.0.1:8000
 ```
 
-Open http://localhost:8000. Debug mode uses SQLite and console email unless configured otherwise. SQLite is for UI development only and cannot validate concurrent allocation. To deliver queued email locally, run `.venv/bin/python manage.py shell -c "from league.tasks import drain_jobs; drain_jobs()"` after signup, then open the link printed by the console email backend. Configure Redis and run Celery worker and beat for continuous processing.
+Open [the local site](http://127.0.0.1:8000/). To enable sample slots in eligible local events, stop the server and run `.venv/bin/python manage.py seed_demo` in the same shell. Restart the server afterward. Use fictional players and test UIDs.
 
-## PostgreSQL deployment
+The development server and debug mode are for local use only. Django reads process environment variables directly. Docker Compose loads its own environment file.
 
-Copy .env.example to .env and fill in a randomly generated SECRET_KEY, a database password and the URLs. Generate a key with `python3 -c 'import secrets; print(secrets.token_urlsafe(64))'`. Compose also needs POSTGRES_PASSWORD in .env matching the password in DATABASE_URL. Use URL-encoded credentials in URLs.
+## Check a change
+
+In the same local environment, install Ruff once with `.venv/bin/python -m pip install ruff==0.17.8`.
 
 ```sh
-docker compose up -d --build postgres redis
-docker compose run --rm web python manage.py migrate
-docker compose run --rm web python manage.py collectstatic --noinput
-docker compose up -d --build
+.venv/bin/ruff check .
+.venv/bin/ruff format --check .
+.venv/bin/python manage.py makemigrations --check --dry-run
+.venv/bin/python manage.py test
+git diff --check
 ```
 
-Compose mounts a shared staticdata volume at /app/staticfiles for web and the collection command. For other deployments, collect static files into the image or a shared volume before starting web processes. Terminate TLS at a trusted reverse proxy, set PUBLIC_URL, ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS, and restrict direct access to application ports. Only trust forwarded HTTPS headers from that proxy. Keep secrets in a managed secret store. Use managed PostgreSQL backups, Redis persistence and private networking.
+Use `.venv/bin/ruff format .` to apply formatting. SQLite skips the concurrent registration test. Run that test against an isolated PostgreSQL test database. Keep load tests on dedicated infrastructure with synthetic accounts and a test mail sink. Never point test tools at the live event.
 
-## Administrator provisioning
+## Working on the site
 
-Create an ordinary account through signup and verify the email link. An operator with server access can grant individual permissions with the following command. Each administrator uses their own account. There is no default administrator password.
+| Area | Where to start |
+| --- | --- |
+| Page styles and scripts | [Styles](league/templates/league/styles.html) and [scripts](league/templates/league/scripts.html) control which files each page loads. |
+| Artwork and animation | [Frontend assets](league/static/league/) include WebP scenes in `artwork/`, high-resolution card images and the intro modules. |
+| Public content | Follow the [publishing guide](league/PUBLISHING.md) for approved images, links and partner details. |
+| Registration | [Models](league/models.py) define the roster and [services](league/services.py) handle registration. |
+| Deployment | See the [Vercel guide](VERCEL.md) or the [Compose configuration](compose.yaml). |
 
-```sh
-docker compose run --rm web python manage.py provision_admin organizer@example.com view_tournament change_tournament view_registration change_registration
-```
+Django serves the frontend directly without a JavaScript build step. Keep original or licensed media in the public asset folders. Everything served as a static file is public.
 
-Permissions are replaced by the command. Staff can sign in at /login and open /admin. Use least privilege. For a trusted full-access operator, run `python manage.py createsuperuser` with the same lowercase email address for username and email. Sign in at /login, select **Send verification email**, and confirm the link in the mailbox. The worker must be running to deliver the message. Verification creates the missing league account and unlocks /admin. Public signup never grants staff privileges. Admin actions are recorded in Audit. MFA is not implemented. Use an identity-aware proxy for additional administrator protection.
+## Before deployment
 
-## External services
+1. Give development, preview and production separate credentials and databases. Use [the environment template](.env.example) for variable names. Set actual values in the hosting provider’s secret settings. Keep service account files outside the repository and container build context.
+2. Disable debug mode, generate a unique production secret key and restrict allowed hosts and trusted origins to the domains in use. Set the HTTPS public URL. Configure a trusted proxy to replace forwarded headers and prevent direct access to the application port.
+3. Confirm the target database and a recent, restorable backup before running migrations. Review the migration plan. Run `python manage.py check --deploy` with production settings and resolve warnings. Apply approved migrations before serving code that depends on them.
+4. Collect static files during the build or release. Check the homepage, sign-in and tournament pages after deployment. Monitor errors and background job failures without logging credentials or player details.
 
-- SMTP host, port, username, password and verified sender are required for real verification and reset links. Links expire after 30 minutes and are single-use. Email verification confirms mailbox access.
-- For Sheets, set SHEET_ID and GOOGLE_APPLICATION_CREDENTIALS to a securely mounted service account JSON file path. Enable Sheets API and share the spreadsheet with the service account as editor. Create a tab named Registrations with headers ID, Tournament, Team, Email, Status. The worker writes stable rows and retries failures. The admin console shows job status and permits retry. Do not sort or insert rows in the managed tab. Use a separate tab for reporting.
-- Use licensed images on a CDN for event banners. The included SVG is original artwork. Configure CDN caching for static assets and disable caching of authenticated responses.
+For Docker Compose, configure a private environment file using the template. Set the database service password separately and use its URL-encoded equivalent in the connection string. Run migrations and static collection with the web service before starting the application. Keep the database and Redis on private networks.
 
-## Data and operations
+Email delivery and Sheets sync need a worker and scheduler with a shared broker. Leave unused integrations unconfigured. Verify delivery in staging before relying on an integration.
 
-PostgreSQL owns registration state. A row lock on the tournament serializes slot allocation. Database constraints protect account, email and UID uniqueness per event. A rejected registration retains its reservation and UID to prevent repeat entry.
+## Accounts and privacy
 
-The database outbox is committed with each registration. Celery beat schedules worker polling every five seconds. Workers claim jobs using PostgreSQL SKIP LOCKED and leases. Delivery is at least once. Email can be delivered twice after a worker crash. Sheets writes are repeatable. Monitor /health, worker queue depth, failed Job rows, database locks, connection usage, gateway errors and application logs. Send stdout and stderr to a centralized logging service. Set alerts on failures and backlog. Each web process owns a bounded database pool. Size DB_POOL_SIZE against the total number of processes and database connection limits. Scale web replicas and workers independently.
+- Email verification is optional and disabled by default. An unverified address is not proof of identity. Email-based password resets are unavailable while delivery is disabled. Review pending deliveries before enabling email.
+- Grant staff access only to verified individual accounts. Review the required permissions before changing a role. Provisioning replaces direct permissions. Protect organizer access with MFA through the access provider.
+- Keep player UIDs, registration exports, QR passes, invitation links, verification links and private match details out of public posts, logs and screenshots. Share invitations directly with the intended player.
+- Before pushing, review `git status --short` and `git diff --cached` locally. Check for accidental exports, environment files, tokens and private keys. Ignore rules do not protect files already tracked by Git.
 
-## Tests
+## Reporting a security issue
 
-```sh
-DEBUG=1 .venv/bin/python manage.py test
-```
+Contact the maintainers privately. Use GitHub’s **Report a vulnerability** option if available. Include the affected feature, expected behaviour and a redacted example. Do not post working credentials, private player data or exploit details in a public issue.
 
-Run against a dedicated PostgreSQL database with DATABASE_URL set to exercise the threaded slot allocation test. The suite covers duplicate UIDs, verification tokens, access control and queue retries. SQLite skips the row-lock test. Never point tests at production.
+If a real credential is exposed, revoke or rotate it immediately with its provider. Update affected deployments and review access logs. Removing the text from the latest commit alone leaves earlier copies accessible.
 
-## Load testing
-
-Install k6 separately. Use an isolated PostgreSQL and Redis deployment with an email sink and a fresh database. Rate limits apply per source IP. On the isolated test deployment only, set ISOLATED_LOAD_TEST=1 and LOAD_TEST_RATE_MULTIPLIER=500 before starting web processes. Production limits should remain enabled.
-
-```sh
-export ALLOW_LOAD_SEED=1
-export LOAD_PASSWORD='temporary-long-test-password'
-export USERS_FILE=/tmp/bgmi-load-users.json
-.venv/bin/python manage.py load_seed
-k6 run -e BASE=http://localhost:8000 -e EVENT=1 -e USERS_FILE=$USERS_FILE load/registration.js
-k6 run -e BASE=http://localhost:8000 -e RUN=unique-run-id -e LOAD_PASSWORD=$LOAD_PASSWORD load/accounts.js
-```
-
-Use the event ID printed by the seed command. Run the registration scenario as a single opening burst and inspect checks and HTTP failures alongside p95 latency. The account scenario measures verification-link requests through signup and queue delivery. Inspect worker throughput and email sink delivery separately. Remove the temporary credentials file securely afterward. The registration loop repeats and therefore exercises idempotency after the first attempt. The scripts use 2,000 virtual users.
-
-No 2,000-user production capacity claim has been established. Run these tests against the intended infrastructure before opening registration. Watch PostgreSQL lock wait times, Argon2 CPU and memory, connection pool saturation, queue lag and Redis latency. Scale web replicas for CPU pressure, tune database pools for available connections and add workers for queue lag. A single hot tournament row serializes reservations and may be the limiting factor.
-
-Run `DEBUG=1 .venv/bin/python manage.py seed_demo` to enable 10 free squad slots each for BGMI and Free Fire in local SQLite. This leaves production capacity unchanged.
-
-## Cinematic interface
-
-The homepage loads a local Three.js renderer on demand. Procedural geometry, surface grain, lighting and smoke are generated in the browser. A static SVG is available when WebGL or motion is unavailable. Three.js is vendored under its MIT license in league/static/league/vendor. Intro playback is limited to once per browser session and can be replayed or skipped.
-
-## Cinematic homepage and deployment
-
-The homepage uses an original procedural Three.js crate, city geometry, lighting and particle effects. Original SVG skyline and podium art provide lightweight static scenery. Event banners can be supplied through the organizer console. No third-party game artwork is bundled. The six-second intro plays once per browser session, with manual replay and a reduced-motion fallback. The scene loads only on the homepage.
-
-Run `DEBUG=1 python manage.py test` and `DEBUG=1 python manage.py collectstatic --noinput` before deployment. Existing Docker and Vercel instructions remain in this README and VERCEL.md. Vercel requires a separately hosted worker and scheduler for email and Sheets jobs. Run database migrations before starting the application.
-
-### Local performance observations
-
-A read-only homepage benchmark against the Django development server and SQLite used 2,000 requests with eight client threads. All 2,000 succeeded in 2.51 seconds, approximately 795 requests/second, with 9.9 ms median and 13.0 ms p95 latency. A 64-thread attempt produced connection resets and is unsuitable for capacity estimation. These measurements exclude browser rendering, login and registration. They do not establish support for 2,000 concurrent active users.
-
-For production capacity validation, run the k6 scenarios in `load/` against an isolated PostgreSQL/Redis deployment with the intended worker and web topology. Observe database lock waits, pool saturation, CPU and queue lag. Use the documented test-only rate-limit override. Test on representative GPUs for 60 FPS validation.
-
-### Optional cinematic video
-
-The procedural Three.js scene is the default. To use licensed or original video for the homepage background, place optimized WebM and/or MP4 files in a Django static directory and set `CINEMA_VIDEO_WEBM` and/or `CINEMA_VIDEO_MP4` to their static-relative paths. Set `CINEMA_POSTER` to a matching static-relative poster path. For example, use `league/media/arena.webm`, `league/media/arena.mp4` and `league/media/arena.jpg`. Run collectstatic after adding assets.
-
-Video is muted, inline and looping. Playback pauses offscreen or in a hidden tab. If playback fails or reduced motion is enabled, the site uses the procedural scene or static artwork. The intro remains a separate procedural sequence. No video footage is included. Supply appropriately licensed footage and a compressed poster for a cinematic video deployment.
-
-The six-second intro uses an interpolated camera track, impact dust, hinged lid, independent atmospheric layers and a logo reveal. WebGL context loss falls back to static artwork. Software rendering automatically uses a lower quality setting. The page remains usable without the 3D scene.
+Further reading — [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) and [GitHub secret scanning](https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning).

@@ -1,7 +1,7 @@
 import { setupSound } from './sound.js?v=46';
 import { setupVideo } from './media.js';
 
-const hero = document.querySelector('.hero-scene');
+const hero = document.querySelector('.cinema-hero');
 const dialog = document.querySelector('#intro-dialog');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const weak = Boolean(navigator.connection?.saveData) || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
@@ -12,7 +12,7 @@ const audio = setupSound();
 const enter = dialog.querySelector('#enter-arena');
 const skip = dialog.querySelector('#skip');
 const gate = dialog.querySelector('.arena-gate');
-const loadStory = () => import('./story.js?v=58');
+const loadStory = () => import('./story.js?v=60');
 
 function closeIntro(immediate = false) {
   if (!dialog.open || dialog.classList.contains('leaving')) return;

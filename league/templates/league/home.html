@@ -1,11 +1,13 @@
 {% load static tz %}<!doctype html>
 <html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preload" as="image" href="{% static 'league/valley.webp' %}" fetchpriority="high">
+<link rel="preload" as="image" href="{% static 'league/artwork/valley.webp' %}" fetchpriority="high">
 {% include "league/meta.html" %}
 
 <title>TEKRON 3.0 | BGMI, Free Fire &amp; Real Cricket · Pune</title><link rel="icon" href="{% static 'league/tekron-clock.jpg' %}" type="image/jpeg">
-<link rel="stylesheet" href="{% static 'league/site.css' %}?v=tekron-43"><link rel="stylesheet" href="{% static 'league/cinema.css' %}?v=58"><link rel="stylesheet" href="{% static 'league/festival.css' %}?v=58">
-<script defer src="{% static 'league/festival.js' %}?v=43"></script></head>
+
+{% include 'league/styles.html' with landing=True %}
+<script defer src="{% static 'league/festival.js' %}?v=43"></script>
+</head>
 <body class="cinema-home">{% include "league/header.html" %}
 <div class="cinema-content">
 <section class="cinema-hero" id="introduction" data-scene="bgmi">
@@ -18,8 +20,7 @@
 <div class="scenery stadium" aria-hidden="true"></div>
 <div class="time-shift" aria-hidden="true"></div>
 <div class="scene-light" aria-hidden="true"></div>
-<div class="scene hero-scene" aria-hidden="true"></div><div class="scene-poster" aria-hidden="true"></div>
-<div class="atmosphere-rays" aria-hidden="true"></div><div class="film-grain" aria-hidden="true"></div>
+<div class="film-grain" aria-hidden="true"></div>
 <div class="mist-layer" aria-hidden="true"><i></i><i></i><i></i></div><div class="embers" aria-hidden="true"></div><div class="hero-shade" aria-hidden="true"></div>
 <div class="cinema-copy">
 <div class="eyebrow"><span class="signal"></span> Vortex Club presents &nbsp; · &nbsp; Sponsored by <a href="#partners">KRAFTON</a></div>
@@ -46,7 +47,7 @@
 <div class="lineup">
 {% for e in events %}
 <article class="formation {{ e.game }}" {% if e.accepting_entries %}data-event="{{ e.pk }}"{% endif %}>
-<div class="portrait"><img class="card-art" fetchpriority="low" src="{% static 'league/' %}{{ e.game }}.webp" alt="" loading="lazy" decoding="async"><i aria-hidden="true">0{{ forloop.counter }}</i><b class="air" aria-hidden="true"></b></div>
+<div class="portrait"><img class="card-art" fetchpriority="low" src="{% static 'league/artwork/' %}{{ e.game }}.webp" alt="" loading="lazy" decoding="async"><i aria-hidden="true">0{{ forloop.counter }}</i><b class="air" aria-hidden="true"></b></div>
 <div class="spec"><small>{% if e.mode == "squad" %}Four-player squad{% else %}Coming soon{% endif %}</small>
 <h3>{{ e.get_game_display }}</h3>
 {% if e.accepting_entries %}<a class="event-title" href="/tournament/{{ e.pk }}">Event details</a>{% endif %}
@@ -139,6 +140,5 @@
 <div class="scene intro-scene" aria-hidden="true"></div><div class="intro-overlay"><div class="eyebrow" id="intro-stage">Supply drop incoming</div><h2 class="intro-logo" aria-label="TEKRON 3.0">{% include "league/wordmark.html" %}</h2></div>
 <button type="button" id="intro-sound" class="speaker" aria-label="Intro sound" aria-pressed="false" hidden>{% include "league/speaker.html" %}</button>
 <button id="skip" type="button" hidden>Skip intro <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2.5 10 8 2 13.5ZM12 2.5h1.7v11H12z"/></svg></button></dialog>
-<script type="module" src="{% static 'league/scenery.js' %}?v=58"></script>
-<script type="module" src="{% static 'league/rewards.js' %}?v=47"></script>
-<script type="module" src="{% static 'league/home.js' %}?v=58"></script><script defer src="{% static 'league/ui.js' %}?v=47"></script><script defer src="{% static 'league/scroll.js' %}?v=44"></script><script type="module" src="{% static 'league/matches.js' %}?v=49"></script></body></html>
+{% include 'league/scripts.html' with landing=True %}
+</body></html>

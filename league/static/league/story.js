@@ -7,7 +7,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const tau=Math.PI*2;
 const noise=i=>{const x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x)};
 const layer=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
-const sources=Array.from({length:7},(_,i)=>new URL('./drop-'+i+'.webp',import.meta.url).href);
+const sources=Array.from({length:7},(_,i)=>new URL('./artwork/drop-'+i+'.webp',import.meta.url).href);
 // Use the existing 2D sequence on constrained devices and slow connections.
 function modelModule(weak){
   if(weak || !window.WebGL2RenderingContext || /^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType)) return null;

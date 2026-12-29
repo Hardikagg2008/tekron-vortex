@@ -1,0 +1,175 @@
+/* Full-screen title before the supply drop. */
+.arena-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: #0b0a09;
+}
+.arena-gate::before,
+.arena-gate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.arena-gate::before {
+  background: url('../artwork/valley.webp') center 56% / cover;
+  filter: saturate(0.65) sepia(0.3) brightness(0.56);
+}
+.arena-gate::after {
+  background:
+    radial-gradient(ellipse at 50% 62%, #ff922a20, transparent 52%),
+    radial-gradient(ellipse at center, #08070655 15%, #080706a8 67%, #050505ed),
+    linear-gradient(transparent 58%, #090806ba), url('../grain.svg');
+}
+.gate-content {
+  width: min(84vw, 1000px, 125svh);
+  position: relative;
+  z-index: 1;
+}
+.gate-mark {
+  filter: drop-shadow(0 5px 0 #15090080) drop-shadow(0 12px 28px #0008);
+}
+.gate-credit {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.3em;
+  font:
+    700 clamp(10px, 1.1vw, 15px)/1.3 ui-monospace,
+    monospace;
+  color: #ffd18a;
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  margin: 0 0 clamp(16px, 3.6svh, 42px);
+}
+.gate-credit::before,
+.gate-credit::after {
+  content: '';
+  height: 1px;
+  width: min(9vw, 100px);
+  background: linear-gradient(90deg, transparent, #ffbd57);
+}
+.gate-credit::after {
+  transform: rotate(180deg);
+}
+.cinema-home #intro-dialog #enter-arena {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: clamp(25px, 7svh, 80px);
+  min-height: 52px;
+  padding: 16px clamp(24px, 4.6vw, 62px);
+  border-radius: 5px;
+  border: 1px solid #ffdf99;
+  background: linear-gradient(115deg, #ffcf78, #ffae36);
+  color: #1b1005;
+  font:
+    400 clamp(16px, 1.6vw, 23px)/1.15 'Tekron Display',
+    var(--display-face);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 #ffffff60,
+    0 0 32px #ff990050,
+    0 9px 28px #0006;
+}
+.cinema-home #intro-dialog #enter-arena:is(:hover, :focus-visible) {
+  background: #ffcf78;
+  box-shadow: 0 0 44px #ffac3f91;
+}
+#enter-arena:focus-visible {
+  outline: 2px solid #fff5dd;
+  outline-offset: 6px;
+}
+.gate-status {
+  position: absolute;
+  top: calc(100% + 16px);
+  left: 0;
+  right: 0;
+  color: #fff1d6;
+  font: 600 12px/1.4 system-ui;
+  letter-spacing: 0.08em;
+}
+#intro-dialog.story .arena-gate {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arena-gate {
+    transition:
+      opacity 0.32s,
+      visibility 0s 0.32s;
+  }
+  .arena-gate::before {
+    animation: gate-drift 22s ease-in-out infinite alternate;
+  }
+  .gate-content {
+    animation: gate-in 0.65s ease-out both;
+  }
+  .gate-sparks,
+  .gate-sparks::after {
+    position: absolute;
+    inset: -25% 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 20% 35%, #ffeaad 0 1px, transparent 2px) 0 0/193px 227px,
+      radial-gradient(circle at 65% 78%, #ff9322 0 1px, transparent 2px) 0 0/277px 181px;
+    mask-image: linear-gradient(transparent 20%, black 65%, transparent);
+    animation: gate-rise 11s linear infinite;
+  }
+  .gate-sparks::after {
+    content: '';
+    background-size:
+      303px 197px,
+      389px 329px;
+    animation-duration: 16s;
+  }
+  @keyframes gate-drift {
+    to {
+      transform: scale(1.08);
+    }
+  }
+  @keyframes gate-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes gate-rise {
+    0% {
+      opacity: 0;
+      transform: translate(-2%, 18%);
+    }
+    30%,
+    65% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(3%, -15%);
+    }
+  }
+}
+@media (max-height: 450px) {
+  .gate-content {
+    width: min(70vw, 108svh);
+  }
+  .cinema-home #intro-dialog #enter-arena {
+    min-height: 44px;
+    padding-block: 10px;
+    margin-top: 20px;
+  }
+  .gate-status {
+    top: calc(100% + 6px);
+  }
+}

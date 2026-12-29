@@ -1,8 +1,10 @@
 import uuid
-from django.utils import timezone
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
+
 
 class Tournament(models.Model):
     name = models.CharField(max_length=160)
@@ -11,20 +13,36 @@ class Tournament(models.Model):
     banner = models.URLField(blank=True)
     starts = models.DateTimeField()
     ends = models.DateTimeField()
-    registration_deadline = models.DateTimeField(blank=True, null=True, help_text="Optional. Registration closes at kickoff if left blank.")
-    public_notice = models.TextField(blank=True, help_text="Visible to everyone in Match Centre. Never include lobby codes.")
-    fixtures = models.TextField(blank=True, help_text="Public. One per line: Round | Match or lobby | Time (IST) or result")
-    standings = models.TextField(blank=True, help_text="Public. One per line: Rank | Team | Score. Apply official penalties and tie rules before publishing.")
+    registration_deadline = models.DateTimeField(
+        blank=True, null=True, help_text="Optional. Registration closes at kickoff if left blank."
+    )
+    public_notice = models.TextField(
+        blank=True, help_text="Visible to everyone in Match Centre. Never include lobby codes."
+    )
+    fixtures = models.TextField(
+        blank=True, help_text="Public. One per line: Round | Match or lobby | Time (IST) or result"
+    )
+    standings = models.TextField(
+        blank=True,
+        help_text="Public. One per line: Rank | Team | Score. Apply official penalties and tie rules before publishing.",
+    )
 
     @property
     def accepting_entries(self):
-        return self.open and self.mode == "squad" and timezone.now() < min(self.starts, self.registration_deadline or self.starts)
+        return (
+            self.open
+            and self.mode == "squad"
+            and timezone.now() < min(self.starts, self.registration_deadline or self.starts)
+        )
 
     @property
     def registration_status(self):
         if self.accepting_entries:
             return "Open" if self.remaining else "Full"
-        if timezone.now() >= min(self.starts, self.registration_deadline or self.starts) or self.allocated:
+        if (
+            timezone.now() >= min(self.starts, self.registration_deadline or self.starts)
+            or self.allocated
+        ):
             return "Closed"
         return "Date to be announced"
 
@@ -46,6 +64,7 @@ class Tournament(models.Model):
     @property
     def schedule_days(self):
         from .timeline import schedule_days
+
         return schedule_days(self)
 
     @property
@@ -54,14 +73,20 @@ class Tournament(models.Model):
 
     @staticmethod
     def _rows(text):
-        return [[part.strip() for part in line.split("|")] for line in text.splitlines() if line.strip()]
+        return [
+            [part.strip() for part in line.split("|")] for line in text.splitlines() if line.strip()
+        ]
 
     prize = models.CharField(max_length=80)
     slots = models.PositiveIntegerField()
     allocated = models.PositiveIntegerField(default=0)
     GAMES = (("bgmi", "BGMI"), ("free-fire", "Free Fire"), ("real-cricket", "Real Cricket"))
     game = models.CharField(max_length=12, choices=GAMES, default="bgmi")
-    mode = models.CharField(max_length=8, choices=[("squad","Squad"),("tba","Format to be announced")], default="squad")
+    mode = models.CharField(
+        max_length=8,
+        choices=[("squad", "Squad"), ("tba", "Format to be announced")],
+        default="squad",
+    )
 
     @property
     def registration_url(self):
@@ -70,42 +95,64 @@ class Tournament(models.Model):
     open = models.BooleanField(default=False)
     match_info = models.TextField(blank=True)
     announcement = models.TextField(blank=True)
+
     @property
     def remaining(self):
         return self.slots - self.allocated if self.accepting_entries else 0
 
     class Meta:
-        constraints = [models.CheckConstraint(condition=Q(allocated__lte=models.F("slots")), name="slot_capacity")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(allocated__lte=models.F("slots")), name="slot_capacity"
+            )
+        ]
+
 
 class Account(models.Model):
-    user = models.OneToOneField(settings.AUTH_USER_MODEL,on_delete=models.CASCADE)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     verified = models.BooleanField(default=False)
 
+
 class Token(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     digest = models.CharField(max_length=64, unique=True)
     purpose = models.CharField(max_length=12)
     expires = models.DateTimeField()
 
+
 class Registration(models.Model):
-    id = models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
-    tournament = models.ForeignKey(Tournament,on_delete=models.PROTECT)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT)
+    SQUAD_SIZE = 4
+    READY_STATUSES = ("confirmed", "approved")
+    ADMIN_STATUSES = ("approved", "rejected", "confirmed")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tournament = models.ForeignKey(Tournament, on_delete=models.PROTECT)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     email = models.EmailField()
     team = models.CharField(max_length=100)
-    status = models.CharField(max_length=12,default="pending")
+    status = models.CharField(max_length=12, default="pending")
     created = models.DateTimeField(auto_now_add=True)
+
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["tournament","user"],name="one_user_per_event"),
-            models.UniqueConstraint(fields=["tournament","email"],name="one_email_per_event")]
+            models.UniqueConstraint(fields=["tournament", "user"], name="one_user_per_event"),
+            models.UniqueConstraint(fields=["tournament", "email"], name="one_email_per_event"),
+        ]
+
+    @property
+    def ready(self):
+        """A confirmed roster keeps its pass and results after the event ends."""
+        return self.status in self.READY_STATUSES
+
 
 class Player(models.Model):
-    registration = models.ForeignKey(Registration,related_name="players",on_delete=models.CASCADE)
-    tournament = models.ForeignKey(Tournament,on_delete=models.PROTECT)
+    registration = models.ForeignKey(Registration, related_name="players", on_delete=models.CASCADE)
+    tournament = models.ForeignKey(Tournament, on_delete=models.PROTECT)
     uid = models.CharField(max_length=20)
     name = models.CharField(max_length=80)
-    member = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
+    )
     invite_key = models.UUIDField(null=True, blank=True, unique=True)
     invite_email = models.EmailField(blank=True)
     invite_expires = models.DateTimeField(null=True, blank=True)
@@ -117,28 +164,35 @@ class Player(models.Model):
         return ""
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["tournament","uid"],name="one_uid_per_event"),
-                       models.UniqueConstraint(fields=["tournament","member"],name="one_member_per_event")]
+        constraints = [
+            models.UniqueConstraint(fields=["tournament", "uid"], name="one_uid_per_event"),
+            models.UniqueConstraint(fields=["tournament", "member"], name="one_member_per_event"),
+        ]
+
 
 class Job(models.Model):
     kind = models.CharField(max_length=20)
     payload = models.JSONField()
-    state = models.CharField(max_length=12,default="pending")
+    state = models.CharField(max_length=12, default="pending")
     attempts = models.PositiveIntegerField(default=0)
     next_run = models.DateTimeField()
     error = models.TextField(blank=True)
 
+
 class Audit(models.Model):
-    actor = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     action = models.CharField(max_length=200)
     created = models.DateTimeField(auto_now_add=True)
 
+
 class SheetRow(models.Model):
-    registration = models.OneToOneField(Registration,on_delete=models.PROTECT)
+    registration = models.OneToOneField(Registration, on_delete=models.PROTECT)
 
 
 class SquadProfile(models.Model):
-    registration = models.OneToOneField(Registration, related_name="profile", on_delete=models.CASCADE)
+    registration = models.OneToOneField(
+        Registration, related_name="profile", on_delete=models.CASCADE
+    )
     motto = models.CharField(max_length=60, blank=True)
     # Fixed-size RGBA pixels only. Never store or serve the original upload.
     logo = models.BinaryField(blank=True, default=bytes)

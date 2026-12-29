@@ -1,0 +1,12 @@
+{% load static %}
+{% if not error_page %}<link rel="stylesheet" href="{% static 'league/styles/command.css' %}">{% endif %}
+<link rel="stylesheet" href="{% static 'league/styles/base.css' %}">
+{% if landing %}<link rel="stylesheet" href="{% static 'league/styles/landing.css' %}">{% endif %}
+<link rel="stylesheet" href="{% static 'league/styles/components.css' %}">
+<link rel="stylesheet" href="{% static 'league/styles/navigation-events.css' %}">
+{% if landing %}<link rel="stylesheet" href="{% static 'league/styles/showcase.css' %}">{% endif %}
+<link rel="stylesheet" href="{% static 'league/styles/festival.css' %}">
+{% if landing %}<link rel="stylesheet" href="{% static 'league/styles/entry.css' %}">{% endif %}
+<link rel="stylesheet" href="{% static 'league/styles/features.css' %}">
+{% if interior %}<link rel="stylesheet" href="{% static 'league/styles/inner.css' %}">{% endif %}
+{% if registration %}<link rel="stylesheet" href="{% static 'league/styles/roster.css' %}">{% endif %}

@@ -1,0 +1,570 @@
+.cinema-home .site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  padding: 12px 4%;
+  display: flex;
+  justify-content: space-between;
+  background: linear-gradient(#08060dfc, #0b0813ec);
+  border-bottom: 1px solid #ffffff16;
+  z-index: 10;
+}
+@media (min-width: 851px) {
+  .cinema-home .site-header nav {
+    background: transparent;
+    border: 0;
+    clip-path: none;
+    padding: 10px 0;
+  }
+  .cinema-home .desktop-account {
+    margin: 0;
+  }
+}
+.cinema-home main {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.cinema-home .cinema-copy {
+  left: 7%;
+  width: min(49%, 660px);
+}
+.cinema-home .cinema-hero {
+  min-height: 670px;
+}
+.cinema-home .signal {
+  background: #ff714a;
+  box-shadow: 0 0 16px #ff5024;
+}
+.timer {
+  display: flex;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.timer span {
+  background: #27193a;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+.zone {
+  width: min(1160px, 86%);
+  margin: auto;
+  padding: clamp(48px, 6vw, 94px) 0;
+  scroll-margin-top: 64px;
+  border-top: 1px solid var(--line);
+}
+.zone h2 {
+  font-size: clamp(38px, 5vw, 78px);
+  letter-spacing: -0.055em;
+  line-height: 1.02;
+  margin: 16px 0 36px;
+}
+.lineup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 20px;
+}
+.formation {
+  --tint: #c79aff;
+  --pos: 0%;
+  position: relative;
+  border: 1px solid #463454;
+  background: #110d19;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition:
+    transform 0.25s,
+    border-color 0.25s;
+}
+
+.portrait {
+  height: clamp(240px, 24vw, 340px);
+  aspect-ratio: 2/1;
+}
+.spec {
+  margin: -88px 0 0;
+  padding: 0 24px 24px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.spec small {
+  color: #fff;
+  font: 700 12px monospace;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 5px black;
+}
+.spec h3 {
+  font: 900 italic clamp(44px, 4.2vw, 70px)/1 system-ui;
+  letter-spacing: -0.06em;
+  margin: 4px 0 22px;
+}
+.spec p {
+  color: #b8aec9;
+  margin: 2px 0 23px;
+  font-size: 14px;
+}
+.event-title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.stock,
+.payout,
+.fixture {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.stock {
+  margin-top: auto;
+  font-size: 14px;
+}
+.stock span,
+.spec [data-full]:not(.accent) {
+  color: var(--tint);
+}
+.spec progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--tint);
+  margin: 10px 0 20px;
+}
+.spec .accent {
+  text-transform: capitalize;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .formation:hover,
+  .formation:focus-within {
+    transform: perspective(950px) translateY(-5px) rotateX(2deg);
+    border-color: var(--tint);
+  }
+}
+.awards {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  background: radial-gradient(ellipse at 75% 70%, #6b33aa3d, transparent 50%);
+}
+.awards img {
+  width: 100%;
+  height: auto;
+}
+.payout,
+.fixture,
+.zone details {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.payout strong,
+.fixture time,
+.zone details a {
+  color: var(--lavender);
+}
+.payout strong {
+  text-align: right;
+  font-size: clamp(17px, 1.6vw, 26px);
+}
+.fixture b {
+  flex: 1;
+  margin-left: 5%;
+  overflow-wrap: anywhere;
+}
+.zone summary {
+  cursor: pointer;
+  list-style: none;
+  font-weight: 650;
+  font-size: clamp(17px, 1.6vw, 24px);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.zone summary:after {
+  content: '+';
+  color: var(--lavender);
+}
+.zone details[open] summary:after {
+  content: '−';
+}
+.zone details p {
+  color: #cec6de;
+  max-width: 680px;
+}
+.enlist {
+  text-align: center;
+  background: radial-gradient(ellipse at bottom, #6b33aa40, transparent 70%);
+}
+.mobile-join {
+  display: none;
+}
+@media (max-width: 1050px) {
+  .cinema-home .site-header {
+    gap: 10px;
+    padding: 10px 3%;
+  }
+  .cinema-home .brand small {
+    display: none;
+  }
+  .cinema-home .site-header nav {
+    gap: 10px;
+  }
+  .cinema-home .site-header nav a:not(.accent) {
+    letter-spacing: 0.04em;
+  }
+  .cinema-home .desktop-account {
+    gap: 8px;
+  }
+}
+@media (max-width: 850px) {
+  .cinema-home .cinema-copy {
+    left: 5%;
+    width: 58%;
+  }
+  .awards {
+    grid-template-columns: 1fr;
+  }
+  .awards img {
+    max-width: 390px;
+    margin: auto;
+  }
+}
+@media (max-width: 600px) {
+  .cinema-home .cinema-copy {
+    width: 90%;
+    bottom: 35px;
+    top: auto;
+    transform: none;
+  }
+  .cinema-home .cinema-hero {
+    height: auto;
+    min-height: max(700px, 100svh);
+    display: flex;
+    align-items: flex-end;
+  }
+  .cinema-home .cinema-copy {
+    position: relative;
+    bottom: auto;
+    padding: clamp(280px, 41svh, 420px) 0 40px;
+  }
+  .cinema-home .hero-facts {
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .cinema-home .hero-facts > div {
+    padding-left: 7px;
+  }
+  .cinema-home .hero-facts strong {
+    font-size: 13px;
+  }
+  .timer span {
+    padding: 2px 3px;
+  }
+  .cinema-home .scene-coordinate {
+    display: none;
+  }
+  .cinema-copy .actions > * {
+    min-height: 46px;
+  }
+  .zone {
+    width: 90%;
+  }
+  .fixture {
+    display: grid;
+    gap: 5px;
+  }
+  .fixture b {
+    margin: 0;
+    grid-row: 1;
+  }
+  .fixture span {
+    display: none;
+  }
+  .portrait {
+    height: 275px;
+  }
+  .mobile-join.visible {
+    position: fixed;
+    display: flex;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 5%;
+    width: 90%;
+    z-index: 5;
+    box-shadow: 0 0 24px #08060d;
+  }
+  .cinema-home footer {
+    padding-bottom: 90px;
+  }
+}
+
+/* Valley — keep the WebGL plane aligned with the daylight backdrop. */
+.cinema-home .scene canvas {
+  position: absolute;
+  inset: 0;
+}
+.cinema-home .cinema-hero,
+.cinema-home #intro-dialog,
+.cinema-home .sky-layer {
+  background: #304050 url('../artwork/valley.webp') center/cover no-repeat;
+}
+.cinema-home .hero-shade {
+  background:
+    linear-gradient(90deg, #090613f7, #110b22dc 29%, #110b2266 51%, transparent 72%),
+    linear-gradient(0deg, #08060d, transparent 20%, transparent 80%, #0d08175e);
+}
+.cinema-home .intro-overlay {
+  bottom: 0;
+  padding: 48px 12px 22px;
+  background: linear-gradient(transparent, #080610bb);
+  text-shadow: 0 2px 9px #000;
+}
+.cinema-home #intro-stage {
+  color: #fff;
+  letter-spacing: 0.22em;
+}
+.cinema-home .intro-logo {
+  color: #fff;
+  margin: 0;
+  font: italic 950 clamp(24px, 4.4vw, 68px)/1.12 system-ui;
+  letter-spacing: -0.045em;
+}
+.cinema-home .scene-coordinate {
+  color: #fff;
+  text-shadow: 0 2px 6px black;
+}
+@media (max-width: 600px) {
+  .cinema-home .cinema-hero,
+  .cinema-home .sky-layer {
+    background: #08060d;
+  }
+  .cinema-home .hero-shade {
+    background: linear-gradient(0deg, #08060d 0%, transparent 55%);
+  }
+  .cinema-home .cinema-copy {
+    padding-top: clamp(313px, 48svh, 480px);
+  }
+  .cinema-home .intro-overlay {
+    padding-bottom: 9svh;
+  }
+}
+
+/* Keep flight cues below the suspended load and clear of the aircraft. */
+.cinema-home #intro-dialog .intro-overlay {
+  padding: 32px 16px max(18px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #100e0aa8 70%, #0a0807ce);
+}
+.cinema-home #intro-dialog:not(.reveal) .intro-logo {
+  display: none;
+}
+.cinema-home #intro-dialog .intro-overlay::after {
+  content: '';
+  display: block;
+  margin: 10px auto 0;
+  height: 2px;
+  width: min(215px, 50%);
+  background: linear-gradient(90deg, #ffc05f var(--flight, 0%), #ffffff52 0);
+}
+.cinema-home #intro-dialog .intro-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse, transparent 46%, #21150740 100%), url('../grain.svg');
+  opacity: 0.38;
+  mix-blend-mode: multiply;
+}
+.cinema-home #intro-dialog #intro-stage {
+  font:
+    700 11px/1.5 ui-monospace,
+    monospace;
+  letter-spacing: 0.18em;
+}
+.cinema-home .intro-scene canvas {
+  filter: contrast(1.07) saturate(0.91);
+}
+
+/* First-person flare sequence */
+.cinema-home #intro-dialog.story {
+  background: #0b0709;
+}
+.story .intro-scene {
+  overflow: hidden;
+}
+.cinema-home .story .intro-scene canvas {
+  object-fit: cover;
+  object-position: center;
+  filter: none;
+}
+.cinema-home #intro-dialog.story .intro-scene::after {
+  background: radial-gradient(ellipse, transparent 46%, #13090680);
+  mix-blend-mode: normal;
+  opacity: 0.8;
+}
+.cinema-home #intro-dialog.story.fogging .intro-overlay {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+}
+.story.fogging #intro-stage,
+.cinema-home #intro-dialog.story.fogging .intro-overlay::after {
+  display: none;
+}
+.cinema-home #intro-dialog.story .intro-logo {
+  display: block;
+  margin: 0;
+  white-space: nowrap;
+  font: italic 950 min(9vw, 16vh)/1 system-ui;
+  letter-spacing: -0.063em;
+  color: #fff8ef;
+  transform: scale(calc(1.14 - 0.14 * var(--clearing, 0)));
+  filter: blur(calc(16px - 16px * var(--clearing, 0)));
+  opacity: var(--clearing, 0);
+  text-shadow: 0 6px 40px #4b0706;
+  transition: none;
+}
+
+/* Use the landing shot as the backdrop after the smoke clears. */
+.cinema-home {
+  --bg: #100f0e;
+  --surface: #221f1b;
+  --line: #ffffff25;
+  --text: #fffaf1;
+  --primary: #fcaf39;
+  --electric: #ff613b;
+  --lavender: #ffbc55;
+  --muted: #cec5b8;
+}
+.cinema-home #intro-dialog {
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  background: #100f0e;
+}
+html:has(#intro-dialog[open]) {
+  overflow: hidden;
+}
+.cinema-home .site-header {
+  background: linear-gradient(#0c0b0af5, #100e0cbe);
+  backdrop-filter: blur(12px);
+}
+.cinema-home .cinema-hero {
+  background: #0c0b0a;
+  height: 100dvh;
+}
+.cinema-home .sky-layer {
+  background: #100f0e url('../artwork/drop-3.webp') center/cover;
+  transform: translateX(21%);
+  mask-image: linear-gradient(90deg, transparent, #0001 5%, #0008 16%, #000e 27%, #000 33%);
+}
+.cinema-home .mist-layer {
+  background: radial-gradient(ellipse at 73% 8%, #f733161c, transparent 32%);
+}
+/* Feather the scene around the copy without a vertical cutoff. */
+.cinema-home .hero-shade {
+  background:
+    radial-gradient(
+      ellipse 72% 124% at 0% 53%,
+      #0c0b0afa,
+      #0c0b0af2 22%,
+      #0c0b0ad9 42%,
+      #0c0b0aab 54%,
+      #0c0b0a60 68%,
+      #0c0b0a1a 84%,
+      transparent
+    ),
+    linear-gradient(0deg, #100f0e, transparent 19%, transparent 74%, #100e0c99);
+}
+.cinema-home .cinema-copy h1,
+.cinema-home .zone h2 {
+  font-weight: 950;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.055em;
+}
+.cinema-home .cinema-copy h1 {
+  font-size: clamp(55px, min(8.1vw, 14vh), 148px);
+  line-height: 0.9;
+}
+.cinema-home .cinema-copy h1 em {
+  font-style: inherit;
+  color: #ffb440;
+}
+.cinema-home .hero-facts > div {
+  border-color: #ff5a32;
+}
+.cinema-home .timer span {
+  background: #ffffff12;
+}
+.cinema-home .formation {
+  background: #1c1916;
+  border-color: #443c32;
+  border-radius: 4px;
+  --tint: #ffbc55;
+}
+.cinema-home .cinema-copy p,
+.cinema-home .spec p,
+.cinema-home .zone details p {
+  color: #ded7cc;
+}
+.cinema-home .awards,
+.cinema-home .enlist {
+  background: radial-gradient(ellipse at 75% 75%, #ff5c1719, transparent 63%);
+}
+.cinema-home .awards img {
+  filter: sepia(1) saturate(2);
+}
+@media (max-width: 850px) {
+  .js .cinema-home .site-header nav {
+    background: #13110ffb;
+  }
+}
+@media (max-aspect-ratio: 4/5), (max-width: 600px) {
+  .cinema-home .cinema-hero {
+    height: auto;
+    min-height: 100dvh;
+    display: flex;
+    align-items: end;
+  }
+  .cinema-home .sky-layer {
+    transform: none;
+    mask-image: none;
+    background-position: 50% 85%;
+    bottom: 42%;
+  }
+  .cinema-home .hero-shade {
+    background: linear-gradient(0deg, #100f0e 42%, transparent 61%, transparent 82%, #100f0e66);
+  }
+  .cinema-home .cinema-copy {
+    position: relative;
+    width: 90%;
+    left: 5%;
+    top: auto;
+    bottom: auto;
+    transform: none;
+    padding: 44dvh 0 max(36px, env(safe-area-inset-bottom));
+  }
+  .cinema-home .cinema-copy h1 {
+    font-size: clamp(48px, 13vw, 86px);
+    margin: 14px 0;
+  }
+  .cinema-home .scene-coordinate {
+    display: none;
+  }
+  .cinema-home .eyebrow {
+    letter-spacing: 0.11em;
+  }
+}
+
+/* Keep the field clear until the smoke reveal. */
+.cinema-home #intro-dialog .intro-overlay::after,
+.cinema-home #intro-dialog.story #intro-stage {
+  display: none;
+}
+.cinema-home #intro-dialog.story .intro-overlay {
+  background: none;
+  pointer-events: none;
+}

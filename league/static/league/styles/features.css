@@ -1,0 +1,854 @@
+/* Shared identity and navigation */
+.site-header .brand .festival-mark {
+  display: block;
+  width: clamp(126px, 12vw, 170px);
+  height: auto;
+  color: #fff9eb;
+}
+@media (min-width: 851px) {
+  #site-nav .drawer-only {
+    display: none;
+  }
+}
+@media (min-width: 851px) and (max-width: 1040px) {
+  body .site-header .desktop-account {
+    gap: 10px;
+    font-size: 14px;
+  }
+  body .site-header .desktop-account .accent {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  body .site-header .clock-emblem {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 850px) {
+  @media (scripting: enabled) {
+    .site-header #site-nav:not(.open) {
+      display: none;
+    }
+  }
+  .js .site-header #site-nav.open {
+    flex-wrap: nowrap;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #site-nav.open > * {
+    flex-shrink: 0;
+  }
+}
+.arena-gate::before {
+  filter: saturate(0.78) sepia(0.2) brightness(0.72);
+}
+.gate-content .gate-date {
+  font: 700 clamp(12px, 1.2vw, 16px)/1.4 var(--numeric-face);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin: clamp(16px, 3svh, 30px) 0 0;
+  color: #fff1da;
+}
+.cinema-home #intro-dialog #enter-arena {
+  margin-top: clamp(18px, 4svh, 48px);
+}
+@media (max-height: 400px) {
+  .gate-content .gate-date {
+    margin-top: 8px;
+  }
+  .cinema-home #intro-dialog #enter-arena {
+    margin-top: 12px;
+  }
+}
+.cinema-home .cinema-copy .actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.entry-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  font: 700 12px/1.45 var(--numeric-face);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--game-color, #ffcb76);
+  border: 1px solid color-mix(in srgb, currentColor 42%, transparent);
+  border-radius: 6px;
+  padding: 5px 9px;
+  background: #100f0ecc;
+}
+.cinema-home .cinema-copy .scene-selector button[aria-pressed='true'] {
+  text-shadow: 0 0 16px color-mix(in srgb, var(--game-color) 55%, transparent);
+  box-shadow: inset 0 -2px var(--game-color);
+}
+.cinema-home .hero-facts .timer {
+  font-size: 17px;
+}
+@media (max-width: 600px) {
+  .cinema-home .cinema-copy {
+    padding-top: max(200px, 38svh);
+  }
+  .cinema-home .cinema-copy .eyebrow {
+    text-wrap: balance;
+    line-height: 1.55;
+  }
+  .cinema-home .hero-facts .timer {
+    font-size: 14px;
+  }
+  .cinema-home .cinema-copy .actions {
+    gap: 6px;
+  }
+  .cinema-home .cinema-copy .actions .accent {
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 355px) {
+  .cinema-home .hero-facts .timer {
+    font-size: 13px;
+  }
+  .cinema-home .cinema-copy .actions {
+    gap: 0;
+  }
+}
+
+/* Game art fades into a solid reading surface. */
+.cinema-home .lineup .formation {
+  cursor: pointer;
+}
+.cinema-home .lineup .portrait {
+  border: 0;
+}
+.cinema-home .lineup .spec {
+  margin-top: -82px;
+}
+.cinema-home .lineup .spec h3 {
+  margin-bottom: 22px;
+}
+.cinema-home .lineup .spec p {
+  margin: 0 0 20px;
+  background: var(--base);
+}
+.cinema-home .lineup .spec .entry-badge {
+  align-self: center;
+  margin-top: 12px;
+  text-align: center;
+}
+@media (min-width: 601px) and (max-width: 850px) {
+  .cinema-home .lineup .portrait {
+    height: 310px;
+  }
+}
+.cinema-home #partners {
+  padding-block: clamp(36px, 4vw, 64px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .partner-wall .krafton-art::after {
+    background-size:
+      auto,
+      220% 100%;
+    animation: sponsor-light 10s ease-in-out infinite;
+  }
+  @keyframes sponsor-light {
+    0%,
+    65% {
+      background-position:
+        0 0,
+        100% 0;
+    }
+    95%,
+    100% {
+      background-position:
+        0 0,
+        0 0;
+    }
+  }
+}
+#prizes .trophy {
+  background: radial-gradient(ellipse at 50% 38%, #ffbd4e30, transparent 66%);
+}
+#prizes .trophy svg {
+  filter: drop-shadow(0 8px 20px #ffad3826);
+}
+.prize-share {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+/* Player information and tournament pages */
+.crew,
+.venue-panel,
+.event-guide {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+  padding: 0;
+}
+.crew {
+  list-style: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.venue-panel,
+.event-guide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.crew li,
+.venue-panel > div,
+.event-guide .editorial-section,
+.editorial .event-summary,
+.event-page .detail-meta > div {
+  background: linear-gradient(125deg, #ffffff08, transparent 75%), #141310;
+  border: 1px solid #ffffff21;
+  border-radius: 14px;
+  padding: clamp(18px, 2.1vw, 32px);
+  margin: 0;
+  min-width: 0;
+}
+.crew li {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.crew li span {
+  color: #ffc674;
+  font: 700 13px var(--numeric-face);
+  letter-spacing: 0.1em;
+}
+.crew strong,
+.venue-panel strong {
+  font-size: clamp(18px, 1.7vw, 24px);
+  line-height: 1.25;
+  color: #fff8e9;
+}
+.crew-heading,
+.help-links h2,
+.event-page .event-guide h2,
+.editorial .event-summary h2,
+.editorial .scoreboard h2 {
+  font:
+    400 clamp(24px, 2.6vw, 38px)/1.15 'Tekron Display',
+    var(--display-face);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  margin: 16px 0;
+}
+.crew-heading {
+  margin-top: 42px;
+}
+.help-links {
+  margin: 44px 0;
+}
+.help-links a,
+.crew a,
+.venue-panel a {
+  color: #ffcc82;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.help-links a {
+  display: inline-block;
+  padding: 10px 24px 10px 0;
+}
+body.event-page .event-banner {
+  border-radius: 18px;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--game-color) 34%, transparent);
+}
+body.event-page .event-banner h1 {
+  font-family: 'Tekron Display', var(--display-face);
+  max-width: 16ch;
+  line-height: 1.05;
+  margin-bottom: 14px;
+}
+.event-guide ol {
+  line-height: 2;
+  padding-left: 22px;
+}
+.event-page .event-guide :is(.eyebrow, .text-link),
+.event-page .detail-meta strong[data-capacity] {
+  color: var(--game-color);
+}
+.event-page .detail-meta > div {
+  padding: 16px;
+}
+.event-page .detail-meta small {
+  display: block;
+  line-height: 1.5;
+}
+.event-guide .editorial-section p {
+  color: #e4dfd5;
+}
+@media (max-width: 740px) {
+  .crew,
+  .venue-panel,
+  .event-guide {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .crew li {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+  .crew li a {
+    grid-column: 2;
+  }
+  body.event-page .event-banner h1 {
+    font-size: clamp(32px, 8vw, 48px);
+  }
+}
+body.access .editorial .login-panel {
+  border-radius: 16px;
+}
+body.access .login-panel input {
+  border-radius: 9px;
+  font-size: 16px;
+}
+body.access .login-panel input:focus {
+  outline: 2px solid #ffc36c;
+  outline-offset: 2px;
+  box-shadow: 0 0 16px #ffb44615;
+}
+body.access .login-panel label[for='player-password'] {
+  margin-bottom: 10px;
+}
+.password-field {
+  position: relative;
+  margin-bottom: 16px;
+}
+body.access .password-field input {
+  padding-right: 78px;
+  margin: 0;
+  width: 100%;
+}
+body.access .password-field button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  padding: 0 16px;
+  box-shadow: none;
+  background: transparent;
+  color: #ffca76;
+  border: 0;
+  font-size: 14px;
+  translate: none;
+}
+#password-guide.met {
+  color: #96eab5;
+}
+
+/* Festival emblem and previous edition */
+.site-header .clock-emblem,
+.gate-emblem {
+  border-radius: 50%;
+  flex: none;
+  display: block;
+}
+.site-header .clock-emblem {
+  margin-right: 4px;
+}
+.gate-emblem {
+  width: clamp(68px, 13svh, 112px);
+  height: auto;
+  margin: 0 auto clamp(12px, 2svh, 22px);
+  box-shadow:
+    0 0 0 1px #ffcb7966,
+    0 0 34px #ffb44620;
+}
+@media (max-height: 440px) {
+  .gate-emblem {
+    display: none;
+  }
+}
+#highlights .season-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 24px);
+  margin-bottom: 14px;
+}
+#highlights .season-grid article:has(.season-photo) {
+  aspect-ratio: 4/5;
+}
+#highlights .season-caption {
+  padding: 25% 6% 6%;
+}
+#highlights .season-caption h3 {
+  font:
+    400 clamp(20px, 2.1vw, 31px)/1.15 'Tekron Display',
+    var(--display-face);
+  margin: 8px 0 0;
+  text-transform: uppercase;
+}
+.gallery-credit {
+  color: #c5bdb2;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  #highlights .season-grid {
+    grid-template-columns: repeat(3, 80%);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 12px;
+  }
+  #highlights .season-grid article {
+    scroll-snap-align: start;
+  }
+}
+
+/* Clock face and game changes */
+.timepiece {
+  position: relative;
+  width: clamp(68px, 13svh, 112px);
+  margin: 0 auto clamp(12px, 2svh, 22px);
+}
+.timepiece .gate-emblem {
+  width: 100%;
+  margin: 0;
+}
+.timepiece :is(i, b) {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 2px;
+  height: 24%;
+  border-radius: 3px;
+  background: #ffca68;
+  transform-origin: bottom center;
+  box-shadow: 0 0 6px #ffb138;
+}
+.timepiece b {
+  height: 16%;
+  transform: rotate(90deg);
+}
+.timepiece::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border: 1px solid #ffce7826;
+  border-top-color: #ffd98c;
+  border-radius: 50%;
+}
+.time-shift {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: 90%;
+  aspect-ratio: 1;
+  left: 27%;
+  top: 50%;
+  translate: 0 -50%;
+  border-radius: 50%;
+  opacity: 0;
+  background: repeating-conic-gradient(var(--game-color) 0deg 0.14deg, transparent 0.18deg 6deg);
+  mask-image: radial-gradient(
+    circle,
+    transparent 47%,
+    black 48% 51%,
+    transparent 52% 58%,
+    black 58.3%,
+    transparent 58.6%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .timepiece i,
+  .timepiece::after {
+    animation: clock-sweep 60s linear infinite;
+  }
+  .timepiece::after {
+    animation-duration: 15s;
+  }
+  .timepiece b {
+    animation: clock-sweep 720s linear infinite;
+    animation-delay: -180s;
+  }
+  @keyframes clock-sweep {
+    to {
+      rotate: 1turn;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce), (max-height: 440px) {
+  .timepiece :is(i, b),
+  .timepiece::after {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .time-shift {
+    top: 28%;
+    left: -25%;
+    width: 150%;
+  }
+}
+
+/* Private dashboard downloads */
+.card-tools {
+  margin: 16px 0;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.card-tools details {
+  width: 100%;
+  min-width: 0;
+}
+.card-tools summary {
+  color: var(--game-color);
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 700;
+}
+.card-tools button {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  margin: 0 4px 6px 0;
+}
+.card-tools p {
+  color: #ece3d7;
+  font-size: 14px;
+}
+#card-preview {
+  width: min(92vw, 470px);
+  max-height: 96dvh;
+  overflow: auto;
+  padding: 18px;
+  border-radius: 18px;
+  background: #151412;
+  border: 1px solid #ffcf7945;
+  color: #fff7e7;
+}
+#card-preview::backdrop {
+  background: #060604eb;
+}
+#card-preview > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#card-preview h2 {
+  font:
+    400 26px/1.1 'Tekron Display',
+    sans-serif;
+  margin: 0;
+  text-transform: uppercase;
+}
+#card-preview form {
+  margin: 0;
+}
+#card-preview img {
+  display: block;
+  width: min(100%, 35svh);
+  height: auto;
+  margin: 12px auto;
+  border-radius: 8px;
+}
+#card-preview p {
+  font-size: 14px;
+  color: #e4dbc9;
+  text-align: center;
+}
+#card-preview .accent {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.pass-check {
+  max-width: 600px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+}
+.pass-check strong {
+  color: var(--game-color);
+  font-size: 22px;
+}
+
+/* Round columns work for squad lobbies as well as head-to-head fixtures. */
+.bracket {
+  margin: 22px 0;
+  min-width: 0;
+}
+.bracket-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.bracket-head h3 {
+  font:
+    400 clamp(22px, 3vw, 32px)/1.2 'Tekron Display',
+    sans-serif;
+  text-transform: uppercase;
+  margin: 0;
+}
+.bracket-head label {
+  font-size: 14px;
+  color: #e9e2d7;
+}
+.bracket-head input {
+  display: block;
+  width: min(100%, 300px);
+  padding: 10px 14px;
+  margin: 5px 0 0;
+  border-radius: 9px;
+  font-size: 16px;
+}
+.bracket-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min(215px, 85%), 1fr);
+  gap: 22px;
+  overflow-x: auto;
+  padding: 18px 0;
+  scroll-snap-type: x proximity;
+}
+.bracket-stage {
+  scroll-snap-align: start;
+  position: relative;
+  border-top: 2px solid var(--game-color);
+  background: #ffffff05;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.bracket-stage + .bracket-stage::before {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 1px;
+  top: 25px;
+  left: -22px;
+  background: var(--game-color);
+}
+.bracket-stage h4 {
+  font-size: 16px;
+  margin: 14px;
+}
+.bracket-stage h4 span {
+  color: var(--game-color);
+  font: 700 13px monospace;
+  margin-right: 6px;
+}
+.bracket-stage details {
+  border: 1px solid #ffffff26;
+  margin: 8px;
+  border-radius: 8px;
+  background: #100f0e;
+}
+.bracket-stage summary {
+  cursor: pointer;
+  padding: 14px;
+  font-weight: 600;
+}
+.bracket-stage details[open] {
+  border-color: var(--game-color);
+}
+.bracket-stage p {
+  margin: 0 14px 14px;
+  color: #ded9cf;
+  font-size: 14px;
+}
+
+/* Keep the photograph visible behind the opening navigation. */
+.cinema-home .site-header:not(.compact) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  text-shadow: 0 2px 8px #100f0ee6;
+}
+.cinema-home .site-header .accent {
+  text-shadow: none;
+}
+.cinema-home .cinema-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 155px;
+  pointer-events: none;
+  background: linear-gradient(#100f0eb8, #100f0e95 32%, #100f0e30 76%, transparent);
+}
+@media (min-width: 851px) {
+  .cinema-home .site-header.compact {
+    background: #100f0ecd;
+    backdrop-filter: blur(16px) saturate(125%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cinema-home .site-header {
+    transition:
+      background-color 0.32s,
+      border-color 0.32s,
+      box-shadow 0.32s,
+      top 0.25s,
+      padding 0.25s;
+  }
+}
+.cinema-home .hero-facts .timer {
+  gap: 0.68em;
+  font-family: var(--numeric-face);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.cinema-home .hero-facts .timer span {
+  padding: 0;
+  background: none;
+  position: relative;
+}
+.cinema-home .hero-facts .timer span + span::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -0.4em;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--game-color);
+  transform: translateY(-50%);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cinema-home :is(.cinema-copy .actions, .lineup, .enlist) a.accent:hover {
+    translate: var(--pull-x, 0px) var(--pull-y, 0px);
+    box-shadow: 0 6px 30px color-mix(in srgb, var(--game-color, #ffb440) 26%, transparent);
+  }
+}
+
+/* One transient layer per scene change. The artwork stays behind the text. */
+.scene-effect {
+  position: absolute;
+  pointer-events: none;
+  z-index: -2;
+  inset: 0 0 0 32%;
+  opacity: 0;
+}
+[data-scene='bgmi'] .scene-effect {
+  background:
+    radial-gradient(ellipse at 42% 62%, #e1c39d88, transparent 44%),
+    radial-gradient(ellipse at 73% 44%, #efdac266, transparent 33%),
+    radial-gradient(ellipse at 65% 80%, #66534299, transparent 42%);
+}
+[data-scene='free-fire'] .scene-effect {
+  background:
+    radial-gradient(ellipse 2px 8px at 60% 44%, #ffe8ad, transparent) 0 0/173px 193px,
+    radial-gradient(ellipse 3px 6px at 31% 72%, #ff9e36, transparent) 0 0/109px 251px,
+    radial-gradient(ellipse 2px 4px at 84% 64%, #fff3cc, transparent) 0 0/257px 131px,
+    radial-gradient(ellipse at 57% 65%, #ff6f223f, transparent 55%);
+  rotate: 15deg;
+}
+[data-scene='real-cricket'] .scene-effect {
+  background:
+    linear-gradient(90deg, transparent 22%, #9bdfff26 38%, #e4faff88 47%, #c7ebff33 55%, transparent 68%),
+    radial-gradient(ellipse at 45% 17%, #f4fdffbb, transparent 34%);
+}
+@media (max-aspect-ratio: 4/5), (max-width: 600px) {
+  .scene-effect {
+    inset: 0 0 42%;
+  }
+}
+
+/* A one-time confirmation above the player's passes. */
+.squad-success {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 32px);
+  padding: clamp(18px, 3vw, 34px);
+  margin-bottom: 28px;
+  border: 1px solid #ffb44055;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at left, #42301a, transparent 75%), #181612;
+  overflow-wrap: anywhere;
+}
+.squad-success svg {
+  width: clamp(40px, 6vw, 72px);
+  flex: none;
+  fill: none;
+  stroke: #ffbd59;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.squad-success h2 {
+  font:
+    400 clamp(23px, 3vw, 42px)/1.12 'Tekron Display',
+    var(--display-face);
+  margin: 8px 0;
+}
+.squad-success p {
+  margin: 0;
+  color: #e7dfd3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .squad-success {
+    animation: pass-arrive 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .squad-success svg path {
+    stroke-dasharray: 40;
+    animation: pass-check 0.4s 0.26s ease-out both;
+  }
+}
+@keyframes pass-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes pass-check {
+  from {
+    stroke-dashoffset: 40;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+body.lost-page {
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  padding: 8vw;
+  background:
+    linear-gradient(95deg, #100f0e 5%, #100f0ef2 30%, #100f0e77 62%, #100f0e22),
+    url('../artwork/drop-3.webp') 60% center/cover #100f0e;
+}
+.lost-copy {
+  width: 100%;
+  min-width: 0;
+}
+.lost-copy > a {
+  display: block;
+  width: min(200px, 60vw);
+  margin-bottom: clamp(56px, 12svh, 120px);
+}
+.lost-copy h1 {
+  letter-spacing: 0.005em;
+  font:
+    400 clamp(min(14vw, 56px), 9vw, 140px)/0.99 'Tekron Display',
+    var(--display-face);
+  text-transform: uppercase;
+  max-width: 5.25em;
+  margin: 16px 0;
+}
+.lost-copy .actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 32px;
+}
+.lost-copy .actions a:last-child {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+@media (max-width: 600px) {
+  body.lost-page {
+    background-image: linear-gradient(#100f0e55, #100f0eee 58%, #100f0e), url('../artwork/drop-3.webp');
+  }
+  .lost-copy .actions .accent {
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+}

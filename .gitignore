@@ -5,3 +5,29 @@ __pycache__/
 .DS_Store
 *.sqlite3
 staticfiles/
+
+.ruff_cache/
+
+# Local deployment settings and credentials
+.env.*
+!.env.example
+.vercel/
+.secrets/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+*service-account*.json
+*service_account*.json
+application_default_credentials.json
+
+# Private runtime data and exports
+*.sqlite3-*
+*.dump
+*.sql
+*.sql.gz
+*.log
+*load-users*.json
+registrations*.csv
