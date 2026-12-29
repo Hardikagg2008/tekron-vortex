@@ -1,6 +1,9 @@
 {% load static tz %}<!doctype html>
 <html id="top" lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preload" as="image" href="{% static 'league/artwork/valley.webp' %}" fetchpriority="high">
+<script type="module" src="{% static 'league/home.js' %}?v=61" fetchpriority="high"></script>
+<link rel="modulepreload" href="{% static 'league/sound.js' %}?v=46">
+<link rel="modulepreload" href="{% static 'league/media.js' %}">
 {% include "league/meta.html" %}
 
 <title>TEKRON 3.0 | BGMI, Free Fire &amp; Real Cricket · Pune</title><link rel="icon" href="{% static 'league/tekron-clock.jpg' %}" type="image/jpeg">
@@ -39,7 +42,9 @@
 <div class="scene-coordinate"><button type="button" id="menu-audio" class="speaker" aria-label="Menu sound" title="Mute sound" aria-pressed="true" hidden>{% include "league/speaker.html" %}</button></div>
 </section>
 <main>
-{% if public_page or request.path == "/dashboard" %}<aside class="live-feed" aria-label="Public announcements" aria-live="polite" hidden></aside>{% endif %}
+<aside class="live-feed" data-prefilled aria-label="Public announcements" aria-live="polite"{% if not notices %} hidden{% endif %}>
+{% for event in notices %}<p><strong>{{ event.name }}</strong>{{ event.public_notice }}</p>{% endfor %}
+</aside>
 <section id="showcase" class="zone">
 <div class="impact"><span><b>150+</b> teams expected</span><span><b>102</b> teams last edition</span>{% if content.highlights %}<a href="#highlights">Festival highlights</a>{% endif %}</div>
 <div class="eyebrow">01 &nbsp; / &nbsp; Three games · One prize pool</div>

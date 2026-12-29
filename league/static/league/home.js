@@ -40,9 +40,13 @@ function showEntry() {
   media.pause();
   dialog.showModal();
   // Warm the image cache without starting the timeline or opening Web Audio.
-  if (!reduced.matches && !navigator.connection?.saveData) {
+  // Let the gate paint before the seven frames and 3D library compete for bandwidth.
+  const connection = navigator.connection;
+  if (reduced.matches || connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType)) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!dialog.open || enter.disabled || reduced.matches) return;
     loadStory().then(story => story.warm(weak)).catch(() => {});
-  }
+  }));
 }
 
 async function playIntro() {

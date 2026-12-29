@@ -32,6 +32,38 @@ class PlatformTests(TestCase):
             open=True,
         )
 
+    @override_settings(SHEET_ID="")
+    def test_disabled_sheets(self):
+        register_team(self.user, self.event.pk, "Team", [("P", str(123456 + j)) for j in range(4)])
+        self.assertFalse(Job.objects.filter(kind="sheets").exists())
+
+    @override_settings(SHEET_ID="test-sheet")
+    def test_enabled_sheets(self):
+        players = [("P", str(123456 + j)) for j in range(4)]
+        reg, _ = register_team(self.user, self.event.pk, "Team", players)
+        register_team(self.user, self.event.pk, "Team", players)
+        self.assertEqual(Job.objects.get(kind="sheets").payload, {"registration": str(reg.pk)})
+
+    def test_health_requires_cache_round_trip(self):
+        self.assertEqual(self.client.get("/health").status_code, 200)
+        with patch("league.views.cache.get", return_value=None):
+            result = self.client.get("/health")
+        self.assertEqual(result.status_code, 503)
+        self.assertIn("no-store", result["Cache-Control"])
+
+    def test_duplicate_with_spare_capacity(self):
+        self.event.slots = 2
+        self.event.save()
+        players = [("P", str(123456 + j)) for j in range(4)]
+        register_team(self.user, self.event.pk, "Team", players)
+        other = User.objects.create_user(username="other", email="other@example.com")
+        Account.objects.create(user=other, verified=True)
+        with self.assertRaisesMessage(ValueError, "A player UID is already registered"):
+            register_team(other, self.event.pk, "Other", players)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.allocated, 1)
+        self.assertEqual(Player.objects.count(), 4)
+
     def test_duplicate_uid_and_capacity(self):
         r, created = register_team(
             self.user, self.event.pk, "Team", [("P", str(123456 + j)) for j in range(4)]
@@ -567,13 +599,19 @@ class PlatformTests(TestCase):
 @skipUnless(connection.vendor == "postgresql", "Row-lock concurrency requires PostgreSQL")
 class ConcurrentSlotsTest(TransactionTestCase):
     def test_last_slot(self):
+        self.run_race(slots=1, shared_player=False, reason="Registration is closed or full.")
+
+    def test_same_uid_with_open_slots(self):
+        self.run_race(slots=8, shared_player=True, reason="A player UID is already registered.")
+
+    def run_race(self, slots, shared_player, reason):
         now = timezone.now()
         event = Tournament.objects.create(
             name="Final",
             description="Final",
             starts=now + timedelta(hours=1),
-            ends=now + timedelta(hours=1),
-            slots=1,
+            ends=now + timedelta(hours=2),
+            slots=slots,
             mode="squad",
             open=True,
         )
@@ -586,17 +624,21 @@ class ConcurrentSlotsTest(TransactionTestCase):
         def attempt(i):
             try:
                 user = User.objects.get(pk=users[i])
-                register_team(
-                    user, event.pk, "Team", [("Player", str(100000 + i * 4 + j)) for j in range(4)]
-                )
+                players = [("Player", str(100000 + i * 4 + j)) for j in range(4)]
+                if shared_player:
+                    players[0] = ("Shared", "999999")
+                register_team(user, event.pk, "Team", players)
                 return 1
-            except ValueError:
+            except ValueError as exc:
+                self.assertEqual(str(exc), reason)
                 return 0
             finally:
                 connections.close_all()
 
         with ThreadPoolExecutor(max_workers=8) as pool:
             self.assertEqual(sum(pool.map(attempt, range(8))), 1)
+        self.assertEqual(Registration.objects.filter(tournament=event).count(), 1)
+        self.assertEqual(Player.objects.filter(tournament=event).count(), 4)
         event.refresh_from_db()
         self.assertEqual(event.allocated, 1)
 
@@ -757,11 +799,14 @@ class RegistrationJourney(TestCase):
         )
         Account.objects.create(user=staff, verified=True)
         self.client.force_login(staff)
-        with override_settings(ADMIN_ALLOWED_IPS=["10.0.0.1"]):
+        with override_settings(ADMIN_ALLOWED_IPS=["10.0.0.1"], VERCEL=False):
             self.assertEqual(self.client.get("/admin").status_code, 403)
-            self.assertEqual(
-                self.client.get("/admin", HTTP_X_FORWARDED_FOR="10.0.0.1, 127.0.0.1").status_code,
-                200,
-            )
+            headers = {"HTTP_X_REAL_IP": "10.0.0.1", "HTTP_X_FORWARDED_FOR": "10.0.0.1"}
+            self.assertEqual(self.client.get("/admin", **headers).status_code, 403)
+            self.assertEqual(self.client.get("/admin", REMOTE_ADDR="10.0.0.1").status_code, 200)
+            with override_settings(VERCEL=True):
+                self.assertEqual(self.client.get("/admin", **headers).status_code, 200)
+                headers["HTTP_X_VERCEL_FORWARDED_FOR"] = "10.0.0.2"
+                self.assertEqual(self.client.get("/admin", **headers).status_code, 403)
         Account.objects.filter(user=staff).update(verified=False)
         self.assertEqual(self.client.get("/admin").status_code, 403)

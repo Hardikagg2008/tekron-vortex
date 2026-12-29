@@ -81,6 +81,14 @@ CACHES = (
     if REDIS_URL
     else {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 )
+# Keep anonymous landing HTML close to the worker without a Redis round trip.
+CACHES["landing"] = {
+    "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+    "LOCATION": "landing",
+    "TIMEOUT": 15,
+    "OPTIONS": {"MAX_ENTRIES": 16},
+}
+CACHE_LANDING = not DEBUG
 CELERY_BROKER_URL = REDIS_URL or "memory://"
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1

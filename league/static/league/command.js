@@ -107,7 +107,7 @@
       } catch { /* Keep the last received message until the next poll. */ }
       finally { busy = false; }
     }
-    refresh();
+    if (!feed.hasAttribute('data-prefilled')) refresh();
     setInterval(refresh,30000);
     document.addEventListener('visibilitychange',refresh);
     window.addEventListener('online',refresh);

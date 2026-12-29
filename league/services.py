@@ -13,6 +13,11 @@ def enqueue(kind, payload):
     return Job.objects.create(kind=kind, payload=payload, next_run=timezone.now())
 
 
+def enqueue_sheet(registration):
+    if settings.SHEET_ID:
+        enqueue("sheets", {"registration": str(registration.pk)})
+
+
 def can_play(user):
     return not settings.EMAIL_ENABLED or Account.objects.filter(user=user, verified=True).exists()
 
@@ -85,5 +90,5 @@ def register_team(user, event_id, team, players):
     event.save(update_fields=["allocated"])
     if settings.EMAIL_ENABLED:
         enqueue("confirmation", {"registration": str(reg.pk)})
-    enqueue("sheets", {"registration": str(reg.pk)})
+    enqueue_sheet(reg)
     return reg, True

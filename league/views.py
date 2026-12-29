@@ -3,12 +3,13 @@ import time
 import uuid
 from datetime import timedelta
 from functools import wraps
+from ipaddress import ip_address
 
 from django.conf import settings
 from django.contrib import auth, messages
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, connection, transaction
@@ -23,7 +24,7 @@ from .command import prepare_squad
 from .forms import TournamentForm
 from .models import Account, Audit, Job, Player, Registration, SquadProfile, Tournament
 from .presentation import published_content
-from .services import can_play, consume_token, enqueue, issue_token, register_team
+from .services import can_play, consume_token, enqueue_sheet, issue_token, register_team
 
 
 def clear_registration_target(request):
@@ -60,13 +61,16 @@ def page(request, title, **ctx):
 
 
 def client_ip(request):
-    real_ip = request.META.get("HTTP_X_REAL_IP", "").strip()
-    if real_ip:
-        return real_ip
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip()
-    if forwarded:
-        return forwarded
-    return request.META.get("REMOTE_ADDR", "unknown")
+    # Only the Vercel edge is trusted to supply forwarded addresses.
+    address = request.META.get("REMOTE_ADDR")
+    if settings.VERCEL:
+        address = request.META.get("HTTP_X_VERCEL_FORWARDED_FOR") or request.META.get(
+            "HTTP_X_FORWARDED_FOR"
+        )
+    try:
+        return str(ip_address((address or "").strip()))
+    except ValueError:
+        return "unknown"
 
 
 def limited(request, key, limit=12):
@@ -144,9 +148,23 @@ def festival_events():
 FESTIVAL_PRIZE = "₹80,000"
 
 
+@never_cache
 def home(request):
-    events = festival_events()
-    return render(
+    # Never share a session, account menu, flash message or CSRF token.
+    anonymous = (
+        settings.CACHE_LANDING
+        and request.method == "GET"
+        and not request.headers.get("Cookie")
+        and not request.headers.get("Authorization")
+        and not request.user.is_authenticated
+    )
+    if anonymous:
+        key = f"{request.scheme}://{request.get_host()}/"
+        html = caches["landing"].get(key)
+        if html is not None:
+            return HttpResponse(html)
+    events = list(festival_events().defer("match_info", "announcement", "rules", "standings"))
+    response = render(
         request,
         "league/home.html",
         {
@@ -157,8 +175,12 @@ def home(request):
             "video_webm": settings.CINEMA_VIDEO_WEBM,
             "video_mp4": settings.CINEMA_VIDEO_MP4,
             "cinema_poster": settings.CINEMA_POSTER,
+            "notices": [event for event in events if event.public_notice],
         },
     )
+    if anonymous and not response.cookies and not request.META.get("CSRF_COOKIE_NEEDS_UPDATE"):
+        caches["landing"].set(key, response.content)
+    return response
 
 
 @never_cache
@@ -591,7 +613,7 @@ def admin_regs(request):
         reg.status = status
         reg.save()
         audit(request.user, f"Registration {reg.pk}: {status}")
-        enqueue("sheets", {"registration": str(reg.pk)})
+        enqueue_sheet(reg)
         return redirect("/admin/registrations")
     regs = (
         Registration.objects.select_related("tournament", "profile")
@@ -611,12 +633,15 @@ def admin_regs(request):
 
 @admin("view_tournament")
 @timezone.override("Asia/Kolkata")
+@transaction.atomic
 def admin_tournaments(request):
     if request.method == "POST":
         if not (request.user.is_superuser or request.user.has_perm("league.change_tournament")):
             return HttpResponseForbidden()
         obj = (
-            get_object_or_404(Tournament, pk=request.POST["id"]) if request.POST.get("id") else None
+            get_object_or_404(Tournament.objects.select_for_update(), pk=request.POST["id"])
+            if request.POST.get("id")
+            else None
         )
         if obj is None and not (
             request.user.is_superuser or request.user.has_perm("league.add_tournament")
@@ -625,6 +650,7 @@ def admin_tournaments(request):
         form = TournamentForm(request.POST, instance=obj)
         if form.is_valid():
             event = form.save()
+            transaction.on_commit(caches["landing"].clear)
             audit(request.user, f"Tournament {event.pk} updated")
             return redirect("/admin/tournaments")
     else:
@@ -663,12 +689,16 @@ def retry_job(request, pk):
     return redirect("/admin")
 
 
+@never_cache
 def health(request):
     try:
         with connection.cursor() as c:
             c.execute("SELECT 1")
-        cache.set("health", 1, 10)
-        cache.get("health")
+        probe = uuid.uuid4().hex
+        key = f"health:{probe}"
+        cache.set(key, probe, 10)
+        if cache.get(key) != probe:
+            return JsonResponse({"status": "unavailable"}, status=503)
         return JsonResponse({"status": "ok"})
     except Exception:
         return JsonResponse({"status": "unavailable"}, status=503)
