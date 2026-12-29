@@ -2,7 +2,7 @@
 
 The esports site for BGMI, Free Fire and Real Cricket at Newton School of Technology, Ajeenkya DY Patil University, Pune. The festival runs **29–31 January 2027**. Registration is free.
 
-Players can explore tournaments, register a squad, manage invitations and view their passes. The Match Centre shows published fixtures, results and standings. Organizers manage tournaments and registrations through the staff console.
+Captains register four starters and an optional substitute without accounts. Player 1 is the captain. Save the team ID after submission. The Match Centre shows published fixtures, results and standings. Organizers manage tournaments and registrations through the staff console.
 
 ## Run locally
 
@@ -33,7 +33,7 @@ In the same local environment, install Ruff once with `.venv/bin/python -m pip i
 git diff --check
 ```
 
-Use `.venv/bin/ruff format .` to apply formatting. SQLite skips the concurrent registration test. Run that test against an isolated PostgreSQL test database. Keep load tests on dedicated infrastructure with synthetic accounts and a test mail sink. Never point test tools at the live event.
+Use `.venv/bin/ruff format .` to apply formatting. SQLite skips the registration races. Run `sh load/test-postgres.sh` with Docker to test against isolated PostgreSQL. Keep load tests on dedicated infrastructure with synthetic accounts and a test mail sink. Never point test tools at the live event.
 
 ## Working on the site
 
@@ -60,7 +60,8 @@ Email delivery and Sheets sync need a worker and scheduler with a shared broker.
 
 ## Accounts and privacy
 
-- Email verification is optional and disabled by default. An unverified address is not proof of identity. Email-based password resets are unavailable while delivery is disabled. Review pending deliveries before enabling email.
+- Public sign-up is disabled. Only enter details with each player’s permission. Do not collect government ID numbers. Limit access to roster data and set a deletion date before registration opens.
+- Email verification for existing accounts is optional and disabled by default. An unverified address is not proof of identity. Email-based password resets are unavailable while delivery is disabled. Review pending deliveries before enabling email.
 - Grant staff access only to verified individual accounts. Review the required permissions before changing a role. Provisioning replaces direct permissions. Protect organizer access with MFA through the access provider.
 - Keep player UIDs, registration exports, QR passes, invitation links, verification links and private match details out of public posts, logs and screenshots. Share invitations directly with the intended player.
 - Before pushing, review `git status --short` and `git diff --cached` locally. Check for accidental exports, environment files, tokens and private keys. Ignore rules do not protect files already tracked by Git.

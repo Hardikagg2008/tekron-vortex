@@ -98,6 +98,7 @@
   }
   document.querySelectorAll('form[method="post"]').forEach((form) => {
     form.addEventListener('submit', (event) => {
+      if (event.defaultPrevented) return;
       if (form.dataset.submitting) {
         event.preventDefault();
         return;

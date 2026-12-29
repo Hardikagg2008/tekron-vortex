@@ -147,3 +147,8 @@ if LOAD_TEST_RATE_MULTIPLIER != 1 and os.getenv("ISOLATED_LOAD_TEST") != "1":
 CINEMA_VIDEO_WEBM = os.getenv("CINEMA_VIDEO_WEBM", "")
 CINEMA_VIDEO_MP4 = os.getenv("CINEMA_VIDEO_MP4", "")
 CINEMA_POSTER = os.getenv("CINEMA_POSTER", "league/skyline.svg")
+
+TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "").strip()
+TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+if bool(TURNSTILE_SITE_KEY) != bool(TURNSTILE_SECRET_KEY):
+    raise RuntimeError("Configure both Turnstile keys or leave both unset.")

@@ -127,7 +127,7 @@ class Registration(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tournament = models.ForeignKey(Tournament, on_delete=models.PROTECT)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
     email = models.EmailField()
     team = models.CharField(max_length=100)
     status = models.CharField(max_length=12, default="pending")
@@ -150,6 +150,11 @@ class Player(models.Model):
     tournament = models.ForeignKey(Tournament, on_delete=models.PROTECT)
     uid = models.CharField(max_length=20)
     name = models.CharField(max_length=80)
+    position = models.PositiveSmallIntegerField(null=True, blank=True)
+    full_name = models.CharField(max_length=120, blank=True)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=16, blank=True)
+    dob = models.DateField(null=True, blank=True)
     member = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
     )
@@ -165,6 +170,7 @@ class Player(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(fields=["registration", "position"], name="one_roster_slot"),
             models.UniqueConstraint(fields=["tournament", "uid"], name="one_uid_per_event"),
             models.UniqueConstraint(fields=["tournament", "member"], name="one_member_per_event"),
         ]

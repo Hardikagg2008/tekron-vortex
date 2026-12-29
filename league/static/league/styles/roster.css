@@ -218,14 +218,14 @@
   padding: 8px 0;
   color: #c4bdb3;
 }
-.poster-body li b {
+.poster-body li span {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: 16px;
   font-weight: 550;
 }
-.poster-body li span,
+.poster-body li b,
 .poster-body svg {
   color: var(--tone);
 }
@@ -324,4 +324,49 @@
   .squad-entry output {
     font-size: 11px;
   }
+}
+
+/* Captain registration */
+.squad-entry .roster { scroll-margin-top: 110px; }
+.squad-entry .roster [hidden] { display: none !important; }
+.wizard-meter {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 22px 0;
+  color: var(--tone);
+  font: 700 13px var(--numeric-face);
+  text-transform: uppercase;
+}
+.wizard-meter progress { flex: 1; width: 0; height: 7px; accent-color: var(--tone); }
+.squad-entry .roster [data-step] {
+  background: #181714eb;
+  border-radius: 14px;
+  padding: clamp(16px, 3vw, 30px);
+  margin-bottom: 18px;
+  border: 1px solid #ffffff1c;
+}
+.squad-entry [data-step] h2 {
+  margin: 0 0 18px;
+  font: 500 clamp(28px, 3vw, 42px)/1.1 var(--title);
+  text-transform: uppercase;
+}
+.squad-entry [data-step] p { font: 500 15px/1.55 system-ui; color: #d7d2c9; }
+.player-fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+.squad-entry .roster [type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--tone); }
+.squad-entry .roster .captain-consent { display: flex; gap: 12px; margin: 16px 0; }
+.captain-consent input { flex: none; }
+.wizard-actions { display: flex; gap: 12px; align-items: center; }
+.wizard-actions button { min-height: 48px; white-space: nowrap; padding: 10px 18px; }
+.squad-entry .roster [data-skip] { flex: 1; color: var(--tone); border: 1px solid; border-radius: 8px; }
+.squad-entry [data-review] button {
+  width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere;
+  border-bottom: 1px solid #ffffff20; padding: 14px 0; color: var(--text);
+  font: 500 15px/1.55 system-ui;
+}
+.squad-entry [data-review] button:hover { color: var(--tone); }
+.player-fields .errorlist { color: #ffc28f; padding: 0; list-style: none; }
+@media (max-width: 580px) {
+  .player-fields { grid-template-columns: 1fr; gap: 14px; }
+  .wizard-actions button { padding-inline: 10px; font-size: 14px; }
 }

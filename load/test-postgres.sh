@@ -20,6 +20,7 @@ until docker exec "$container" pg_isready -q -h 127.0.0.1 -U postgres -d tekron_
     sleep 1
 done
 export DATABASE_URL="postgresql://postgres:${POSTGRES_PASSWORD}@${port}/tekron_test_source"
+export TURNSTILE_SITE_KEY="" TURNSTILE_SECRET_KEY=""
 export DEBUG=1 VERCEL=1 EMAIL_ENABLED=0 SHEET_ID='' REDIS_URL='' ADMIN_ALLOWED_IPS=''
 export ALLOWED_HOSTS=testserver,localhost,127.0.0.1 LOAD_TEST_RATE_MULTIPLIER=1
 "$python" manage.py test --noinput --verbosity 2

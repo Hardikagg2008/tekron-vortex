@@ -1,0 +1,8 @@
+<div hidden aria-hidden="true">
+  <label>Leave blank<input name="website_url" tabindex="-1" autocomplete="off"></label>
+</div>
+{% if turnstile_key %}
+<div class="cf-turnstile" data-sitekey="{{ turnstile_key }}" data-action="{{ challenge_action }}" data-theme="dark" data-size="flexible"></div>
+<noscript>Enable JavaScript to complete the security check.</noscript>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+{% endif %}

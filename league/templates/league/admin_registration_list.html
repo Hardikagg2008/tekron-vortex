@@ -6,7 +6,12 @@
       <p>{{ r.tournament.name }} · {{ r.status }}</p>
       <p>Team ID · {{ r.pk }}</p>
       {% for player in r.players.all %}
-        <p>{{ player.name }} · {{ player.uid }}</p>
+        {% if player.full_name %}
+        <details><summary>{% if player.position == 1 %}Captain{% elif player.position == 5 %}Substitute{% else %}Player {{ player.position }}{% endif %} · {{ player.name }} · {{ player.uid }}</summary>
+          <p>{{ player.full_name }} · {{ player.email }} · {{ player.phone }}</p>
+          <p>Date of birth · {{ player.dob|date:"j M Y" }}</p>
+        </details>
+        {% else %}<p>{{ player.name }} · {{ player.uid }}</p>{% endif %}
       {% endfor %}
       <p>{% if r.tournament.game %}Fest · 29–31 Jan 2027{% else %}{{ r.tournament.starts|timezone:"Asia/Kolkata" }} IST{% endif %}</p>
       {% if r.ready %}<p>{{ r.tournament.match_info }}</p>{% endif %}

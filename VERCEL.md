@@ -6,9 +6,9 @@ The Django app is auto-detected from manage.py and arena.wsgi. Vercel serves sta
 
 1. In Vercel, choose **Add New → Project**, import `Hardikagg2008/tekron-vortex`, and select the `bgmi` branch. Choose the Django preset if detection does not select it automatically. Leave build and output overrides unset.
 2. Add environment variables in Project Settings. Set `DEBUG=0`, a random `SECRET_KEY`, `DATABASE_URL` to the provider's **pooled** PostgreSQL URL with `sslmode=require`, and `REDIS_URL` to a TLS Redis URL supported by redis-py (usually `rediss://...`). Set `PUBLIC_URL=https://your-domain`, `ALLOWED_HOSTS=your-domain`, and `CSRF_TRUSTED_ORIGINS=https://your-domain`. Include your preview host in trusted origins if using custom preview domains. Vercel's deployment hostname is added to ALLOWED_HOSTS automatically.
-3. Leave EMAIL_ENABLED=0 for registration without email. To require verification, configure SMTP and set EMAIL_ENABLED=1 on both web and worker. Configure Sheets using the variables in .env.example if needed. Keep all secrets server-side.
+3. Public squad registration requires no account. Keep EMAIL_ENABLED=0 unless existing accounts need email delivery. Set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY together to enable Cloudflare verification on registration and login. Configure Sheets using the variables in .env.example if needed. Keep all secrets server-side.
 4. Run migrations against the intended database from a trusted environment with the same variables before deploying.
-5. Deploy. Visit /health, /signup and /login. Verify email delivery and registration before opening an event.
+5. Deploy. Visit /health and /tournament. On an isolated preview database, submit both a four-player squad and a five-player squad. Check the receipt and staff roster.
 
 Use separate databases and secrets for Preview and Production. Never run preview migrations against production. Set PUBLIC_URL and CSRF_TRUSTED_ORIGINS to the actual environment's origin. Vercel does not automatically load your local .env into deployed settings.
 
@@ -28,7 +28,7 @@ python manage.py migrate
 python manage.py provision_admin organizer@example.com view_tournament add_tournament change_tournament view_registration change_registration
 ```
 
-The organizer must first create and verify their account. Do not expose database credentials in GitHub or browser code.
+Use an existing verified organizer account. Public sign-up is disabled. Do not expose database credentials in GitHub or browser code.
 
 ## CLI alternative
 

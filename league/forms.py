@@ -1,3 +1,7 @@
+from zoneinfo import ZoneInfo
+
+from django import forms
+from django.utils import timezone
 from django.forms import DateTimeInput, ModelForm
 
 from .models import Tournament
@@ -102,3 +106,41 @@ class TournamentForm(ModelForm):
                     "open", "Confirm the Real Cricket format before opening registration."
                 )
         return data
+
+
+class PlayerEntry(forms.Form):
+    full_name = forms.CharField(label="Full name", max_length=120)
+    email = forms.EmailField(max_length=254)
+    phone = forms.RegexField(
+        label="Phone number",
+        regex=r"^\+?[0-9]{10,15}\Z",
+        max_length=16,
+        widget=forms.TextInput(attrs={"type": "tel", "pattern": r"\+?[0-9]{10,15}", "placeholder": "10–15 digits"}),
+        error_messages={"invalid": "Enter 10–15 digits, optionally starting with +."},
+    )
+    name = forms.CharField(label="In-game name", max_length=80)
+    uid = forms.RegexField(
+        label="UID",
+        regex=r"^[0-9]{6,20}\Z",
+        max_length=20,
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "pattern": "[0-9]{6,20}", "placeholder": "6–20 digits"}),
+        error_messages={"invalid": "Enter 6–20 digits."},
+    )
+    dob = forms.DateField(
+        label="Date of birth",
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.today = timezone.localdate(timezone=ZoneInfo("Asia/Kolkata"))
+        self.fields["dob"].widget.attrs["max"] = self.today.isoformat()
+
+    def clean_dob(self):
+        value = self.cleaned_data["dob"]
+        if value > self.today:
+            raise forms.ValidationError("Date of birth cannot be in the future.")
+        return value
+
+    def clean_email(self):
+        return self.cleaned_data["email"].lower()

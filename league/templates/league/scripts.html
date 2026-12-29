@@ -4,9 +4,9 @@
   <script type="module" src="{% static 'league/rewards.js' %}?v=47"></script>
   <script defer src="{% static 'league/landing.js' %}?v=60"></script>
 {% endif %}
-<script defer src="{% static 'league/ui.js' %}?v=60"></script>
+<script defer src="{% static 'league/ui.js' %}?v=61"></script>
 {% if registration %}
-  <script defer src="{% static 'league/roster.js' %}"></script>
+  <script defer src="{% static 'league/roster.js' %}?v=2"></script>
 {% endif %}
 {% if request.path == '/dashboard' %}
   <script type="module" src="{% static 'league/cards.js' %}?v=2"></script>

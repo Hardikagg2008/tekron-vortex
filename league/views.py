@@ -12,42 +12,25 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache, caches
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db import IntegrityError, connection, transaction
-from django.db.models import Prefetch
+from django.db import connection, transaction
+from django.db.models import F, Prefetch
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
+from .antispam import submission_error
 from .command import prepare_squad
-from .forms import TournamentForm
+from .forms import PlayerEntry, TournamentForm
 from .models import Account, Audit, Job, Player, Registration, SquadProfile, Tournament
 from .presentation import published_content
-from .services import can_play, consume_token, enqueue_sheet, issue_token, register_team
-
-
-def clear_registration_target(request):
-    for key in ("registration_mode", "registration_event", "registration_game"):
-        request.session.pop(key, None)
-
-
-def registration_target(request):
-    mode = request.session.get("registration_mode")
-    game = request.session.get("registration_game", "bgmi")
-    if mode != "squad" or game not in dict(Tournament.GAMES):
-        return None
-    event_id = request.session.get("registration_event")
-    path = f"/register/{game}/{mode}"
-    return f"{path}?event={event_id}" if event_id else path
+from .services import can_play, consume_token, enqueue_sheet, issue_token, save_squad
 
 
 def page(request, title, **ctx):
-    if registration_target(request) and title in ("Sign in", "Create account", "Verify email"):
-        ctx["pending_mode"] = request.session["registration_mode"]
-        ctx["pending_event"] = Tournament.objects.filter(
-            pk=request.session.get("registration_event")
-        ).first()
+    request.turnstile_widget = bool(ctx.get("challenge_action") and settings.TURNSTILE_SITE_KEY)
     return render(
         request,
         "league/page.html",
@@ -55,6 +38,7 @@ def page(request, title, **ctx):
             "title": title,
             "content": published_content(),
             "email_enabled": settings.EMAIL_ENABLED,
+            "turnstile_key": settings.TURNSTILE_SITE_KEY,
             **ctx,
         },
     )
@@ -239,53 +223,23 @@ def after_login(request):
     invite = request.session.pop("squad_invite", None)
     if invite:
         return redirect(f"/invite/{invite}")
-    target = registration_target(request)
-    if target:
-        return redirect(target)
     if request.user.is_staff and not can_play(request.user):
         return redirect("/verify-email")
     return redirect("/admin" if request.user.is_staff else "/dashboard")
 
 
 def signup(request):
-    if request.method == "POST":
-        if limited(request, "signup"):
-            return HttpResponse(status=429)
-        email = request.POST.get("email", "").strip().lower()
-        password = request.POST.get("password", "")
-        try:
-            validate_email(email)
-            domain = email.rsplit("@", 1)[-1]
-            if domain in {
-                "mailinator.com",
-                "10minutemail.com",
-                "guerrillamail.com",
-                "temp-mail.org",
-            }:
-                raise ValidationError("Please use a permanent email address.")
-            validate_password(password)
-            with transaction.atomic():
-                if User.objects.filter(username=email).exists():
-                    raise ValidationError("Account already exists.")
-                user = User.objects.create_user(username=email, email=email, password=password)
-                Account.objects.create(user=user)
-                if settings.EMAIL_ENABLED:
-                    issue_token(user, "verify")
-            if not settings.EMAIL_ENABLED:
-                auth.login(request, user)
-                return after_login(request)
-            if registration_target(request):
-                auth.login(request, user)
-            return redirect("/verify-email")
-        except (ValidationError, IntegrityError) as e:
-            messages.error(request, str(e))
-    return page(request, "Create account", fields=["email", "password"])
+    # Old bookmarks now lead to the captain form selector.
+    return redirect("/tournament")
 
 
 def signin(request):
     if request.method == "POST":
         if limited(request, "login"):
             return HttpResponse(status=429)
+        if error := submission_error(request, "login"):
+            messages.error(request, error)
+            return page(request, "Sign in", fields=["email", "password"], challenge_action="login")
         user = auth.authenticate(
             request,
             username=request.POST.get("email", "").strip().lower(),
@@ -295,7 +249,7 @@ def signin(request):
             auth.login(request, user)
             return after_login(request)
         messages.error(request, "Invalid email or password.")
-    return page(request, "Sign in", fields=["email", "password"])
+    return page(request, "Sign in", fields=["email", "password"], challenge_action="login")
 
 
 @require_POST
@@ -313,8 +267,6 @@ def verify(request):
             verified = consume_token(raw, "verify")
             if verified:
                 messages.success(request, "Mailbox access verified.")
-                if request.user == verified and registration_target(request):
-                    return redirect(registration_target(request))
                 if request.user == verified and verified.is_staff:
                     return redirect("/admin")
                 if not request.user.is_authenticated:
@@ -331,8 +283,6 @@ def verify(request):
             else:
                 issue_token(request.user, "verify")
                 messages.success(request, "Verification email queued. Open the link in your inbox.")
-            return redirect("/verify-email")
-        if registration_target(request):
             return redirect("/verify-email")
         return redirect("/dashboard" if request.user.is_authenticated else "/verify-email")
     return page(
@@ -387,63 +337,64 @@ def modes(request):
     return page(request, "Choose your game", events=festival_events())
 
 
+@never_cache
+def receipt(request):
+    reference = request.session.get("squad_receipt")
+    if not reference:
+        return redirect("/tournament")
+    return page(request, "Registration confirmed", receipt=reference)
+
+
+@sensitive_post_parameters()
+@never_cache
 def register(request, game, mode):
     if mode != "squad" or game not in dict(Tournament.GAMES):
         return not_found(request)
-    events = entry_events().filter(game=game).order_by("starts")
-    selected = request.POST.get("event") or request.GET.get("event")
+    post = request.POST if request.method == "POST" else None
+    if post is not None and limited(request, "register", 30):
+        return HttpResponse("Too many submissions. Please wait a minute.", status=429)
+    selected = request.GET.get("event") or request.POST.get("event")
     if selected and (not selected.isascii() or not selected.isdigit() or len(selected) > 18):
         return not_found(request)
-    if selected and not events.filter(pk=selected).exists():
-        messages.error(request, "This tournament is no longer available. Choose another event.")
-        clear_registration_target(request)
+    events = entry_events().filter(game=game, allocated__lt=F("slots")).order_by("starts")
+    if selected:
+        events = events.filter(pk=selected)
+    event = events.first()
+    if not event or not event.remaining:
+        messages.error(request, "Registration is closed or full. Choose another tournament.")
         return redirect("/tournament")
-    if not events.exists():
-        return redirect("/tournament")
-    request.session["registration_game"] = game
-    request.session["registration_mode"] = mode
-    request.session["registration_event"] = int(selected) if selected else None
-    if not request.user.is_authenticated:
-        return redirect("/login")
-    if not can_play(request.user):
-        return redirect("/verify-email")
-    if request.method == "POST":
-        if limited(request, "register", 30):
-            return HttpResponse(status=429)
-        try:
-            event = get_object_or_404(events, pk=request.POST.get("event"))
-            players = [
-                (
-                    request.POST.get(f"name{i}", "").strip()[:80],
-                    request.POST.get(f"uid{i}", "").strip(),
-                )
-                for i in range(Registration.SQUAD_SIZE)
-            ]
-            reg, created = register_team(
-                request.user,
-                event.pk,
-                request.POST.get("team", "").strip()[:100] or players[0][0],
-                players,
-            )
-            clear_registration_target(request)
-            if created:
-                messages.success(
-                    request, f"{reg.team} · {event.get_game_display()}", extra_tags="squad-created"
-                )
+
+    team = request.POST.get("team", "").strip()
+    players = [
+        PlayerEntry(post, prefix=f"p{i}", empty_permitted=i == 5, use_required_attribute=i != 5)
+        for i in range(1, 6)
+    ]
+    if post is not None:
+        valid = all([player.is_valid() for player in players])
+        if not team or len(team) > 100:
+            messages.error(request, "Enter a team name of up to 100 characters.")
+        elif post.get("event") != str(event.pk):
+            messages.error(request, "Check the selected tournament and submit again.")
+        elif valid:
+            roster = [player.cleaned_data for player in players if player.cleaned_data]
+            if not post.get("consent"):
+                messages.error(request, "Confirm permission to share player details.")
+            elif error := submission_error(request, "register"):
+                messages.error(request, error)
             else:
-                messages.info(request, "You already registered for this tournament.")
-            return redirect("/dashboard")
-        except (ValueError, TypeError) as e:
-            messages.error(request, str(e))
+                try:
+                    reg, _ = save_squad(event.pk, team, roster, game=game)
+                except Tournament.DoesNotExist:
+                    return redirect("/tournament")
+                except ValueError as exc:
+                    messages.error(request, str(exc))
+                else:
+                    request.session["squad_receipt"] = str(reg.pk)
+                    return redirect("/register/confirmed")
     return page(
-        request,
-        dict(Tournament.GAMES)[game] + " squad",
-        game_slug=game,
-        game_name=dict(Tournament.GAMES)[game],
-        events=events,
-        register_count=range(Registration.SQUAD_SIZE),
-        registration=True,
-        selected_id=int(selected) if selected else None,
+        request, event.get_game_display() + " squad", registration=True,
+        game_slug=game, game_name=event.get_game_display(), tournament=event,
+        players=players, team=team, challenge_action="register",
     )
 
 
@@ -591,6 +542,7 @@ def verify_pass(request, registration, player):
 
 
 @admin("view_registration")
+@never_cache
 def admin_regs(request):
     if request.method == "POST":
         if not (request.user.is_superuser or request.user.has_perm("league.change_registration")):

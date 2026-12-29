@@ -1,39 +1,45 @@
 {% load static %}
 <div class="squad-builder {{ game_slug }}">
   <div class="squad-entry">
-    <div class="entry-step"><span>TEKRON 3.0</span> / {% if email_enabled %}Step 3 of 3{% else %}Step 2 of 2{% endif %}</div>
+    <div class="entry-step">TEKRON 3.0 · Captain registration</div>
     <h1>{{ game_name }} <em>squad</em></h1>
-    {% if not events %}
-      <p class="notice">No open events in this format right now. <a href="/tournament">Explore events</a></p>
-    {% else %}
-    <form method="post" class="panel roster">
+    <form method="post" class="panel roster" autocomplete="off">
       {% csrf_token %}
-      <div class="team-setup">
-        <label>Event
-          <select name="event" required>
-            {% for e in events %}<option value="{{ e.pk }}" {% if selected_id == e.pk %}selected{% endif %} {% if not e.remaining %}disabled{% endif %}>{{ e.name }} · {{ e.remaining }} left</option>{% endfor %}
-          </select>
-        </label>
-        <label>Team name <small>(optional)</small>
-          <input name="team" maxlength="100" placeholder="Defaults to captain’s name">
-        </label>
+      <input type="hidden" name="event" value="{{ tournament.pk }}">
+      <div class="wizard-meter" hidden><output aria-live="polite"></output><progress max="7" value="1"></progress></div>
+      <section data-step>
+        <h2 tabindex="-1">Team name</h2>
+        <p>As captain, register yourself and three teammates. You can add a fifth player as a substitute.</p>
+        <label>Team name<input name="team" value="{{ team }}" required maxlength="100" placeholder="Your squad’s name"></label>
+        <p>Have each player’s contact details, date of birth, in-game name and {{ game_name }} UID ready. No account needed.</p>
+      </section>
+      {% for player in players %}
+      <section data-step data-player="{{ forloop.counter }}"{% if forloop.last %} data-substitute{% endif %}>
+        <h2 tabindex="-1">Player {{ forloop.counter }}{% if forloop.first %} · Captain{% elif forloop.last %} · Substitute{% endif %}</h2>
+        {% if forloop.first %}<p>We’ll use your email and phone number for tournament updates.</p>{% endif %}
+        {% if forloop.last %}<p>Optional. Leave all fields blank to register four players.</p>{% endif %}
+        <div class="player-fields">
+          {% for field in player %}
+          <label>{{ field.label }}{{ field }}{{ field.errors }}</label>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+      <section data-step>
+        <h2 tabindex="-1">Review your squad</h2>
+        <p>{{ tournament.name }} · Free entry</p>
+        <div data-review></div>
+        <p>Organizers use these details to check eligibility, manage entries and contact players. Don’t enter government ID numbers.</p>
+        <label class="captain-consent"><input type="checkbox" name="consent" required> I’m the captain and have permission to share each player’s details for this tournament.</label>
+        {% include "league/antispam.html" %}
+      </section>
+      <div class="wizard-actions">
+        <button type="button" data-back hidden>Back</button>
+        <button type="button" data-skip hidden>Skip substitute</button>
+        <button type="button" class="accent" data-next hidden>Next</button>
+        <button type="submit" class="accent">Register team</button>
       </div>
-      <div class="roster-head"><h2>Active roster</h2><output aria-live="polite"></output></div>
-      <div class="players">
-        {% for i in register_count %}
-        <fieldset>
-          <legend>{% if forloop.first %}Captain{% else %}Player {{ forloop.counter }}{% endif %}</legend>
-          <div class="slot-id" aria-hidden="true">
-            <b>0{{ forloop.counter }}</b>{% if forloop.first %}Captain{% else %}Player{% endif %}
-          </div>
-          <label>In-game name<input name="name{{ i }}" maxlength="80" pattern=".*[^ ]+.*" required placeholder="Player {{ forloop.counter }}"></label>
-          <label>{{ game_name }} UID<input name="uid{{ i }}" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20" placeholder="6–20 digits" required></label>
-        </fieldset>
-        {% endfor %}
-      </div>
-      <button class="accent">Register team</button>
     </form>
-    {% endif %}
   </div>
   <aside class="squad-poster" aria-label="Squad preview">
     <img src="{% static 'league/artwork/' %}{{ game_slug }}.webp" alt="" fetchpriority="high">
@@ -41,14 +47,9 @@
     <div class="poster-body">
       <div class="entry-step">{{ game_name }} / Squad preview</div>
       <h2 data-preview-team>Your squad</h2>
-      <ol>
-      {% for i in register_count %}
-        <li><span>0{{ forloop.counter }}</span><b data-preview-player>Open slot</b>
-          {% if forloop.first %}<svg aria-label="Captain" role="img" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M2 6l6 5 4-8 4 8 6-5-3 12H5zm3 14h14v2H5z"/></svg>{% endif %}
-          <i aria-hidden="true"></i>
-        </li>
-      {% endfor %}
-      </ol>
+      <ol>{% for player in players %}
+        <li><b>0{{ forloop.counter }}</b><span data-preview-player>{% if forloop.first %}Captain{% elif forloop.last %}Optional substitute{% else %}Player {{ forloop.counter }}{% endif %}</span><i aria-hidden="true"></i></li>
+      {% endfor %}</ol>
       <div class="poster-foot"><span>29–31 Jan 2027</span><span>Free entry</span></div>
     </div>
   </aside>
