@@ -12,7 +12,7 @@ const audio = setupSound();
 const enter = dialog.querySelector('#enter-arena');
 const skip = dialog.querySelector('#skip');
 const gate = dialog.querySelector('.arena-gate');
-const loadStory = () => import('./story.js?v=37');
+const loadStory = () => import('./story.js?v=58');
 
 function closeIntro(immediate = false) {
   if (!dialog.open || dialog.classList.contains('leaving')) return;
@@ -41,7 +41,7 @@ function showEntry() {
   dialog.showModal();
   // Warm the image cache without starting the timeline or opening Web Audio.
   if (!reduced.matches && !navigator.connection?.saveData) {
-    loadStory().then(story => story.load()).catch(() => {});
+    loadStory().then(story => story.warm(weak)).catch(() => {});
   }
 }
 
@@ -51,6 +51,8 @@ async function playIntro() {
   // The browser needs this call inside the button gesture, before any await.
   const soundReady = audio.start();
   enter.disabled = true;
+  // Leave a way out even if the artwork is still downloading.
+  skip.hidden = false;
   if (reduced.matches) {
     closeIntro(true);
     return;
@@ -79,7 +81,6 @@ async function playIntro() {
     if (!story) return;
     if (current !== generation || !dialog.open) { story.dispose(); return; }
     introScene=story;
-    skip.hidden = false;
     dialog.querySelector('#intro-sound').hidden = !window.AudioContext;
     skip.focus({preventScroll: true});
     gate.querySelector('.gate-status').textContent = '';

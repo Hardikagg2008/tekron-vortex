@@ -7,7 +7,15 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const tau=Math.PI*2;
 const noise=i=>{const x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x)};
 const layer=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
-const sources=Array.from({length:7},(_,i)=>new URL('./drop-'+i+'.jpg',import.meta.url).href);
+const sources=Array.from({length:7},(_,i)=>new URL('./drop-'+i+'.webp',import.meta.url).href);
+// Use the existing 2D sequence on constrained devices and slow connections.
+function modelModule(weak){
+  if(weak || !window.WebGL2RenderingContext || /^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType)) return null;
+  return import('./drop3d.js?v=37').catch(()=>null);
+}
+export function warm(weak){
+  return Promise.all([load(),modelModule(weak)]);
+}
 let cached;
 export function load(){
   if(!cached) cached=Promise.all(sources.map(async url=>{
@@ -67,7 +75,7 @@ export function sequence(c,art,weak,model=null){
     const scale=1.04+.6*tilt+.14*travel;
     c.save();
     const blur=1.7*Math.sin(Math.PI*travel)+2.2*travel;
-    if(blur>.1)c.filter='blur('+blur.toFixed(1)+'px)';
+    if(!weak && blur>.1)c.filter='blur('+blur.toFixed(1)+'px)';
     c.drawImage(art.field,W*(1-scale)/2,-12-70*travel,W*scale,H*scale);c.restore();
   }
   function flare(t){
@@ -312,7 +320,7 @@ export function sequence(c,art,weak,model=null){
 
   // Low-resolution density simulation. Advect overlapping octaves in two wind
   // directions and sample them behind the title as the smoke blows clear.
-  const fog=layer(weak?196:344,weak?110:194),fc=fog.getContext('2d');
+  const fog=layer(weak?144:240,weak?81:135),fc=fog.getContext('2d');
   const pixels=fc.createImageData(fog.width,fog.height);
   const grid=Float32Array.from({length:65536},(_,i)=>noise(i+4));
   function value(x,y){
@@ -334,7 +342,7 @@ export function sequence(c,art,weak,model=null){
         const a=x*5-s*.52,b=y*3+s*.94;
         const swirl=billow(a+4,b);
         const n=billow(a+2.4*swirl,b+swirl*2.65);
-        const distance=Math.hypot(x*1.46,y-.59+.18*spread);
+        const distance=Math.sqrt((x*1.46)**2+(y-.59+.18*spread)**2);
         const opacity=ease(-.24,.06,spread*1.75-distance+.78*(n-.55)-.3);
         const density=clamp(1.6*n-.23);
         const l=(1-clear)*(.25+1.44*density);
@@ -359,7 +367,7 @@ export function sequence(c,art,weak,model=null){
       catch(error){console.warn('Switching to canvas playback',error);model=null;fieldDrop(t)}
     }else fieldDrop(t);
     c.restore();
-    if(velocity>.01){
+    if(!weak && velocity>.01){
       c.save();c.globalAlpha=.17*velocity;
       c.drawImage(c.canvas,-8*velocity,-5*velocity,W+16*velocity,H+10*velocity);
       c.restore();
@@ -480,10 +488,13 @@ function soundControl(audio, getTime) {
 }
 
 export async function playStory(container,{weak,audio,onComplete,onFailure,active}){
-  const [images,module]=await Promise.all([load(),import('./drop3d.js?v=37').catch(()=>null)]);
+  const [images,module]=await warm(weak);
+  cached=null;
   if(!active())return null;
   const art=assets(images);
-  const canvas=layer(W,H),c=canvas.getContext('2d',{alpha:false});
+  const canvas=weak?layer(960,540):layer(W,H);
+  const c=canvas.getContext('2d',{alpha:false});
+  c.scale(canvas.width/W,canvas.height/H);
   let model=null;
   try{if(module)model=module.createDrop(weak)}
   catch(error){console.warn('WebGL unavailable, using canvas playback',error)}
@@ -496,7 +507,7 @@ export async function playStory(container,{weak,audio,onComplete,onFailure,activ
   document.addEventListener('visibilitychange',reset);
   function frame(now){
     if(ended)return;
-    if(!document.hidden&&(!last||now-last>=(weak?30:0))){
+    if(!document.hidden&&(!last||now-last>=(weak?29:15))){
       seconds+=last?(now-last)/1000:0;
       const clock=sceneTime(seconds);
       last=now;
@@ -508,7 +519,7 @@ export async function playStory(container,{weak,audio,onComplete,onFailure,activ
       try{draw(clock)}catch(err){console.error(err);dispose();onFailure();return}
       dialog.classList.toggle('fogging',clock>=14.54);
       dialog.classList.toggle('reveal',clock>=15.04);
-      dialog.style.setProperty('--clearing',ease(15.04,16.55,clock));
+      if(clock>=15.04)dialog.style.setProperty('--clearing',ease(15.04,16.55,clock));
       if(seconds>=duration){onComplete();return}
     }
     raf=requestAnimationFrame(frame);

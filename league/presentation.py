@@ -12,6 +12,7 @@ def share_meta(request):
         origin = request.build_absolute_uri("/").rstrip("/")
     return {
         "public_page": public,
+        "arena_page": public or request.path == "/dashboard" or request.path.startswith(("/register", "/invite/")),
         "share_url": origin + (request.path if public else "/"),
         "share_image": origin + static("league/tekron-preview.jpg"),
     }

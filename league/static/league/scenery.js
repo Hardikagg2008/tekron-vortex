@@ -19,16 +19,22 @@ const transitions = {
 };
 let timer, sweep, progress, warp, burst;
 
+const intro = document.querySelector('#intro-dialog');
+let visible = true, current = 0;
+function running() {
+  return visible && !intro.open && !document.hidden && motion.matches;
+}
 function select(index) {
+  current = index;
   clearTimeout(timer);
   const next = buttons[index];
   const changed = hero.dataset.scene !== next.dataset.game;
   hero.dataset.scene = next.dataset.game;
   buttons.forEach(button => button.setAttribute('aria-pressed', String(button === next)));
-  if (motion.matches) timer = setTimeout(() => select((index + 1) % buttons.length), duration);
+  if (running()) timer = setTimeout(() => select((index + 1) % buttons.length), duration);
   progress?.cancel();
   sweep?.cancel();
-  if (!motion.matches || !light.animate) return;
+  if (!running() || !light.animate) return;
   if (changed && !hero.classList.contains('offscreen')) {
     warp?.cancel();
     burst?.cancel();
@@ -53,17 +59,40 @@ function select(index) {
     [{transform:'scaleX(0)'},{transform:'scaleX(1)'}], {duration,fill:'forwards'});
 }
 
+// Pause rotation while the scene is covered or outside the viewport.
+function syncScene() {
+  if (running()) return select(current);
+  clearTimeout(timer);
+  for (const animation of [progress, sweep, warp, burst]) animation?.cancel();
+}
+new MutationObserver(syncScene).observe(intro, {attributes:true, attributeFilter:['open']});
+document.addEventListener('visibilitychange', syncScene);
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => {
+    if (visible === entry.isIntersecting) return;
+    visible = entry.isIntersecting;
+    syncScene();
+  }).observe(hero);
+}
+
+let depthFrame;
 function depth(x, y) {
   hero.style.setProperty('--depth-x', x + 'px');
   hero.style.setProperty('--depth-y', y + 'px');
 }
 hero.addEventListener('pointermove', event => {
-  if (!motion.matches || !pointer.matches) return;
-  const rect = hero.getBoundingClientRect();
-  depth((.5 - (event.clientX - rect.left) / rect.width) * 18,
-        (.5 - (event.clientY - rect.top) / rect.height) * 12);
+  if (!running() || !pointer.matches) return;
+  cancelAnimationFrame(depthFrame);
+  depthFrame = requestAnimationFrame(() => {
+    const rect = hero.getBoundingClientRect();
+    depth((.5 - (event.clientX - rect.left) / rect.width) * 18,
+          (.5 - (event.clientY - rect.top) / rect.height) * 12);
+  });
 });
-hero.addEventListener('pointerleave', () => depth(0, 0));
+hero.addEventListener('pointerleave', () => {
+  cancelAnimationFrame(depthFrame);
+  depth(0, 0);
+});
 motion.addEventListener('change', () => {
   depth(0, 0);
   warp?.cancel();

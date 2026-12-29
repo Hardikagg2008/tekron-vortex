@@ -158,7 +158,7 @@
 /* Valley — keep the WebGL plane aligned with the daylight backdrop. */
 .cinema-home .cinema-hero .hero-scene{inset:0;height:auto;mask-image:none;-webkit-mask-image:none;overflow:hidden}
 .cinema-home .scene canvas{position:absolute;inset:0}
-.cinema-home .cinema-hero,.cinema-home #intro-dialog,.cinema-home .sky-layer{background:#304050 url('valley.jpg') center/cover no-repeat}
+.cinema-home .cinema-hero,.cinema-home #intro-dialog,.cinema-home .sky-layer{background:#304050 url('valley.webp') center/cover no-repeat}
 .cinema-home .hero-shade{background:linear-gradient(90deg,#090613f7,#110b22dc 29%,#110b2266 51%,transparent 72%),linear-gradient(0deg,#08060d,transparent 20%,transparent 80%,#0d08175e)}
 .cinema-home .intro-overlay{bottom:0;padding:48px 12px 22px;background:linear-gradient(transparent,#080610bb);text-shadow:0 2px 9px #000}
 .cinema-home #intro-stage{color:#fff;letter-spacing:.22em}
@@ -195,7 +195,7 @@
 html:has(#intro-dialog[open]){overflow:hidden}
 .cinema-home .site-header{background:linear-gradient(#0c0b0af5,#100e0cbe);backdrop-filter:blur(12px)}
 .cinema-home .cinema-hero{background:#0c0b0a;height:100dvh}
-.cinema-home .sky-layer{background:#100f0e url('drop-3.jpg') center/cover;transform:translateX(21%);mask-image:linear-gradient(90deg,transparent,#0001 5%,#0008 16%,#000e 27%,#000 33%)}
+.cinema-home .sky-layer{background:#100f0e url('drop-3.webp') center/cover;transform:translateX(21%);mask-image:linear-gradient(90deg,transparent,#0001 5%,#0008 16%,#000e 27%,#000 33%)}
 .cinema-home .scene-poster,.cinema-home .atmosphere-rays{display:none}
 .cinema-home .mist-layer{background:radial-gradient(ellipse at 73% 8%,#f733161c,transparent 32%)}
 /* Feather the scene around the copy without a vertical cutoff. */
@@ -285,9 +285,9 @@ body :focus-visible{outline:2px solid #ffcd7e;outline-offset:3px}
 .cinema-home .cinema-copy .event-name{letter-spacing:.02em;text-transform:uppercase}
 .impact{display:flex;align-items:center;gap:3vw;flex-wrap:wrap;border-block:1px solid var(--line);padding:22px 0;margin-bottom:54px;color:#eee5d5}
 .impact b{font:italic 900 32px system-ui;color:#ffbb4f;vertical-align:middle;margin-right:7px}
-.formation.bgmi{--art:url('bgmi.jpg')}
-.formation.free-fire{--art:url('free-fire.jpg')}
-.event-banner.bgmi{--art:url('valley.jpg')}
+.formation.bgmi{--art:url('bgmi.webp')}
+.formation.free-fire{--art:url('free-fire.webp')}
+.event-banner.bgmi{--art:url('valley.webp')}
 .event-banner.free-fire{--art:url('island.avif')}
 .cinema-home .formation .spec p{flex:1}
 .cinema-home .spec h3{text-transform:uppercase}
@@ -307,7 +307,7 @@ body.access footer,body.rulebook footer{background:#100f0eed;margin:0}
 .rule-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:32px 0}
 .rule-grid h2{font:italic 850 clamp(24px,3vw,36px)/1.05 system-ui;letter-spacing:-.035em;text-transform:uppercase;margin:12px 0}
 .rule-grid p{margin-bottom:0;color:#ded9d0}
-body .event-banner{background:linear-gradient(90deg,#100f0e 18%,#100f0ede 36%,transparent 78%),var(--art,url('drop-2.jpg')) right center/82% auto no-repeat #100f0e;border-radius:2px}
+body .event-banner{background:linear-gradient(90deg,#100f0e 18%,#100f0ede 36%,transparent 78%),var(--art,url('drop-2.webp')) right center/82% auto no-repeat #100f0e;border-radius:2px}
 body .event-banner p{max-width:52ch;color:#fff}
 body .detail-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:12px}
 body .detail-meta>div{padding:16px 20px;background:#22201e;border:1px solid #46423c}
@@ -364,7 +364,7 @@ body .event-banner p {max-width:min(47%,48ch)}
 @media(max-width:900px){
  body.access::before {inset:70px 0 auto;height:320px;background:linear-gradient(0deg,#100f0e,transparent 92%),var(--art) center/cover}
  body.access .editorial {background:none;width:min(90%,460px);padding:180px 0 38px;margin:0 auto auto}
- body .event-banner {padding:36vw 6% 28px;background:linear-gradient(transparent 19vw,#100f0e 44vw),var(--art,url('drop-2.jpg')) center top/100% auto no-repeat #100f0e}
+ body .event-banner {padding:36vw 6% 28px;background:linear-gradient(transparent 19vw,#100f0e 44vw),var(--art,url('drop-2.webp')) center top/100% auto no-repeat #100f0e}
  body .event-banner p {max-width:100%}
 }
 @media(max-width:520px){
@@ -577,7 +577,7 @@ body button:disabled {cursor:not-allowed;opacity:.52;box-shadow:none}
 
 
 /* Three-game festival */
-.formation.real-cricket,.event-banner.real-cricket {--art:url('real-cricket.jpg')}
+.formation.real-cricket,.event-banner.real-cricket {--art:url('real-cricket.webp')}
 .cinema-home .cinema-copy .event-name {font-size:clamp(14px,1.5vw,24px);letter-spacing:.075em}
 .event-name i {font-style:normal;color:var(--primary);margin:0 .3em}
 .cinema-copy .eyebrow a {color:#ffce7a;font-weight:900}
@@ -606,8 +606,8 @@ body button:disabled {cursor:not-allowed;opacity:.52;box-shadow:none}
 [data-scene="free-fire"],.free-fire {--game-color:#ff854e}
 [data-scene="real-cricket"],.real-cricket {--game-color:#6dc4ff}
 .scenery {position:absolute;inset:0;z-index:-3;opacity:0;pointer-events:none;background:center/cover no-repeat}
-.coast {background-image:url('coast.jpg');background-position:78% center}
-.stadium {background-image:url('stadium.jpg');background-position:74% center}
+.coast {background-image:url('coast.webp');background-position:78% center}
+.stadium {background-image:url('stadium.webp');background-position:74% center}
 [data-scene="free-fire"] .coast,[data-scene="real-cricket"] .stadium {opacity:1}
 [data-scene="real-cricket"] .mist-layer {background:none}
 [data-scene="real-cricket"] .mist-layer i:last-child,[data-scene="real-cricket"] .embers {display:none}

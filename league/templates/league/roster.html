@@ -1,0 +1,55 @@
+{% load static %}
+<div class="squad-builder {{ game_slug }}">
+  <div class="squad-entry">
+    <div class="entry-step"><span>TEKRON 3.0</span> / {% if email_enabled %}Step 3 of 3{% else %}Step 2 of 2{% endif %}</div>
+    <h1>{{ game_name }} <em>squad</em></h1>
+    {% if not events %}
+      <p class="notice">No open events in this format right now. <a href="/tournament">Explore events</a></p>
+    {% else %}
+    <form method="post" class="panel roster">
+      {% csrf_token %}
+      <div class="team-setup">
+        <label>Event
+          <select name="event" required>
+            {% for e in events %}<option value="{{ e.pk }}" {% if selected_id == e.pk %}selected{% endif %} {% if not e.remaining %}disabled{% endif %}>{{ e.name }} · {{ e.remaining }} left</option>{% endfor %}
+          </select>
+        </label>
+        <label>Team name <small>(optional)</small>
+          <input name="team" maxlength="100" placeholder="Defaults to captain’s name">
+        </label>
+      </div>
+      <div class="roster-head"><h2>Active roster</h2><output aria-live="polite"></output></div>
+      <div class="players">
+        {% for i in register_count %}
+        <fieldset>
+          <legend>{% if forloop.first %}Captain{% else %}Player {{ forloop.counter }}{% endif %}</legend>
+          <div class="slot-id" aria-hidden="true">
+            <b>0{{ forloop.counter }}</b>{% if forloop.first %}Captain{% else %}Player{% endif %}
+          </div>
+          <label>In-game name<input name="name{{ i }}" maxlength="80" pattern=".*[^ ]+.*" required placeholder="Player {{ forloop.counter }}"></label>
+          <label>{{ game_name }} UID<input name="uid{{ i }}" inputmode="numeric" pattern="[0-9]{6,20}" maxlength="20" placeholder="6–20 digits" required></label>
+        </fieldset>
+        {% endfor %}
+      </div>
+      <button class="accent">Register team</button>
+    </form>
+    {% endif %}
+  </div>
+  <aside class="squad-poster" aria-label="Squad preview">
+    <img src="{% static 'league/' %}{{ game_slug }}.webp" alt="" fetchpriority="high">
+    <div class="poster-stamp">TEKRON <em>3.0</em></div>
+    <div class="poster-body">
+      <div class="entry-step">{{ game_name }} / Squad preview</div>
+      <h2 data-preview-team>Your squad</h2>
+      <ol>
+      {% for i in register_count %}
+        <li><span>0{{ forloop.counter }}</span><b data-preview-player>Open slot</b>
+          {% if forloop.first %}<svg aria-label="Captain" role="img" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M2 6l6 5 4-8 4 8 6-5-3 12H5zm3 14h14v2H5z"/></svg>{% endif %}
+          <i aria-hidden="true"></i>
+        </li>
+      {% endfor %}
+      </ol>
+      <div class="poster-foot"><span>29–31 Jan 2027</span><span>Free entry</span></div>
+    </div>
+  </aside>
+</div>

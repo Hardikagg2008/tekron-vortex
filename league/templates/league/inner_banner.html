@@ -1,0 +1,16 @@
+<section class="chapter" data-page="{{ request.path }}">
+  <div class="chapter-art" aria-hidden="true"></div>
+  <div class="eyebrow">TEKRON 3.0 &nbsp; / &nbsp; Vortex Club</div>
+  <h1>{% if request.path == "/rules" %}Tournament <em>rules</em>{% elif request.path == "/contact" %}Contact <em>the crew</em>{% elif request.path == "/matches" %}Match <em>centre</em>{% elif request.path == "/schedule" %}Event <em>schedule</em>{% elif request.path == "/tournament" %}Tournaments{% elif request.path == "/about" %}About <em>Vortex</em>{% else %}{{ title }}{% endif %}</h1>
+  {% if description %}<p>{{ description }}</p>{% endif %}
+  {% if request.path == "/matches" %}<p>Follow fixtures, results and standings for each tournament.</p>{% endif %}
+  {% if request.path == "/about" %}<a class="accent" href="/tournament">Explore tournaments</a>{% endif %}
+</section>
+{% if public_page %}
+<nav class="arena-links" aria-label="Tournament information">
+  <a href="/tournament" {% if request.path == '/tournament' %}aria-current="page"{% endif %}>Games</a>
+  <a href="/schedule" {% if request.path == '/schedule' %}aria-current="page"{% endif %}>Schedule</a>
+  <a href="/matches" {% if request.path == '/matches' %}aria-current="page"{% endif %}>Match centre</a>
+  <a href="/rules" {% if request.path == '/rules' %}aria-current="page"{% endif %}>Rules</a>
+</nav>
+{% endif %}

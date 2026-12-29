@@ -314,7 +314,7 @@ def register(request,game,mode):
                 messages.info(request, "You already registered for this tournament.")
             return redirect("/dashboard")
         except (ValueError,TypeError) as e: messages.error(request,str(e))
-    return page(request,dict(Tournament.GAMES)[game]+" squad",game_name=dict(Tournament.GAMES)[game],events=events,register_count=range(4),registration=True,selected_id=int(selected) if selected else None)
+    return page(request,dict(Tournament.GAMES)[game]+" squad",game_slug=game,game_name=dict(Tournament.GAMES)[game],events=events,register_count=range(4),registration=True,selected_id=int(selected) if selected else None)
 
 @authenticated
 @never_cache

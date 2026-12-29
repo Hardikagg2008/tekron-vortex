@@ -1,0 +1,128 @@
+/* Shared tournament artwork, scoped to the inner pages. */
+body {--ink:#100f0e;--accent:var(--club,#ffbb51);background-color:var(--ink)}
+body .editorial.arena-page,body.event-page .editorial {
+  width:min(90%,1190px);margin:0 auto;display:block;padding:clamp(32px,4vw,62px) 0 80px
+}
+body .editorial.arena-page .chapter {
+  position:relative;isolation:isolate;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  min-height:clamp(255px,24vw,345px);padding:32px 0;margin:0;width:100%
+}
+.chapter[data-page="/matches"] {--scene:url('stadium.webp')}
+.chapter[data-page="/contact"],.chapter[data-page="/schedule"] {--scene:url('coast.webp')}
+.chapter[data-page="/rules"] {--scene:url('drop-3.webp')}
+.chapter[data-page="/about"],.chapter[data-page="/dashboard"] {--scene:url('squad.avif')}
+.chapter-art {
+  position:absolute;inset:-24px -5% 0 19%;pointer-events:none;z-index:-1;
+  background:var(--scene,url('valley.webp')) center 46%/cover;
+  mask-image:linear-gradient(90deg,transparent,#0001 12%,#0009 42%,black 74%,#000c 90%,transparent),
+    linear-gradient(transparent,#000b 19%,black 50%,#000b 73%,transparent);
+  mask-composite:intersect
+}
+.chapter-art::after,body.access::after {
+  content:"";position:absolute;inset:0 3% 0 auto;width:min(45%,320px);
+  background:repeating-conic-gradient(from 0deg,#fff9 0 .32deg,transparent .32deg 3deg);
+  mask:radial-gradient(circle closest-side,transparent 92%,#000 93% 99%,transparent 100%);
+  aspect-ratio:1;margin:auto;opacity:.67;pointer-events:none
+}
+.chapter .eyebrow,body.access .editorial>.eyebrow {
+  color:var(--accent);display:flex;align-items:center;gap:13px
+}
+.chapter .eyebrow::before,body.access .editorial>.eyebrow::before {
+  content:"";width:32px;height:9px;transform:skewX(-24deg);
+  background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 10px)
+}
+body .editorial.arena-page .chapter h1 {
+  font:400 clamp(52px,6.8vw,98px)/.98 "Tekron Display",var(--display-face);
+  letter-spacing:.005em;text-transform:uppercase;margin:18px 0 0;
+  color:#fff9ec;text-shadow:0 3px 24px #100f0eb3;max-width:78%;overflow-wrap:anywhere
+}
+.chapter h1 em {font-style:normal;color:var(--accent)}
+.chapter p {max-width:min(52%,50ch);color:#eee9df;font-size:clamp(16px,1.35vw,19px);margin:16px 0 0;text-shadow:0 2px 6px #090705}
+.chapter .accent {margin-top:20px}
+body .editorial.arena-page .arena-links {
+  display:flex;align-items:center;gap:clamp(20px,4vw,58px);border-bottom:1px solid #ffffff26;
+  margin:0 0 clamp(26px,3vw,46px);width:100%;position:static;padding:0;background:none
+}
+.arena-links a {
+  font:400 clamp(18px,1.8vw,26px)/1.1 "Tekron Display",var(--display-face);
+  color:#dad5cb;text-transform:uppercase;white-space:nowrap;padding:18px 0;
+  border-bottom:3px solid transparent;text-decoration:none
+}
+.arena-links a:is(:hover,[aria-current],:focus-visible) {color:var(--accent);border-color:currentColor}
+:is(.scoreboard,.event-plan,.rule-grid article,.event-banner).bgmi {--illustration:url('bgmi.webp')}
+:is(.scoreboard,.event-plan,.rule-grid article,.event-banner).free-fire {--illustration:url('free-fire.webp')}
+:is(.scoreboard,.event-plan,.rule-grid article,.event-banner).real-cricket {--illustration:url('real-cricket.webp')}
+body .arena-page .rule-grid {
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin:0 0 32px;border:0
+}
+.arena-page .rule-grid article,.event-page .event-guide .editorial-section,.arena-page .crew li,.arena-page .event-summary {
+  position:relative;isolation:isolate;overflow:hidden;border-radius:12px;
+  background:linear-gradient(125deg,color-mix(in srgb,var(--game-color,var(--accent)) 6%,#171613),#141311 85%);
+  border:1px solid #fff2;padding:clamp(20px,2.2vw,32px)
+}
+.arena-page .rule-grid article {grid-column:span 3}
+.arena-page .rule-grid article:nth-child(n+3) {grid-column:span 2}
+.arena-page .rule-grid article small,.arena-page .event-summary .eyebrow,.arena-page .event-summary a {color:var(--game-color,var(--accent))}
+.arena-page .rule-grid article:nth-child(n+3)::before,.arena-page .event-summary img {
+  content:"";display:block;width:calc(100% + 2 * clamp(20px,2.2vw,32px));height:clamp(135px,13vw,195px);
+  margin:clamp(-32px,-2.2vw,-20px) clamp(-32px,-2.2vw,-20px) 0;object-fit:cover;object-position:50% 29%;
+  background:var(--illustration) 50% 29%/cover;mask-image:linear-gradient(black 54%,#000b 75%,transparent)
+}
+.arena-page .event-summary {display:flex;flex-direction:column;align-items:flex-start}
+.arena-page .event-summary .event-actions {margin-top:auto;width:100%}
+.arena-page .event-summary .event-actions a {display:inline-block;white-space:nowrap;padding-block:6px}
+.arena-page .event-summary img:first-child {max-width:none;border-radius:0;margin-top:clamp(-32px,-2.2vw,-20px)}
+.arena-page .event-summary .eyebrow {font-size:11px;letter-spacing:.09em}
+.arena-page .scoreboard header,.arena-page .game-schedule .event-plan summary {
+  background:linear-gradient(90deg,#161513 15%,#161513ee 36%,#16151344 78%,#161513bb),var(--illustration) right 30%/68% auto no-repeat;
+  min-height:112px;padding:20px clamp(16px,2.4vw,34px);border-radius:10px;color:#fff9ec
+}
+.arena-page .scoreboard {padding:10px}
+.arena-page .scoreboard>:not(header) {margin-inline:clamp(10px,2vw,24px)}
+.arena-page .scoreboard>p {margin-bottom:16px}
+.arena-page .scoreboard header a,.arena-page .game-schedule summary time {background:#100f0edb;border-radius:6px;padding:8px 12px}
+.arena-page .game-schedule .event-plan {margin-bottom:14px;border:0}
+.arena-page .event-plan summary strong {font:400 clamp(24px,3vw,42px)/1 "Tekron Display",var(--display-face);letter-spacing:.01em}
+.arena-page .crew li span {
+  font:400 64px/1 "Tekron Display",var(--display-face);color:var(--accent);letter-spacing:0
+}
+.arena-page .crew li::before,.event-guide .editorial-section::before {
+  content:"";position:absolute;right:0;top:0;width:64px;height:6px;
+  background:var(--game-color,var(--accent));transform:skew(-35deg)
+}
+.arena-page .help-links a {color:var(--accent)}
+body.event-page .event-banner:not([style]) {
+  background:linear-gradient(90deg,#100f0e 8%,#100f0ef0 28%,#100f0eaa 49%,transparent 83%),var(--illustration) right 28%/85% auto no-repeat #100f0e
+}
+body.access {--art:url('valley.webp')}
+body.access.signup {--art:url('coast.webp')}
+body.access::before {inset:0;bottom:auto;height:100svh;background:linear-gradient(90deg,#100f0e 10%,#100f0edf 33%,#100f0e20 78%),linear-gradient(0deg,#100f0e,transparent 42%),var(--art) center/cover}
+body.access::after {inset:15vh 10% auto auto;z-index:-1;width:min(40vw,55vh);opacity:.48}
+body.access .editorial h1 {font:400 clamp(46px,5.6vw,78px)/1 "Tekron Display",var(--display-face);letter-spacing:0}
+body.access .editorial .login-panel {background:#13120ff2;border:1px solid #ffffff29}
+body.access .editorial .login-panel label {color:var(--accent)}
+@media(max-width:900px){
+  .arena-page .rule-grid article:nth-child(n+3){grid-column:1/-1;padding-left:34%}
+  .arena-page .rule-grid article:nth-child(n+3)::before {position:absolute;inset:0 auto 0 0;margin:0;width:32%;height:100%;mask-image:linear-gradient(90deg,black 60%,transparent)}
+  body.event-page .event-banner:not([style]) {background:linear-gradient(transparent 12vw,#100f0e 44vw),var(--illustration) center top/100% auto no-repeat #100f0e}
+  body.access::before {height:480px;background:linear-gradient(0deg,#100f0e 8%,#100f0ed4 55%,#100f0e22),var(--art) center/cover}
+  body.access::after {display:none}
+}
+@media(max-width:680px){
+  body .editorial.arena-page .chapter {min-height:260px;justify-content:flex-end;padding:92px 0 18px}
+  .chapter-art {inset:-28px -5% 12% -5%;mask-image:linear-gradient(transparent,black 24%,#0005 55%,transparent 90%);mask-composite:add}
+  .chapter-art::after {width:48%;margin-top:0}
+  body .editorial.arena-page .chapter h1 {font-size:clamp(31px,10vw,60px);max-width:100%;margin-top:12px}
+  .chapter p {max-width:100%;font-size:15px;margin-top:10px}
+  body .editorial.arena-page .arena-links {gap:0;justify-content:space-between}
+  .arena-links a {font-size:clamp(14px,4.1vw,21px);padding:14px 0}
+  body .arena-page .rule-grid {grid-template-columns:1fr;gap:12px}
+  .arena-page .rule-grid article,.arena-page .rule-grid article:nth-child(n+3) {grid-column:1;padding:20px}
+  .arena-page .rule-grid article:nth-child(n+3)::before {position:static;width:calc(100% + 40px);height:145px;margin:-20px -20px 0;mask-image:linear-gradient(black 55%,transparent)}
+  .arena-page .game-schedule .event-plan summary {min-height:88px;gap:8px;padding:12px}
+  .arena-page .game-schedule summary time {padding:5px;font-size:10px}
+  .arena-page .event-plan summary strong {font-size:clamp(18px,5vw,26px)}
+  .arena-page .crew li {display:flex;align-items:center;flex-wrap:wrap}
+  .arena-page .crew li span {font-size:36px}
+}

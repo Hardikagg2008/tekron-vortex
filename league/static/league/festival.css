@@ -121,9 +121,9 @@ body:not(.access,.rulebook) .editorial>h1 {font-size:clamp(38px,5.5vw,80px)}
 .player-links a {padding-block:6px}
 .squad-pass,.pass-empty {border-radius:14px;overflow:hidden}
 .squad-pass .pass-face {border-color:var(--game-color);background:linear-gradient(104deg,#13110efc 8%,#13110edb 53%,#13110e47),var(--pass-image) center 30%/cover}
-.squad-pass.bgmi {--pass-image:url('valley.jpg')}
+.squad-pass.bgmi {--pass-image:url('valley.webp')}
 .squad-pass.free-fire {--pass-image:url('island.avif')}
-.squad-pass.real-cricket {--pass-image:url('stadium.jpg')}
+.squad-pass.real-cricket {--pass-image:url('stadium.webp')}
 .editorial .squad-pass .eyebrow,.squad-pass .pass-private a {color:var(--game-color)}
 .pass-face h2 {text-transform:uppercase;text-shadow:0 3px 18px #000b}
 .squad-progress {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;gap:4px;margin:24px 0;list-style:none}
@@ -235,7 +235,7 @@ html:has(.photo-viewer[open]) {overflow:hidden}
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none
 }
 .arena-gate::before {
-  background:url("valley.jpg") center 56%/cover;
+  background:url("valley.webp") center 56%/cover;
   filter:saturate(.65) sepia(.3) brightness(.56);
 }
 .arena-gate::after {
@@ -548,7 +548,7 @@ body.access .password-field button {position:absolute;inset:0 0 0 auto;padding:0
 
 body.lost-page {
   display:grid;align-items:center;min-height:100svh;padding:8vw;
-  background:linear-gradient(95deg,#100f0e 5%,#100f0ef2 30%,#100f0e77 62%,#100f0e22),url('drop-3.jpg') 60% center/cover #100f0e
+  background:linear-gradient(95deg,#100f0e 5%,#100f0ef2 30%,#100f0e77 62%,#100f0e22),url('drop-3.webp') 60% center/cover #100f0e
 }
 .lost-copy {width:100%;min-width:0}
 .lost-copy>a {display:block;width:min(200px,60vw);margin-bottom:clamp(56px,12svh,120px)}
@@ -556,6 +556,6 @@ body.lost-page {
 .lost-copy .actions {display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:32px}
 .lost-copy .actions a:last-child {text-decoration:underline;text-underline-offset:5px}
 @media(max-width:600px) {
-  body.lost-page {background-image:linear-gradient(#100f0e55,#100f0eee 58%,#100f0e),url('drop-3.jpg')}
+  body.lost-page {background-image:linear-gradient(#100f0e55,#100f0eee 58%,#100f0e),url('drop-3.webp')}
   .lost-copy .actions .accent {padding-inline:14px;font-size:13px}
 }
