@@ -8,6 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from .models import Account, Player, Registration, SquadProfile, Tournament
+from .test_organizer import sign_in_organizer
 
 
 class CommandCentreTests(TestCase):
@@ -93,9 +94,7 @@ class CommandCentreTests(TestCase):
         self.event.ends = timezone.now() - timedelta(hours=1)
         self.event.save()
         self.assertEqual(self.client.get(url).status_code, 404)
-        staff = User.objects.create_superuser("organizer", "staff@example.org", "Pass1234!")
-        Account.objects.create(user=staff, verified=True)
-        self.client.force_login(staff)
+        sign_in_organizer(self)
         self.assertEqual(
             self.client.post(
                 "/admin/registrations",
@@ -113,9 +112,7 @@ class CommandCentreTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_admin_roster_queries_do_not_grow_per_team(self):
-        staff = User.objects.create_superuser("staff", "staff@example.org")
-        Account.objects.create(user=staff, verified=True)
-        self.client.force_login(staff)
+        sign_in_organizer(self)
         with CaptureQueriesContext(connection) as first:
             response = self.client.get("/admin/registrations")
         self.assertContains(response, "229922")

@@ -61,8 +61,7 @@ Email delivery and Sheets sync need a worker and scheduler with a shared broker.
 ## Accounts and privacy
 
 - Public sign-up is disabled. Only enter details with each player’s permission. Do not collect government ID numbers. Limit access to roster data and set a deletion date before registration opens.
-- Email verification for existing accounts is optional and disabled by default. An unverified address is not proof of identity. Email-based password resets are unavailable while delivery is disabled. Review pending deliveries before enabling email.
-- Grant staff access only to verified individual accounts. Review the required permissions before changing a role. Provisioning replaces direct permissions. Protect organizer access with MFA through the access provider.
+- Organizer access is restricted to one verified Google identity. Password sign-in, password resets and public account creation are disabled. See [Google sign-in setup](VERCEL.md#google-sign-in). Enable two-step verification for the organizer’s Google account.
 - Keep player UIDs, registration exports, QR passes, invitation links, verification links and private match details out of public posts, logs and screenshots. Share invitations directly with the intended player.
 - Before pushing, review `git status --short` and `git diff --cached` locally. Check for accidental exports, environment files, tokens and private keys. Ignore rules do not protect files already tracked by Git.
 

@@ -6,7 +6,7 @@ The Django app is auto-detected from manage.py and arena.wsgi. Vercel serves sta
 
 1. In Vercel, choose **Add New → Project**, import `Hardikagg2008/tekron-vortex`, and select the `bgmi` branch. Choose the Django preset if detection does not select it automatically. Leave build and output overrides unset.
 2. Add environment variables in Project Settings. Set `DEBUG=0`, a random `SECRET_KEY`, `DATABASE_URL` to the provider's **pooled** PostgreSQL URL with `sslmode=require`, and `REDIS_URL` to a TLS Redis URL supported by redis-py (usually `rediss://...`). Set `PUBLIC_URL=https://your-domain`, `ALLOWED_HOSTS=your-domain`, and `CSRF_TRUSTED_ORIGINS=https://your-domain`. Include your preview host in trusted origins if using custom preview domains. Vercel's deployment hostname is added to ALLOWED_HOSTS automatically.
-3. Public squad registration requires no account. Keep EMAIL_ENABLED=0 unless existing accounts need email delivery. Set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY together to enable Cloudflare verification on registration and login. Configure Sheets using the variables in .env.example if needed. Keep all secrets server-side.
+3. Public squad registration requires no account. Keep EMAIL_ENABLED=0 unless existing accounts need email delivery. Set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY together to enable Cloudflare verification on registration. Configure Sheets using the variables in .env.example if needed. Keep all secrets server-side.
 4. Run migrations against the intended database from a trusted environment with the same variables before deploying.
 5. Deploy. Visit /health and /tournament. On an isolated preview database, submit both a four-player squad and a five-player squad. Check the receipt and staff roster.
 
@@ -21,14 +21,19 @@ celery -A arena.celery worker --loglevel=INFO
 celery -A arena.celery beat --loglevel=INFO --schedule=/tmp/celerybeat
 ```
 
-The scheduler drains the database outbox every five seconds. Without these processes, verification email and Sheets jobs will remain pending. Mount Google service account credentials securely on the worker. For admin provisioning and migrations use a trusted machine with the production environment variables set.
+The scheduler drains the database outbox every five seconds. Without these processes, verification email and Sheets jobs will remain pending. Mount Google service account credentials securely on the worker. For migrations use a trusted machine with the production environment variables set.
 
 ```sh
 python manage.py migrate
-python manage.py provision_admin organizer@example.com view_tournament add_tournament change_tournament view_registration change_registration
 ```
 
-Use an existing verified organizer account. Public sign-up is disabled. Do not expose database credentials in GitHub or browser code.
+## Google sign-in
+
+1. In Google Cloud, configure Google Auth Platform for OpenID Connect with the email scope. If the app is in testing, add the organizer as a test user.
+2. Create a Web application OAuth client. Register `https://tekron-vortex.vercel.app/admin/google/callback` as the production redirect URI. Use a separate development client with `http://localhost:8000/admin/google/callback` for local testing.
+3. Set `PUBLIC_URL` to the exact origin used to open the website. Set `GOOGLE_ADMIN_CLIENT_ID` and `GOOGLE_ADMIN_CLIENT_SECRET` in the matching environment and redeploy. Never commit the client secret. Missing credentials leave the console locked.
+4. Open `/admin` on that origin. The first visit may require account selection and consent. Only the pinned club identity gets a staff session. A local staff flag or password cannot grant access.
+5. The session expires after one hour. A signed browser hint allows a new Google check on returning to the homepage for up to 30 days. Log out of the website to clear both. Use `/?site=1` to view the public site while signed in.
 
 ## CLI alternative
 

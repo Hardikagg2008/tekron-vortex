@@ -152,3 +152,6 @@ TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "").strip()
 TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
 if bool(TURNSTILE_SITE_KEY) != bool(TURNSTILE_SECRET_KEY):
     raise RuntimeError("Configure both Turnstile keys or leave both unset.")
+
+GOOGLE_ADMIN_CLIENT_ID = os.getenv("GOOGLE_ADMIN_CLIENT_ID", "").strip()
+GOOGLE_ADMIN_CLIENT_SECRET = os.getenv("GOOGLE_ADMIN_CLIENT_SECRET", "").strip()

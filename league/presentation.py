@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.templatetags.static import static
 
+from .organizer import authorized
+
 
 def share_meta(request):
     public = request.path in {
@@ -22,6 +24,7 @@ def share_meta(request):
     if not origin.startswith("https://"):
         origin = request.build_absolute_uri("/").rstrip("/")
     return {
+        "organizer_session": authorized(request),
         "public_page": public,
         "arena_page": public
         or request.path == "/dashboard"

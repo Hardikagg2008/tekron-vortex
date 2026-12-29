@@ -14,6 +14,7 @@ from django.utils import timezone
 from .models import Account, Job, Player, Registration, Token, Tournament
 from .services import consume_token, enqueue, issue_token, register_team, save_squad
 from .tasks import drain_jobs
+from .test_organizer import sign_in_organizer
 
 
 class PlatformTests(TestCase):
@@ -99,22 +100,16 @@ class PlatformTests(TestCase):
         self.assertIsNotNone(consume_token(raw, "verify"))
         self.assertIsNone(consume_token(raw, "verify"))
 
-    @override_settings(EMAIL_ENABLED=True)
-    def test_new_superuser_verifies_before_console_access(self):
-        email = "organizer@example.com"
-        password = "LongPassword!123"
-        organizer = User.objects.create_superuser(email, email, password)
-        self.assertRedirects(
-            self.client.post("/login", {"email": email, "password": password}), "/verify-email"
-        )
-        self.assertRedirects(self.client.get("/admin"), "/verify-email")
-        self.assertRedirects(self.client.post("/verify-email"), "/verify-email")
-        self.assertFalse(Account.objects.filter(user=organizer, verified=True).exists())
-        job = Job.objects.get(kind="email")
-        self.assertEqual(job.payload["to"], email)
-        token = job.payload["url"].split("token=")[1]
-        self.assertRedirects(self.client.post("/verify-email", {"token": token}), "/admin")
-        self.assertTrue(Account.objects.get(user=organizer).verified)
+    def test_public_accounts_disabled(self):
+        for url in ["/signup", "/verify-email", "/forgot-password", "/reset-password"]:
+            self.assertEqual(self.client.get(url).status_code, 404)
+            self.assertEqual(self.client.post(url, {}).status_code, 404)
+        self.assertEqual(self.client.post("/login", {}).status_code, 405)
+
+    def test_device_rules(self):
+        for path in ["/rules", f"/tournament/{self.event.pk}",
+                     f"/tournament/{self.event.pk}?download=rules"]:
+            self.assertContains(self.client.get(path), "Only mobile phones and tablets are allowed. No emulators or triggers.")
 
     def test_closed_event_still_has_free_entry(self):
         self.event.open = False
@@ -158,9 +153,7 @@ class PlatformTests(TestCase):
         dashboard = self.client.get("/dashboard")
         self.assertContains(dashboard, 'data-pass="', count=1)
         self.assertContains(dashboard, path)
-        staff = User.objects.create_user(username="desk", is_staff=True, is_superuser=True)
-        Account.objects.create(user=staff, verified=True)
-        self.client.force_login(staff)
+        sign_in_organizer(self)
         scan = self.client.get(path)
         self.assertContains(scan, "Valid registration")
         self.assertContains(scan, player.name)
@@ -284,7 +277,7 @@ class PlatformTests(TestCase):
         self.client.logout()
         self.assertContains(self.client.get(link), "Sign in with the email")
         self.client.force_login(guest)
-        self.assertContains(self.client.get(link), "Verify your email")
+        self.assertContains(self.client.get(link), "contact your team captain")
         account.verified = True
         account.save()
         self.assertEqual(self.client.post(path, data).status_code, 404)
@@ -367,10 +360,7 @@ class PlatformTests(TestCase):
         self.assertNotContains(page, "Unsafe")
 
     def test_admin_console(self):
-        self.user.is_staff = True
-        self.user.is_superuser = True
-        self.user.save()
-        self.client.force_login(self.user)
+        sign_in_organizer(self)
         for route in ["/admin", "/admin/registrations", "/admin/tournaments"]:
             self.assertEqual(self.client.get(route).status_code, 200)
 
@@ -574,8 +564,6 @@ class PlatformTests(TestCase):
             "/register",
             "/register/bgmi",
             "/login",
-            "/verify-email",
-            "/forgot-password",
             "/contact",
         ]:
             self.assertEqual(self.client.get(path).status_code, 200, path)
@@ -720,16 +708,14 @@ class RegistrationJourney(TestCase):
     def test_staff_roster_visibility(self):
         self.client.post(self.path, self.entry(5))
         self.assertRedirects(self.client.get("/admin/registrations"), "/login")
-        staff = User.objects.create_user(username="desk", is_staff=True, is_superuser=True)
-        Account.objects.create(user=staff, verified=True)
-        self.client.force_login(staff)
+        sign_in_organizer(self)
         response = self.client.get("/admin/registrations")
         self.assertContains(response, "Substitute")
         self.assertContains(response, "pilot5@example.org")
         self.assertIn("no-store", response["Cache-Control"])
 
     def test_no_account_creation(self):
-        self.assertRedirects(self.client.post("/signup", self.credentials), "/tournament")
+        self.assertEqual(self.client.post("/signup", self.credentials).status_code, 404)
         self.assertFalse(User.objects.exists())
         self.assertEqual(self.client.get("/admin").status_code, 302)
 
@@ -814,15 +800,7 @@ class RegistrationJourney(TestCase):
         self.assertEqual(response["Referrer-Policy"], "strict-origin-when-cross-origin")
         self.assertEqual(response["Permissions-Policy"], "camera=(), microphone=(), geolocation=()")
 
-        staff = User.objects.create_user(
-            username="staff@example.com",
-            email="staff@example.com",
-            password="LongPassword!123",
-            is_staff=True,
-            is_superuser=True,
-        )
-        Account.objects.create(user=staff, verified=True)
-        self.client.force_login(staff)
+        staff = sign_in_organizer(self)
         with override_settings(ADMIN_ALLOWED_IPS=["10.0.0.1"], VERCEL=False):
             self.assertEqual(self.client.get("/admin").status_code, 403)
             headers = {"HTTP_X_REAL_IP": "10.0.0.1", "HTTP_X_FORWARDED_FOR": "10.0.0.1"}
@@ -832,5 +810,5 @@ class RegistrationJourney(TestCase):
                 self.assertEqual(self.client.get("/admin", **headers).status_code, 200)
                 headers["HTTP_X_VERCEL_FORWARDED_FOR"] = "10.0.0.2"
                 self.assertEqual(self.client.get("/admin", **headers).status_code, 403)
-        Account.objects.filter(user=staff).update(verified=False)
+        User.objects.filter(pk=staff.pk).update(is_staff=False)
         self.assertEqual(self.client.get("/admin").status_code, 403)

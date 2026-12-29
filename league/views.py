@@ -7,8 +7,6 @@ from ipaddress import ip_address
 
 from django.conf import settings
 from django.contrib import auth, messages
-from django.contrib.auth.models import User
-from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache, caches
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -21,12 +19,13 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
+from . import organizer
 from .antispam import submission_error
 from .command import prepare_squad
 from .forms import PlayerEntry, TournamentForm
 from .models import Account, Audit, Job, Player, Registration, SquadProfile, Tournament
 from .presentation import published_content
-from .services import can_play, consume_token, enqueue_sheet, issue_token, save_squad
+from .services import can_play, enqueue_sheet, save_squad
 
 
 def page(request, title, **ctx):
@@ -87,16 +86,7 @@ def admin(role):
                 return redirect("/login")
             if settings.ADMIN_ALLOWED_IPS and client_ip(request) not in settings.ADMIN_ALLOWED_IPS:
                 return HttpResponseForbidden()
-            if not request.user.is_active or not request.user.is_staff:
-                return HttpResponseForbidden()
-            verified = (
-                Account.objects.filter(user=request.user).values_list("verified", flat=True).first()
-            )
-            if verified is None and settings.EMAIL_ENABLED:
-                return redirect("/verify-email")
-            if not verified or not (
-                request.user.is_superuser or request.user.has_perm("league." + role)
-            ):
+            if not organizer.authorized(request) or not request.user.has_perm("league." + role):
                 return HttpResponseForbidden()
             return fn(request, *a, **kw)
 
@@ -134,6 +124,11 @@ FESTIVAL_PRIZE = "₹80,000"
 
 @never_cache
 def home(request):
+    if "site" not in request.GET:
+        if organizer.authorized(request):
+            return redirect("/admin")
+        if organizer.returning_browser(request):
+            return redirect("/login")
     # Never share a session, account menu, flash message or CSRF token.
     anonymous = (
         settings.CACHE_LANDING
@@ -175,12 +170,15 @@ def matches(request):
     return page(request, "Match centre", boards=events)
 
 
+DEVICE_RULE = "Only mobile phones and tablets are allowed. No emulators or triggers."
+
+
 def tournament_detail(request, pk):
     event = get_object_or_404(festival_events(), pk=pk)
     if request.GET.get("download") == "rules":
         rules = event.rules or "Use your own game account. One entry per player per tournament."
         response = HttpResponse(
-            f"{event.name} — {event.get_mode_display().upper()}\n\n{rules}\n",
+            f"{event.name} — {event.get_mode_display().upper()}\n\n{DEVICE_RULE}\n{rules}\n",
             content_type="text/plain; charset=utf-8",
         )
         response["Content-Disposition"] = f'attachment; filename="tekron-rules-{event.pk}.txt"'
@@ -192,6 +190,7 @@ def tournament_detail(request, pk):
             "title": event.name,
             "content": published_content(),
             "event": event,
+            "device_rule": DEVICE_RULE,
             "festival_prize": FESTIVAL_PRIZE,
         },
     )
@@ -215,122 +214,17 @@ def info(request, name):
         request,
         name.title(),
         description=content[name],
+        device_rule=DEVICE_RULE,
         events=festival_events() if name in ("tournament", "schedule") else [],
     )
-
-
-def after_login(request):
-    invite = request.session.pop("squad_invite", None)
-    if invite:
-        return redirect(f"/invite/{invite}")
-    if request.user.is_staff and not can_play(request.user):
-        return redirect("/verify-email")
-    return redirect("/admin" if request.user.is_staff else "/dashboard")
-
-
-def signup(request):
-    # Old bookmarks now lead to the captain form selector.
-    return redirect("/tournament")
-
-
-def signin(request):
-    if request.method == "POST":
-        if limited(request, "login"):
-            return HttpResponse(status=429)
-        if error := submission_error(request, "login"):
-            messages.error(request, error)
-            return page(request, "Sign in", fields=["email", "password"], challenge_action="login")
-        user = auth.authenticate(
-            request,
-            username=request.POST.get("email", "").strip().lower(),
-            password=request.POST.get("password", ""),
-        )
-        if user:
-            auth.login(request, user)
-            return after_login(request)
-        messages.error(request, "Invalid email or password.")
-    return page(request, "Sign in", fields=["email", "password"], challenge_action="login")
 
 
 @require_POST
 def signout(request):
     auth.logout(request)
-    return redirect("/")
-
-
-def verify(request):
-    if not settings.EMAIL_ENABLED:
-        return redirect("/dashboard" if request.user.is_authenticated else "/login")
-    raw = request.POST.get("token", "")
-    if request.method == "POST":
-        if raw:
-            verified = consume_token(raw, "verify")
-            if verified:
-                messages.success(request, "Mailbox access verified.")
-                if request.user == verified and verified.is_staff:
-                    return redirect("/admin")
-                if not request.user.is_authenticated:
-                    return redirect("/login")
-            else:
-                messages.error(request, "Link expired or already used.")
-        elif request.user.is_authenticated:
-            if not request.user.email:
-                messages.error(
-                    request, "Ask an organizer to set an email address for this account."
-                )
-            elif limited(request, "resend", 4):
-                return HttpResponse(status=429)
-            else:
-                issue_token(request.user, "verify")
-                messages.success(request, "Verification email queued. Open the link in your inbox.")
-            return redirect("/verify-email")
-        return redirect("/dashboard" if request.user.is_authenticated else "/verify-email")
-    return page(
-        request,
-        "Verify email",
-        token=request.GET.get("token", ""),
-        description="Verification confirms access to your mailbox.",
-        verify=True,
-    )
-
-
-def forgot(request):
-    if not settings.EMAIL_ENABLED:
-        return redirect("/dashboard" if request.user.is_authenticated else "/login")
-    if request.method == "POST":
-        if limited(request, "forgot", 5):
-            return HttpResponse(status=429)
-        user = User.objects.filter(
-            username=request.POST.get("email", "").strip().lower(), is_active=True
-        ).first()
-        if user:
-            issue_token(user, "reset")
-        messages.success(request, "If the account exists, a reset link will be sent.")
-    return page(request, "Reset password", fields=["email"])
-
-
-def reset(request):
-    if not settings.EMAIL_ENABLED:
-        return redirect("/dashboard" if request.user.is_authenticated else "/login")
-    if request.method == "POST":
-        if limited(request, "reset", 10):
-            return HttpResponse(status=429)
-        password = request.POST.get("password", "")
-        try:
-            validate_password(password)
-        except ValidationError as e:
-            messages.error(request, str(e))
-            return page(
-                request, "Choose password", token=request.POST.get("token", ""), fields=["password"]
-            )
-        with transaction.atomic():
-            user = consume_token(request.POST.get("token", ""), "reset")
-            if user:
-                user.set_password(password)
-                user.save()
-                return redirect("/login")
-        messages.error(request, "Invalid or expired link.")
-    return page(request, "Choose password", token=request.GET.get("token", ""), fields=["password"])
+    response = redirect("/")
+    response.delete_cookie(organizer.RETURN_COOKIE)
+    return response
 
 
 def modes(request):
