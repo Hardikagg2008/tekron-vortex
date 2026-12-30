@@ -30,6 +30,7 @@ urlpatterns = [
     path("admin/registrations", views.admin_regs),
     path("admin/tournaments", views.admin_tournaments),
     path("admin/export", views.export),
+    path("admin/sheet-snapshot", views.sheet_snapshot),
     path("admin/jobs/<int:pk>/retry", views.retry_job),
     path("health", views.health),
     path("<str:name>", views.info),

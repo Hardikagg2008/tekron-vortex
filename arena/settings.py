@@ -155,3 +155,9 @@ if bool(TURNSTILE_SITE_KEY) != bool(TURNSTILE_SECRET_KEY):
 
 GOOGLE_ADMIN_CLIENT_ID = os.getenv("GOOGLE_ADMIN_CLIENT_ID", "").strip()
 GOOGLE_ADMIN_CLIENT_SECRET = os.getenv("GOOGLE_ADMIN_CLIENT_SECRET", "").strip()
+# Public OAuth client ID of the club's Apps Script, separate from browser sign-in.
+SHEET_SCRIPT_AUDIENCE = os.getenv(
+    "SHEET_SCRIPT_AUDIENCE",
+    "210877729731-nanv7p5dl9r18d4vcgjp7ruj2nhghbcj.apps.googleusercontent.com"
+    if os.getenv("VERCEL_ENV") == "production" else "",
+).strip()

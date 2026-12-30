@@ -90,3 +90,30 @@ class OrganizerTests(TestCase):
         for route in ["/admin", "/admin/tournaments", "/admin/registrations", "/admin/export"]:
             self.assertEqual(self.client.get(route).status_code, 403)
         self.assertEqual(self.client.post("/admin/jobs/1/retry").status_code, 403)
+
+
+@override_settings(SHEET_SCRIPT_AUDIENCE="club-script")
+class SheetSyncTests(TestCase):
+    path = "/admin/sheet-snapshot"
+
+    @patch("league.organizer.OWNER_DIGEST", TEST_DIGEST)
+    @patch("league.registration_sheet.verify_identity")
+    def test_requires_club_identity_and_script_audience(self, verify):
+        self.assertEqual(self.client.get(self.path).status_code, 403)
+        verify.assert_not_called()
+        headers = {"HTTP_AUTHORIZATION": "Bearer test-token"}
+        claims = {"aud": "club-script", "email_verified": True, "email": EMAIL}
+        for change in [{"aud": "other"}, {"email_verified": False}, {"email": "other@example.org"}]:
+            verify.return_value = {**claims, **change}
+            self.assertEqual(self.client.get(self.path, **headers).status_code, 403)
+        verify.return_value = claims
+        result = self.client.get(self.path, **headers)
+        self.assertEqual(set(result.json()), {"Teams", "Players"})
+        self.assertIn("no-store", result["Cache-Control"])
+        verify.assert_called_with("test-token", "club-script")
+        verify.side_effect = ValueError("expired")
+        self.assertEqual(self.client.get(self.path, **headers).status_code, 403)
+        with self.settings(SHEET_SCRIPT_AUDIENCE=""):
+            verify.reset_mock()
+            self.assertEqual(self.client.get(self.path, **headers).status_code, 403)
+            verify.assert_not_called()

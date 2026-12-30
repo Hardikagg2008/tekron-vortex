@@ -659,6 +659,23 @@ class RegistrationJourney(TestCase):
             data.update({f"p{i}-{name}": value for name, value in fields.items()})
         return data
 
+    def test_registration_sheet_snapshot(self):
+        from .registration_sheet import snapshot
+
+        self.assertEqual(len(snapshot()["Teams"]), 1)
+        self.client.post(self.path, self.entry(5))
+        reg = Registration.objects.get()
+        reg.players.filter(position=5).update(uid="00123456789012345678")
+        with self.assertNumQueries(2):
+            data = snapshot()
+        self.assertEqual(len(data["Teams"]), 2)
+        self.assertEqual(len(data["Players"]), 6)
+        self.assertEqual(data["Teams"][1][3:6], [5, "Test Player 1", "pilot1@example.org"])
+        self.assertEqual(data["Players"][1][2], "Captain")
+        self.assertEqual(data["Players"][5][2], "Substitute")
+        self.assertEqual(data["Players"][5][7:9], ["00123456789012345678", "2004-05-06"])
+        self.assertEqual(data["Players"][5][-1], str(reg.pk))
+
     def test_captain_form_and_receipt(self):
         self.assertContains(self.client.get("/"), self.path)
         response = self.client.get(self.path)

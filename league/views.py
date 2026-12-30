@@ -17,7 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from . import organizer
 from .antispam import submission_error
@@ -548,3 +548,13 @@ def health(request):
         return JsonResponse({"status": "ok"})
     except Exception:
         return JsonResponse({"status": "unavailable"}, status=503)
+
+
+@never_cache
+@require_GET
+def sheet_snapshot(request):
+    from .registration_sheet import authorized_script, snapshot
+
+    if not authorized_script(request):
+        return HttpResponseForbidden()
+    return JsonResponse(snapshot())
