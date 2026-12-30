@@ -659,6 +659,27 @@ class RegistrationJourney(TestCase):
             data.update({f"p{i}-{name}": value for name, value in fields.items()})
         return data
 
+    def test_open_real_cricket_and_register_squad(self):
+        event = Tournament.objects.get(game="real-cricket")
+        sign_in_organizer(self)
+        response = self.client.post("/admin/tournaments", {
+            "id": event.pk, "game": event.game, "name": event.name,
+            "description": "Four starters and one optional substitute.",
+            "rules": event.rules, "prize": event.prize, "slots": 100, "open": "on",
+            "starts": "2027-01-29T00:00", "ends": "2027-02-01T00:00",
+        })
+        self.assertRedirects(response, "/admin/tournaments")
+        event.refresh_from_db()
+        self.assertEqual(event.mode, "squad")
+        visitor = Client()
+        self.assertEqual(visitor.get("/availability").json()[str(event.pk)], 100)
+        self.assertContains(visitor.get("/"), event.registration_url)
+        self.assertContains(visitor.get(event.registration_url), "data-player=", count=5)
+        data = {**self.entry(5), "event": event.pk}
+        self.assertRedirects(visitor.post(event.registration_url, data), "/register/confirmed")
+        self.assertEqual(Registration.objects.get(tournament=event).players.count(), 5)
+        self.assertEqual(visitor.get("/availability").json()[str(event.pk)], 99)
+
     def test_registration_sheet_snapshot(self):
         from .registration_sheet import snapshot
 

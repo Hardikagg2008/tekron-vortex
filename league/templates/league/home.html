@@ -56,7 +56,7 @@
 <div class="spec"><small>{% if e.mode == "squad" %}Four-player squad{% else %}Coming soon{% endif %}</small>
 <h3>{{ e.get_game_display }}</h3>
 {% if e.accepting_entries %}<a class="event-title" href="/tournament/{{ e.pk }}">Event details</a>{% endif %}
-<p>{% if e.mode == "tba" %}Format and team size to be announced{% else %}Online qualifiers · Semi-finals · Grand finals{% endif %}</p>
+<p>{% if e.mode == "tba" %}Format and team size to be announced{% elif e.game == "real-cricket" %}Four starters · One optional substitute{% else %}Online qualifiers · Semi-finals · Grand finals{% endif %}</p>
 {% if e.accepting_entries %}{% include "league/deadline.html" with event=e %}<div class="stock"><b>Free entry</b><span data-left>{{ e.remaining }} slots left</span></div>
 <progress max="{{ e.slots }}" value="{{ e.allocated }}" aria-label="Slots taken"></progress>
 <a class="accent" data-join href="{{ e.registration_url }}" {% if not e.remaining %}hidden{% endif %}>Register squad</a>
@@ -119,7 +119,7 @@
 <section class="zone" id="faq">
 <div class="eyebrow">04 &nbsp; / &nbsp; Player guide</div><h2>Before you drop.</h2>
 <details><summary>What do I need to register?</summary><p>The captain enters the team name and each player’s name, email, phone number, in-game name, UID and date of birth. No account is required. A UID can only appear once per tournament.</p></details>
-<details><summary>How many players can join?</summary><p>BGMI and Free Fire squads have four starters and can include one substitute. Real Cricket team size will be announced separately.</p></details>
+<details><summary>How many players can join?</summary><p>Each squad has four starters, including the captain, and can include one substitute.</p></details>
 <details><summary>Where can I find the rules and scoring?</summary><p>Check your <a href="/tournament">event details</a> for tournament rules and scoring updates. <a href="/rules">General rules</a></p></details>
 <details><summary>How do I confirm my slot?</summary><p>Save the team ID shown after submission. Follow the <a href="/matches">match centre</a> for updates.</p></details>
 </section>

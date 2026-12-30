@@ -99,12 +99,8 @@ class TournamentForm(ModelForm):
             self.add_error("slots", "Set a squad capacity before opening registration.")
         if self.instance.pk and self.instance.game != data.get("game"):
             self.add_error("game", "The game cannot be changed for an existing event.")
-        if data.get("game") == "real-cricket":
-            self.instance.mode = "tba"
-            if data.get("open"):
-                self.add_error(
-                    "open", "Confirm the Real Cricket format before opening registration."
-                )
+        if data.get("open") and self.instance.mode == "tba":
+            self.instance.mode = "squad"
         return data
 
 
