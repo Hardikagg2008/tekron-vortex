@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import secrets
 from datetime import timedelta
 
@@ -7,6 +8,9 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .models import Account, Job, Player, Registration, Token, Tournament
+
+
+logger = logging.getLogger(__name__)
 
 
 def enqueue(kind, payload):
@@ -99,8 +103,18 @@ def save_squad(event_id, team, players, *, user=None, game=None):
                     for i, player in enumerate(players, 1)
                 ]
             )
-    except IntegrityError:
-        raise ValueError("Email or player UID already registered.")
+    except IntegrityError as exc:
+        # The inner savepoint has rolled back. Only report confirmed conflicts.
+        if Registration.objects.filter(tournament=event, email=email).exists():
+            raise ValueError("Captain email is already registered for this tournament.") from exc
+        if Player.objects.filter(tournament=event, uid__in=uids).exists():
+            raise ValueError("A player UID is already registered.") from exc
+        cause = exc.__cause__
+        logger.error(
+            "Squad save failed for event %s (SQLSTATE %s)",
+            event.pk, getattr(cause, "sqlstate", "unknown"),
+        )
+        raise ValueError("We couldn’t save your squad. Please try again or contact the organizers.") from exc
     event.allocated += 1
     event.save(update_fields=["allocated"])
     if user and settings.EMAIL_ENABLED:

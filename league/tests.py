@@ -581,7 +581,7 @@ class ConcurrentSlotsTest(TransactionTestCase):
         self.run_race(slots=4, shared_player=False, reason="Registration is closed or full.")
 
     def test_captain_resubmits(self):
-        self.run_race(slots=8, shared_player=False, reason="Email or player UID already registered.", same_captain=True)
+        self.run_race(slots=8, shared_player=False, reason="Captain email is already registered for this tournament.", same_captain=True)
 
     def run_race(self, slots, shared_player, reason, same_captain=False):
         now = timezone.now()
@@ -756,6 +756,17 @@ class RegistrationJourney(TestCase):
         self.assertEqual(self.client.post("/signup", self.credentials).status_code, 404)
         self.assertFalse(User.objects.exists())
         self.assertEqual(self.client.get("/admin").status_code, 302)
+
+    def test_database_failure_is_not_a_duplicate(self):
+        with patch.object(Player.objects, "bulk_create", side_effect=IntegrityError("private details")):
+            with self.assertLogs("league.services", level="ERROR") as logs:
+                response = self.client.post(self.path, self.entry())
+        self.assertContains(response, "save your squad")
+        self.assertNotContains(response, "already registered")
+        self.assertNotIn("private details", str(logs.output))
+        self.assertFalse(Registration.objects.exists())
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.allocated, 0)
 
     @override_settings(EMAIL_ENABLED=True)
     def test_distinct_guests_and_duplicate_captain(self):
