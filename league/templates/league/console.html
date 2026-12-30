@@ -1,0 +1,42 @@
+{% load static tz %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{{ title }} | TEKRON Organizer</title>
+  <link rel="icon" href="{% static 'league/tekron-clock.jpg' %}">
+  <link rel="stylesheet" href="{% static 'league/styles/console.css' %}?v=2">
+  <script defer src="{% static 'league/ui.js' %}?v=62"></script>
+</head>
+<body>
+{% timezone "Asia/Kolkata" %}
+<header>
+  <div class="wrap bar">
+    <a href="/admin" aria-label="TEKRON organizer home" class="logo">{% include 'league/wordmark.html' %}</a>
+    <nav aria-label="Organizer console">
+      <a href="/admin" {% if overview %}aria-current="page"{% endif %}>Overview</a>
+      <a href="/admin/registrations" {% if admin_regs %}aria-current="page"{% endif %}>Registrations</a>
+      <a href="/admin/tournaments" {% if form %}aria-current="page"{% endif %}>Tournaments</a>
+    </nav>
+    <div class="session">
+      <a href="/?site=1">View site ↗</a>
+      <form method="post" action="/logout">{% csrf_token %}<button>Log out</button></form>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="heading">
+    <div><small>Vortex Club &nbsp; / &nbsp; Organizer</small><h1>{{ title }}</h1></div>
+    {% if admin_regs %}<a class="btn primary" href="/admin/export{% querystring page=None %}">Export CSV</a>
+    {% elif form %}<a class="btn" href="?new=1">+ New tournament</a>
+    {% else %}<a class="btn primary" href="/admin/registrations">View registrations</a>{% endif %}
+  </div>
+  {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+  {% if overview %}{% include 'league/overview.html' %}
+  {% elif form %}{% include 'league/admin_tournaments.html' %}
+  {% elif admin_regs %}{% include 'league/admin_registration_list.html' %}{% endif %}
+</main>
+{% endtimezone %}
+</body>
+</html>

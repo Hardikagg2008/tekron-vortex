@@ -12,6 +12,15 @@ class TournamentForm(ModelForm):
         self.fields["unlimited"].initial = bool(self.instance.pk and self.instance.slots is None)
         self.order_fields(["game", "open", "paused", "opens_at", "registration_deadline", "slots", "unlimited"])
 
+    def setting_groups(self):
+        sections = {
+            "Event details": ("name", "prize", "starts", "ends", "description", "rules", "banner"),
+            "Player updates": ("match_info", "announcement"),
+            "Public match centre": ("public_notice", "fixtures", "standings"),
+        }
+        for title, names in sections.items():
+            yield title, [self[name] for name in names]
+
     class Meta:
         model = Tournament
         fields = [
@@ -35,6 +44,7 @@ class TournamentForm(ModelForm):
             "standings",
         ]
         help_texts = {
+            "opens_at": "Leave blank to allow immediate registration.",
             "fixtures": "Public. Round | Match or lobby | Result or confirmed IST time. For calendar links use YYYY-MM-DD HH:MM-HH:MM on 29–31 January 2027. One match per line."
         }
         widgets = {

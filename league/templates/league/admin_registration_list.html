@@ -1,42 +1,46 @@
-{% load tz %}
-<div class="ops">
-<nav class="tools" aria-label="Registration games">
-  <a href="{% querystring game=None page=None %}">All games</a>
+<nav class="tabs" aria-label="Registration games">
+  <a {% if not request.GET.game %}aria-current="page"{% endif %} href="{% querystring game=None page=None %}">All games</a>
   {% for key,label in games %}<a {% if request.GET.game == key %}aria-current="page"{% endif %} href="{% querystring game=key page=None %}">{{ label }}</a>{% endfor %}
 </nav>
-<form method="get" class="tools">
-  <input type="hidden" name="game" value="{{ request.GET.game }}">
-  <input name="q" type="search" value="{{ request.GET.q }}" aria-label="Search registrations" placeholder="Team, player, contact or UID">
-  <select name="status" aria-label="Filter status"><option value="">All statuses</option>{% for status in filters %}<option {% if request.GET.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select>
-  <select name="sort" aria-label="Sort">{% for key,value in sorts %}<option value="{{ key }}" {% if request.GET.sort == key %}selected{% endif %}>{{ value.0 }}</option>{% endfor %}</select>
-  <button>Search</button><a href="/admin/export{% querystring page=None %}">Export CSV</a>
-</form>
-<p>{{ regs.paginator.count }} registrations</p>
+<section class="panel list">
+  <form method="get" class="filters">
+    <input type="hidden" name="game" value="{{ request.GET.game }}">
+    <input name="q" type="search" value="{{ request.GET.q }}" aria-label="Search registrations" placeholder="Search team, player, contact or UID">
+    <select name="status" aria-label="Filter status"><option value="">All statuses</option>{% for status in filters %}<option value="{{ status }}" {% if request.GET.status == status %}selected{% endif %}>{{ status|capfirst }}</option>{% endfor %}</select>
+    <select name="sort" aria-label="Sort">{% for key,value in sorts %}<option value="{{ key }}" {% if request.GET.sort == key %}selected{% endif %}>{{ value.0 }}</option>{% endfor %}</select>
+    <button>Search</button>
+  </form>
+  <div class="row labels"><small>Team / player</small><small>Game</small><small>Registered (IST)</small><small>Status</small></div>
   {% for r in regs %}
-    <details class="card"><summary>
-      <strong>{{ r.team }}</strong>
-       · {{ r.tournament.name }} · {{ r.status }} · {{ r.created|timezone:"Asia/Kolkata"|date:"j M Y, g:i A" }} IST</summary>
-      <p>Contact · {{ r.email }}</p>
-      <p>Registration ID · {{ r.pk }}</p>
-      {% for player in r.players.all %}
-        {% if player.full_name %}
-        <strong>{% if r.tournament.individual %}Individual{% elif player.position == 1 %}Captain{% elif player.position == 5 %}Substitute{% else %}Player {{ player.position }}{% endif %} · IGN {{ player.name }} · UID {{ player.uid }}</strong>
-          <p>{{ player.full_name }} · {{ player.email }} · {{ player.phone }}</p>
-        {% else %}<p>{{ player.name }} · {{ player.uid }}</p>{% endif %}
-      {% endfor %}
-      <p>{% if r.tournament.game %}Fest · 29–31 Jan 2027{% else %}{{ r.tournament.starts|timezone:"Asia/Kolkata" }} IST{% endif %}</p>
-      {% if r.ready %}<p>{{ r.tournament.match_info }}</p>{% endif %}
-      <p>{{ r.tournament.announcement }}</p>
-      <form method="post" data-confirm="Update this registration?">
+    <details class="entry">
+      <summary class="row">
+        <b>{{ r.team }}</b><span>{{ r.tournament.get_game_display }}</span>
+        <time>{{ r.created|date:"j M Y, g:i A" }}</time>
+        <span class="badge {% if r.ready %}good{% endif %}">{{ r.status|capfirst }}</span>
+      </summary>
+      <div class="expanded">
+        <div class="line"><b>{{ r.tournament.name }}</b><span>{{ r.email }}</span></div>
+        <p>Registration ID · {{ r.pk }}</p>
+        {% for player in r.players.all %}
+          <div class="person">
+            <b>{% if r.tournament.individual %}Individual{% elif player.position == 1 %}Captain{% elif player.position == 5 %}Substitute{% else %}Player {{ player.position }}{% endif %}</b>
+            <div>{{ player.full_name }}<span>{{ player.phone }}</span></div>
+            <div>{{ player.name }}<span>UID {{ player.uid }}</span></div>
+            <span>{{ player.email }}</span>
+          </div>
+        {% endfor %}
+        {% if r.ready and r.tournament.match_info %}<p>{{ r.tournament.match_info }}</p>{% endif %}
+        {% if r.tournament.announcement %}<p>{{ r.tournament.announcement }}</p>{% endif %}
+        <form class="update" method="post" data-confirm="Update this registration?">
         {% csrf_token %}
         <input type="hidden" name="id" value="{{ r.pk }}">
-        {% if not r.tournament.individual %}<input name="team" aria-label="Team name" value="{{ r.team }}" required>{% endif %}
-        <select name="status" aria-label="Registration status" required>
+        {% if not r.tournament.individual %}<label>Team name<input name="team" aria-label="Team name" value="{{ r.team }}" required></label>{% endif %}
+        <label>Status<select name="status" aria-label="Registration status" required>
           {% if r.status == "pending" %}<option selected disabled value="">pending</option>{% endif %}
           {% for status in statuses %}
             <option {% if r.status == status %}selected{% endif %}>{{ status }}</option>
           {% endfor %}
-        </select>
+        </select></label>
         {% if r.tournament.ends <= now %}
           <label>Participation certificate
             <select name="certificate">
@@ -45,13 +49,19 @@
             </select>
           </label>
         {% endif %}
-        <button>Update</button>
+        <button class="primary">Update</button>
       </form>
+      </div>
     </details>
-  {% empty %}<p>No matching registrations.</p>{% endfor %}
-  <nav class="tools" aria-label="Pages">
-    {% if regs.has_previous %}<a href="{% querystring page=regs.previous_page_number %}">Previous</a>{% endif %}
-    Page {{ regs.number }} of {{ regs.paginator.num_pages }}
-    {% if regs.has_next %}<a href="{% querystring page=regs.next_page_number %}">Next</a>{% endif %}
-  </nav>
-</div>
+  {% empty %}
+    <div class="empty">{% if request.GET.q or request.GET.status %}No matching registrations.<a href="{% querystring q=None status=None page=None %}">Clear filters</a>{% else %}No registrations yet.{% endif %}</div>
+  {% endfor %}
+  <div class="line pagination">
+    <span>{{ regs.paginator.count }} registration{{ regs.paginator.count|pluralize }}</span>
+    {% if regs.has_other_pages %}<nav aria-label="Pages">
+      {% if regs.has_previous %}<a href="{% querystring page=regs.previous_page_number %}">Previous</a>{% endif %}
+      Page {{ regs.number }} of {{ regs.paginator.num_pages }}
+      {% if regs.has_next %}<a href="{% querystring page=regs.next_page_number %}">Next</a>{% endif %}
+    </nav>{% endif %}
+  </div>
+</section>

@@ -668,6 +668,18 @@ class RegistrationJourney(TestCase):
             data.update({f"p{i}-{name}": value for name, value in fields.items()})
         return data
 
+    def test_console_settings_keep_fields_and_separate_navigation(self):
+        sign_in_organizer(self)
+        for route in ("/admin", "/admin/registrations", "/admin/tournaments"):
+            response = self.client.get(route)
+            self.assertTemplateUsed(response, "league/console.html")
+            self.assertNotContains(response, "festival-footer")
+            self.assertNotContains(response, "event-summary")
+        for name in response.context["form"].fields:
+            self.assertContains(response, f'name="{name}"', count=1)
+        self.assertTrue(response.context["form"].instance.pk)
+        self.assertIsNone(self.client.get("/admin/tournaments?new=1").context["form"].instance.pk)
+
     def test_console_reports_and_filters(self):
         self.client.post(self.path, self.entry(size=5))
         sign_in_organizer(self)
@@ -759,7 +771,7 @@ class RegistrationJourney(TestCase):
             "rules": event.rules, "prize": event.prize, "slots": 100, "open": "on",
             "starts": "2027-01-29T00:00", "ends": "2027-02-01T00:00",
         })
-        self.assertRedirects(response, "/admin/tournaments")
+        self.assertRedirects(response, f"/admin/tournaments?id={event.pk}")
         event.refresh_from_db()
         self.assertEqual(event.mode, "solo")
         visitor = Client()

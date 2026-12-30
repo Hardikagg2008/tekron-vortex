@@ -33,7 +33,7 @@ def page(request, title, **ctx):
     request.turnstile_widget = bool(ctx.get("challenge_action") and settings.TURNSTILE_SITE_KEY)
     return render(
         request,
-        "league/page.html",
+        "league/console.html" if ctx.get("console_page") else "league/page.html",
         {
             "title": title,
             "content": published_content(),
@@ -436,7 +436,8 @@ def audit(user, action):
 def admin_home(request):
     return page(
         request,
-        "Organizer console",
+        "Overview",
+        console_page="overview",
         **console.overview(festival_events()),
         jobs=Job.objects.exclude(state="done"),
         audits=Audit.objects.order_by("-created")[:20],
@@ -482,7 +483,7 @@ def admin_regs(request):
         audit(request.user, f"Registration {reg.pk}: {status}")
         enqueue_sheet(reg)
         return redirect("/admin/registrations")
-    return page(request, "Registrations", **console.listing(request.GET))
+    return page(request, "Registrations", console_page="registrations", **console.listing(request.GET))
 
 
 @admin("change_tournament")
@@ -511,6 +512,7 @@ def change_state(request):
 @timezone.override("Asia/Kolkata")
 @transaction.atomic
 def admin_tournaments(request):
+    events = Tournament.objects.order_by("game", "pk")
     if request.method == "POST":
         if not (request.user.is_superuser or request.user.has_perm("league.change_tournament")):
             return HttpResponseForbidden()
@@ -528,11 +530,16 @@ def admin_tournaments(request):
             event = form.save()
             transaction.on_commit(caches["landing"].clear)
             audit(request.user, f"Tournament {event.pk} updated")
-            return redirect("/admin/tournaments")
+            messages.success(request, f"Saved {event.name}.")
+            return redirect(f"/admin/tournaments?id={event.pk}")
     else:
-        obj = get_object_or_404(Tournament, pk=request.GET["id"]) if request.GET.get("id") else None
+        obj = None
+        if request.GET.get("id"):
+            obj = get_object_or_404(events, pk=request.GET["id"])
+        elif "new" not in request.GET:
+            obj = events.first()
         form = TournamentForm(instance=obj)
-    return page(request, "Manage tournaments", events=Tournament.objects.all(), form=form)
+    return page(request, "Tournaments", console_page="tournaments", events=events, form=form)
 
 
 def csv_cell(value):

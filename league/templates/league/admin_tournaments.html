@@ -1,0 +1,34 @@
+<div class="workspace">
+  <nav class="picker" aria-label="Choose tournament">
+    {% for e in events %}
+    <a href="?id={{ e.pk }}" {% if form.instance.pk == e.pk %}aria-current="page"{% endif %}>
+      <b>{{ e.name|cut:"TEKRON 3.0 · " }}</b>
+      <span>{{ e.registration_status }} · {{ e.slot_label }}</span>
+    </a>
+    {% endfor %}
+  </nav>
+  <form method="post" id="settings" data-confirm="Save these tournament and registration settings?">
+    {% csrf_token %}
+    {% if form.instance.pk %}<input type="hidden" name="id" value="{{ form.instance.pk }}">{% endif %}
+    {{ form.non_field_errors }}
+    <section class="panel inset">
+      <h2>{{ form.instance.name|default:"New tournament" }}</h2>
+      <div class="fields">
+        {% include 'league/admin_field.html' with field=form.game %}
+        {% include 'league/admin_field.html' with field=form.slots %}
+        <div class="toggles wide">
+          <label>{{ form.open }} Enable registrations</label><label>{{ form.paused }} Temporarily pause</label><label>{{ form.unlimited }} Unlimited registrations</label>
+        </div>
+        {% include 'league/admin_field.html' with field=form.opens_at %}
+        {% include 'league/admin_field.html' with field=form.registration_deadline %}
+      </div>
+    </section>
+    {% for group,fields in form.setting_groups %}
+    <details class="panel inset" {% if not form.instance.pk or form.errors %}open{% endif %}>
+      <summary>{{ group }}</summary>
+      <div class="fields">{% for field in fields %}{% include 'league/admin_field.html' %}{% endfor %}</div>
+    </details>
+    {% endfor %}
+    <div class="save"><button class="primary">Save tournament</button></div>
+  </form>
+</div>
