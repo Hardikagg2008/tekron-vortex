@@ -33,7 +33,9 @@ In the same local environment, install Ruff once with `.venv/bin/python -m pip i
 git diff --check
 ```
 
-Use `.venv/bin/ruff format .` to apply formatting. SQLite skips the registration races. Run `sh load/test-postgres.sh` with Docker to test against isolated PostgreSQL. Keep load tests on dedicated infrastructure with synthetic accounts and a test mail sink. Never point test tools at the live event.
+Use `.venv/bin/ruff format .` to apply formatting. SQLite skips the registration races. Run `sh load/test-postgres.sh` with Docker to test against isolated PostgreSQL. For the account-free registration benchmark, start Docker Desktop and run `sh load/test-postgres.sh --load`. This creates a disposable PostgreSQL 17 container, runs the slot and duplicate race tests and sends synthetic rosters to a local Django test server. It disables email, Sheets and Turnstile. It raises the test-only IP limit because all clients use loopback. The legacy k6 login scripts do not exercise the current form.
+
+The benchmark uses up to 20 concurrent clients across three games. It checks 300 confirmations, 18 duplicate rejections, 32 full-event responses and the local sheet export counts. Reported timings cover submission through the HTTP response headers. They exclude form loading, receipt rendering, cloud latency and the Google Sheets sync. Never point test tools at the live event.
 
 ## Working on the site
 

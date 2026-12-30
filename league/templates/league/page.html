@@ -3,7 +3,7 @@
 <title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/jpeg" href="{% static 'league/tekron-clock.jpg' %}">
 {% include 'league/styles.html' with interior=True %}
 <script defer src="{% static 'league/festival.js' %}?v=43"></script>
-</head><body class="{% if request.path == '/dashboard' %}command-centre{% elif request.path == '/rules' %}rulebook{% endif %}">
+{% if organizer_session %}<link rel="stylesheet" href="{% static 'league/styles/console.css' %}">{% endif %}</head><body class="{% if request.path == '/dashboard' %}command-centre{% elif request.path == '/rules' %}rulebook{% endif %}">
 {% include "league/header.html" %}
 <main class="editorial{% if arena_page %} arena-page{% endif %}">
 {% if public_page and request.path != "/matches" or request.path == "/dashboard" %}<aside class="live-feed" aria-label="Public announcements" aria-live="polite" hidden></aside>{% endif %}
@@ -20,8 +20,8 @@
 {% if receipt %}
 <section class="squad-success" role="status"><div>
   <div class="eyebrow">TEKRON 3.0 · Registration confirmed</div>
-  <h1>Squad registered</h1>
-  <p>Save your team ID for check-in and support.</p>
+  <h1>{% if solo %}Player registered{% else %}Squad registered{% endif %}</h1>
+  <p>Save your {% if solo %}registration{% else %}team{% endif %} ID for check-in and support.</p>
   <p style="overflow-wrap:anywhere"><strong>{{ receipt }}</strong></p>
   <a class="accent" href="/matches">Match centre</a> <a href="/contact">Contact organizers</a>
 </div></section>
@@ -63,15 +63,15 @@
 {% endif %}
 {% if request.path == '/rules' %}
 <div class="rule-grid">
-<article><small>01 / Roster</small><h2>Four per squad</h2><p>The captain registers four starters and may add one substitute. Each player needs a unique game UID. No account is required.</p></article>
+<article><small>01 / Roster</small><h2>Four per squad</h2><p>For BGMI and Free Fire, the captain registers four starters and may add one substitute. Each player needs a unique game UID. No account is required.</p></article>
 <article><small>02 / Fair play</small><h2>One entry per game</h2><p>A player’s UID can appear on only one roster in each tournament. Register separately for each game.</p><p><strong>{{ device_rule }}</strong></p></article>
 <article class="bgmi"><small>03 / BGMI</small><h2>Online qualifiers</h2><p>Qualifiers and semi-finals use Rondo, Miramar and Erangel. The top squads advance to the grand finals.</p></article>
 <article class="free-fire"><small>04 / Free Fire</small><h2>Squad event</h2><p>Online qualifiers, semi-finals and grand finals follow the BGMI schedule. Free Fire maps and timings will be announced separately.</p></article>
-<article class="real-cricket"><small>05 / Real Cricket</small><h2>Squad event</h2><p>Register four starters and an optional substitute. Match rules and timings will be announced separately.</p></article>
+<article class="real-cricket"><small>05 / Real Cricket</small><h2>Individual event</h2><p>Register individually with your own Real Cricket UID. Match rules and timings will be announced separately.</p></article>
 </div><a class="accent" href="/#showcase">Explore games</a>
 {% endif %}
 {% if google_signin %}<a class="accent" href="/login?choose=1">Continue with Google</a>{% endif %}
-{% if request.path == "/schedule" %}{% include "league/schedule.html" %}{% elif not registration %}<section class="grid">{% for e in events %}<article class="card event-summary {{ e.game }}">{% if e.banner %}<img loading="lazy" src="{{ e.banner }}" alt="">{% elif arena_page and e.game %}<img loading="lazy" decoding="async" src="{% static 'league/artwork/' %}{{ e.game }}.webp" alt="">{% endif %}<div class="eyebrow">{% if arena_page %}TEKRON 3.0 / {% if e.mode == "tba" %}Format pending{% else %}{{ e.get_mode_display }}{% endif %}{% else %}{{ e.get_mode_display }} / {{ e.get_game_display }}{% endif %}</div><h2>{% if arena_page %}{{ e.name|cut:"TEKRON 3.0 · " }}{% else %}{{ e.name }}{% endif %}</h2><span class="entry-badge">{{ e.registration_status }}</span><p>{{ e.description }}</p><div class="event-actions"><p>29–31 Jan 2027 · Free entry{% if e.accepting_entries %} · {{ e.remaining }} slots left{% endif %}</p><a href="/tournament/{{ e.pk }}" aria-label="Event details for {{ e.name }}">Event details</a>{% if e.remaining %} · <a href="{{ e.registration_url }}">Register squad</a>{% endif %}</div>{% if request.path == '/admin/tournaments' %}<a href="?id={{ e.pk }}">Edit</a>{% endif %}</article>{% endfor %}</section>
+{% if request.path == "/schedule" %}{% include "league/schedule.html" %}{% elif not registration %}<section class="grid">{% for e in events %}<article class="card event-summary {{ e.game }}">{% if e.banner %}<img loading="lazy" src="{{ e.banner }}" alt="">{% elif arena_page and e.game %}<img loading="lazy" decoding="async" src="{% static 'league/artwork/' %}{{ e.game }}.webp" alt="">{% endif %}<div class="eyebrow">{% if arena_page %}TEKRON 3.0 / {% if e.mode == "tba" %}Format pending{% else %}{{ e.get_mode_display }}{% endif %}{% else %}{{ e.get_mode_display }} / {{ e.get_game_display }}{% endif %}</div><h2>{% if arena_page %}{{ e.name|cut:"TEKRON 3.0 · " }}{% else %}{{ e.name }}{% endif %}</h2><p>{{ e.description }}</p>{% include "league/deadline.html" with event=e %}<div class="event-actions"><p>29–31 Jan 2027 · Free entry</p><a href="/tournament/{{ e.pk }}" aria-label="Event details for {{ e.name }}">Event details</a>{% include "league/join.html" with event=e %}</div>{% if request.path == '/admin/tournaments' %}<a href="?id={{ e.pk }}#settings">Edit</a>{% endif %}</article>{% endfor %}</section>
 {% endif %}{% if request.path == "/dashboard" %}
 {% include "league/passes.html" %}
 <dialog id="card-preview" aria-labelledby="preview-title">
@@ -81,13 +81,12 @@
   <a class="accent" hidden download>Download PNG</a>
 </dialog>
 {% else %}
+{% if overview %}{% include "league/overview.html" %}{% endif %}
 {% if admin_regs %}{% include "league/admin_registration_list.html" %}{% endif %}
 {% endif %}
-{% if admin_regs %}<form method="get"><input name="q" placeholder="Search teams"><button>Search</button></form><a href="/admin/export">Export CSV</a>{% endif %}
-{% if summary %}<p>{{ summary }}</p><p><a href="/admin/registrations">Registrations</a> · <a href="/admin/tournaments">Tournaments</a></p>{% endif %}
-{% if form %}<form method="post" class="panel">{% csrf_token %}{% if request.GET.id %}<input type="hidden" name="id" value="{{ request.GET.id }}">{% endif %}{{ form.as_p }}<button>Save tournament</button></form>{% endif %}
+{% if form %}<form method="post" id="settings" data-confirm="Save these tournament and registration settings?" class="panel"><h2>{{ form.instance.name|default:"New tournament" }}</h2><p>All times in IST. Leave opening time blank to start immediately.</p>{% csrf_token %}{% if form.instance.pk %}<input type="hidden" name="id" value="{{ form.instance.pk }}">{% endif %}{{ form.as_p }}<button>Save tournament</button></form>{% endif %}
 {% for j in jobs %}<p>Job {{ j.pk }} · {{ j.kind }} · {{ j.state }}{% if j.state == 'failed' %}<form method="post" action="/admin/jobs/{{ j.pk }}/retry">{% csrf_token %}<button>Retry</button></form>{% endif %}</p>{% endfor %}
-{% for a in audits %}<p>{{ a.created }} · {{ a.action }}</p>{% endfor %}
+{% for a in audits %}<p>{{ a.created|timezone:"Asia/Kolkata"|date:"j M Y, g:i A" }} IST · {{ a.action }}</p>{% endfor %}
 </main>{% include "league/footer.html" %}
 {% include 'league/scripts.html' %}
 </body></html>

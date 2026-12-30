@@ -32,9 +32,11 @@ def snapshot():
         ])
         for player in entry.roster:
             role = {1: "Captain", 5: "Substitute"}.get(player.position, "Player")
+            if entry.tournament.individual:
+                role = "Individual"
             players.append([
                 entry.team, game, role, player.full_name, player.email, player.phone,
-                player.name, player.uid, player.dob.isoformat() if player.dob else "",
+                player.name, player.uid, "",
                 entry.status, str(entry.pk),
             ])
     return {"Teams": teams, "Players": players}

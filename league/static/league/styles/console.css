@@ -1,0 +1,16 @@
+.ops { display:grid; gap:1.4rem; margin:2rem 0; overflow-wrap:anywhere; }
+.ops .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:1rem; margin:0; }
+.ops .card { min-width:0; padding:clamp(1rem,2vw,1.7rem); background:linear-gradient(145deg,#241f19,#191815 56%,#161513); border:1px solid #ffffff24; border-radius:14px; }
+.ops .card h2 { font-size:clamp(1.6rem,3vw,2.3rem); margin:.5rem 0; }
+.ops small, .ops a, .ops summary strong { color:#ffc46b; font-weight:700; }
+.ops .tools { display:flex; align-items:center; flex-wrap:wrap; gap:.9rem; margin-top:1rem; }
+.ops .tools > :is(input,select) { flex:1 1 10rem; min-width:0; }
+.ops .tools > input { flex-grow:2; }
+.ops .tools a[aria-current] { color:white; border-bottom:3px solid #ffa340; }
+.ops progress { width:100%; accent-color:#ffac55; }
+.ops .trend { display:grid; grid-template-columns:4rem 1fr 3rem; align-items:center; gap:1rem; margin:.7rem 0; }
+.ops summary { cursor:pointer; }
+.ops .card form { margin:0; }
+.ops details.card form { display:grid; gap:.7rem; max-width:32rem; }
+#settings { scroll-margin-top:8rem; }
+#settings input[type=checkbox] { width:1.25rem; height:1.25rem; accent-color:#ffac55; }

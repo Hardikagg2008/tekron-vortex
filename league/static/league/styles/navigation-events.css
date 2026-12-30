@@ -809,3 +809,5 @@ body .site-header #site-nav > a:not(.accent) {
     font-size: 10px;
   }
 }
+.entry-time [data-status] { display:block; font-weight:750; }
+.crew li a { min-width:0; overflow-wrap:anywhere; }

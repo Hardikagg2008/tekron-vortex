@@ -13,6 +13,8 @@ class Tournament(models.Model):
     banner = models.URLField(blank=True)
     starts = models.DateTimeField()
     ends = models.DateTimeField()
+    opens_at = models.DateTimeField(null=True, blank=True)
+    paused = models.BooleanField(default=False)
     registration_deadline = models.DateTimeField(
         blank=True, null=True, help_text="Optional. Registration closes at kickoff if left blank."
     )
@@ -28,23 +30,40 @@ class Tournament(models.Model):
     )
 
     @property
-    def accepting_entries(self):
-        return (
-            self.open
-            and self.mode == "squad"
-            and timezone.now() < min(self.starts, self.registration_deadline or self.starts)
-        )
+    def closes_at(self):
+        return min(self.starts, self.registration_deadline or self.starts)
 
     @property
     def registration_status(self):
-        if self.accepting_entries:
-            return "Open" if self.remaining else "Full"
-        if (
-            timezone.now() >= min(self.starts, self.registration_deadline or self.starts)
-            or self.allocated
-        ):
+        now = timezone.now()
+        if now >= self.closes_at:
             return "Closed"
-        return "Date to be announced"
+        if self.mode == "tba":
+            return "Date to be announced"
+        if not self.open:
+            return "Closed" if self.slots != 0 else "Date to be announced"
+        if self.paused:
+            return "Temporarily paused"
+        if self.opens_at and now < self.opens_at:
+            return "Opening soon"
+        if self.slots is not None and self.allocated >= self.slots:
+            return "Maximum capacity reached"
+        return "Open"
+
+    @property
+    def accepting_entries(self):
+        return self.registration_status == "Open"
+
+    @property
+    def capacity_left(self):
+        return None if self.slots is None else max(0, self.slots - self.allocated)
+
+    @property
+    def slot_label(self):
+        left = self.capacity_left
+        if left is None:
+            return "Unlimited slots"
+        return f"{left} slot{'s' if left != 1 else ''} left"
 
     @property
     def fixture_rows(self):
@@ -78,19 +97,24 @@ class Tournament(models.Model):
         ]
 
     prize = models.CharField(max_length=80)
-    slots = models.PositiveIntegerField()
+    slots = models.PositiveIntegerField(null=True, blank=True)
     allocated = models.PositiveIntegerField(default=0)
     GAMES = (("bgmi", "BGMI"), ("free-fire", "Free Fire"), ("real-cricket", "Real Cricket"))
     game = models.CharField(max_length=12, choices=GAMES, default="bgmi")
     mode = models.CharField(
         max_length=8,
-        choices=[("squad", "Squad"), ("tba", "Format to be announced")],
+        choices=[("squad", "Squad"), ("solo", "Individual"), ("tba", "Format to be announced")],
         default="squad",
     )
 
     @property
+    def individual(self):
+        return self.game == "real-cricket"
+
+    @property
     def registration_url(self):
-        return f"/register/{self.game}/squad?event={self.pk}"
+        mode = "solo" if self.individual else "squad"
+        return f"/register/{self.game}/{mode}?event={self.pk}"
 
     open = models.BooleanField(default=False)
     match_info = models.TextField(blank=True)
@@ -98,7 +122,7 @@ class Tournament(models.Model):
 
     @property
     def remaining(self):
-        return self.slots - self.allocated if self.accepting_entries else 0
+        return self.capacity_left if self.accepting_entries else 0
 
     class Meta:
         constraints = [
@@ -203,3 +227,8 @@ class SquadProfile(models.Model):
     # Fixed-size RGBA pixels only. Never store or serve the original upload.
     logo = models.BinaryField(blank=True, default=bytes)
     certificate_released = models.BooleanField(default=False)
+
+class SheetPull(models.Model):
+    fetched_at = models.DateTimeField(auto_now=True)
+    registrations = models.PositiveIntegerField()
+    players = models.PositiveIntegerField()

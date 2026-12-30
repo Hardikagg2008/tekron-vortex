@@ -57,10 +57,10 @@ class LandingSpeedTests(TestCase):
         caches["landing"].clear()
         self.addCleanup(caches["landing"].clear)
 
-    def test_anonymous_repeat_skips_database(self):
+    def test_anonymous_repeat_checks_live_settings(self):
         with self.assertNumQueries(1):
             first = self.client.get("/")
-        with self.assertNumQueries(0):
+        with self.assertNumQueries(1):
             repeat = self.client.get("/")
         self.assertEqual(first.content, repeat.content)
         self.assertIn("no-store", repeat["Cache-Control"])

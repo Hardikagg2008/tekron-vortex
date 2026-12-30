@@ -9,7 +9,6 @@ from django.utils import timezone
 
 from .models import Account, Job, Player, Registration, Token, Tournament
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -77,18 +76,22 @@ def save_squad(event_id, team, players, *, user=None, game=None):
             raise ValueError("You already joined a squad in this tournament.")
     elif game != event.game:
         raise ValueError("Please select the correct tournament.")
-    if event.mode != "squad" or event.game not in dict(Tournament.GAMES):
-        raise ValueError("Only squad events accept registrations.")
+    if event.mode not in ("solo", "squad") or event.game not in dict(Tournament.GAMES):
+        raise ValueError("This tournament is not accepting registrations.")
+    if event.individual:
+        if len(players) != 1:
+            raise ValueError("Real Cricket requires exactly one player.")
+        team = players[0]["name"]
     required = Registration.SQUAD_SIZE
     uids = [p["uid"] for p in players]
-    if len(players) not in (required, required + 1) or len(set(uids)) != len(players):
+    if not event.individual and (len(players) not in (required, required + 1) or len(set(uids)) != len(players)):
         raise ValueError("Invalid team size or repeated UID.")
     if any(not uid.isascii() or not uid.isdigit() or not 6 <= len(uid) <= 20 for uid in uids):
         raise ValueError("Enter valid numeric UIDs.")
     if not team.strip() or any(not p["name"].strip() for p in players):
         raise ValueError("Enter the team and player names.")
     email = (user.email if user else players[0]["email"]).lower()
-    if not event.accepting_entries or event.allocated >= event.slots:
+    if not event.accepting_entries:
         raise ValueError("Registration is closed or full.")
     if Player.objects.filter(tournament=event, uid__in=uids).exists():
         raise ValueError("A player UID is already registered.")
@@ -106,6 +109,8 @@ def save_squad(event_id, team, players, *, user=None, game=None):
     except IntegrityError as exc:
         # The inner savepoint has rolled back. Only report confirmed conflicts.
         if Registration.objects.filter(tournament=event, email=email).exists():
+            if event.individual:
+                raise ValueError("Email is already registered for this tournament.") from exc
             raise ValueError("Captain email is already registered for this tournament.") from exc
         if Player.objects.filter(tournament=event, uid__in=uids).exists():
             raise ValueError("A player UID is already registered.") from exc
@@ -114,7 +119,7 @@ def save_squad(event_id, team, players, *, user=None, game=None):
             "Squad save failed for event %s (SQLSTATE %s)",
             event.pk, getattr(cause, "sqlstate", "unknown"),
         )
-        raise ValueError("We couldn’t save your squad. Please try again or contact the organizers.") from exc
+        raise ValueError("We couldn’t save your registration. Please try again or contact the organizers.") from exc
     event.allocated += 1
     event.save(update_fields=["allocated"])
     if user and settings.EMAIL_ENABLED:

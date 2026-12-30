@@ -1,0 +1,38 @@
+{% load tz %}
+{% timezone "Asia/Kolkata" %}
+<div class="ops">
+<section class="grid">
+  <article class="card"><small>Registrations</small><h2>{{ total }}</h2><a href="/admin/registrations">View all entries</a></article>
+  <article class="card"><small>Registered players</small><h2>{{ people }}</h2>Includes substitutes</article>
+  <article class="card"><small>Google Sheets · {% if not pull %}Waiting{% elif overdue %}Delayed{% else %}Active{% endif %}</small>
+    {% if pull %}<p>Last fetch {{ pull.fetched_at|date:"j M, g:i A" }} IST · {{ pull.registrations }} entries / {{ pull.players }} players</p>{% endif %}
+    <p>Checks every 5 minutes. Sheet writes aren’t reported.</p></article>
+</section>
+<h2>Registration controls</h2>
+<section class="grid">
+{% for e in stats %}
+  <article class="card {{ e.game }}">
+    <small>{{ e.registration_status }}</small><h2>{{ e.get_game_display }}</h2>
+    <p><a href="/admin/registrations?game={{ e.game }}">{{ e.entries }} entries</a> · {{ e.people }} players</p>
+    {% if e.slots %}<progress max="{{ e.slots }}" value="{{ e.allocated }}" aria-label="Slots taken"></progress>{% endif %}
+    <strong>{{ e.slot_label }}</strong>
+    <p>{% if e.opens_at %}Opens {{ e.opens_at|date:"j M Y, g:i A" }} IST<br>{% endif %}Deadline {{ e.closes_at|date:"j M Y, g:i A" }} IST</p>
+    <a href="/admin/tournaments?id={{ e.pk }}#settings">Edit dates and limits</a>
+    <div class="tools">
+      {% if e.open and not e.paused %}{% include 'league/state.html' with action='pause' label='Pause' %}
+      {% else %}{% include 'league/state.html' with action='resume' label='Reopen' %}{% endif %}
+      {% if e.open %}{% include 'league/state.html' with action='stop' label='Force stop' %}{% endif %}
+    </div>
+  </article>
+{% endfor %}
+</section>
+<section class="grid">
+  <article class="card"><h2>Last 7 days · IST</h2>
+    {% for day,count in trend %}<div class="trend">{{ day|date:"j M" }} <progress max="{{ peak }}" value="{{ count }}" aria-label="{{ day }}"></progress> {{ count }}</div>{% endfor %}
+  </article>
+  <article class="card"><h2>Recent registrations</h2>
+    {% for r in recent %}<p><a href="/admin/registrations?q={{ r.pk }}">{{ r.team }}</a> · {{ r.tournament.get_game_display }} · {{ r.created|date:"j M, g:i A" }} IST</p>{% empty %}No registrations yet.{% endfor %}
+  </article>
+</section>
+</div>
+{% endtimezone %}

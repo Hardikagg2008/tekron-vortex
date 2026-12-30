@@ -28,6 +28,7 @@ urlpatterns = [
     path("admin/pass/<uuid:registration>/<int:player>", views.verify_pass, name="verify-pass"),
     path("admin", views.admin_home),
     path("admin/registrations", views.admin_regs),
+    path("admin/state", views.change_state),
     path("admin/tournaments", views.admin_tournaments),
     path("admin/export", views.export),
     path("admin/sheet-snapshot", views.sheet_snapshot),

@@ -1,0 +1,1 @@
+<a class="accent" data-join="{{ event.pk }}" data-url="{{ event.registration_url }}" {% if event.accepting_entries %}href="{{ event.registration_url }}"{% else %}hidden{% endif %}>{% if event.individual %}Register individually{% else %}Register squad{% endif %}</a>

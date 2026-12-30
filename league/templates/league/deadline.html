@@ -1,7 +1,6 @@
 {% load tz %}
-{% if event.accepting_entries and event.registration_deadline %}
-<div class="entry-time">
-  Entries close {{ event.registration_deadline|timezone:"Asia/Kolkata"|date:"j M Y, g:i A" }} IST
-  <strong data-deadline="{{ event.registration_deadline|date:'c' }}"></strong>
+<div class="entry-time" data-window="{{ event.pk }}" aria-live="polite">
+  <b data-status>Registration · {{ event.registration_status }}</b>
+  <span data-dates>{% if event.registration_status == "Opening soon" %}Opens {{ event.opens_at|timezone:"Asia/Kolkata"|date:"j M Y, g:i A" }} IST · {% endif %}Deadline {{ event.closes_at|timezone:"Asia/Kolkata"|date:"j M Y, g:i A" }} IST</span>
+  {% if event.accepting_entries and event.registration_deadline %}<strong data-deadline="{{ event.closes_at|date:'c' }}"></strong>{% endif %}
 </div>
-{% endif %}

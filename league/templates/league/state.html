@@ -1,0 +1,4 @@
+<form method="post" action="/admin/state" data-confirm="{{ label }} registrations for {{ e.get_game_display }}?">
+  {% csrf_token %}<input type="hidden" name="id" value="{{ e.pk }}"><input type="hidden" name="action" value="{{ action }}">
+  <button>{{ label }}</button>
+</form>

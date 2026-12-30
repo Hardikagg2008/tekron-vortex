@@ -51,17 +51,16 @@
 <h2>Choose your game.</h2>
 <div class="lineup">
 {% for e in events %}
-<article class="formation {{ e.game }}" {% if e.accepting_entries %}data-event="{{ e.pk }}"{% endif %}>
+<article class="formation {{ e.game }}" data-event="{{ e.pk }}">
 <div class="portrait"><img class="card-art" fetchpriority="low" src="{% static 'league/artwork/' %}{{ e.game }}.webp" alt="" loading="lazy" decoding="async"><i aria-hidden="true">0{{ forloop.counter }}</i><b class="air" aria-hidden="true"></b></div>
-<div class="spec"><small>{% if e.mode == "squad" %}Four-player squad{% else %}Coming soon{% endif %}</small>
+<div class="spec"><small>{% if e.individual %}Individual entry{% elif e.mode == "squad" %}Four-player squad{% else %}Coming soon{% endif %}</small>
 <h3>{{ e.get_game_display }}</h3>
-{% if e.accepting_entries %}<a class="event-title" href="/tournament/{{ e.pk }}">Event details</a>{% endif %}
-<p>{% if e.mode == "tba" %}Format and team size to be announced{% elif e.game == "real-cricket" %}Four starters · One optional substitute{% else %}Online qualifiers · Semi-finals · Grand finals{% endif %}</p>
-{% if e.accepting_entries %}{% include "league/deadline.html" with event=e %}<div class="stock"><b>Free entry</b><span data-left>{{ e.remaining }} slots left</span></div>
-<progress max="{{ e.slots }}" value="{{ e.allocated }}" aria-label="Slots taken"></progress>
-<a class="accent" data-join href="{{ e.registration_url }}" {% if not e.remaining %}hidden{% endif %}>Register squad</a>
-<a data-full href="/tournament/{{ e.pk }}" {% if e.remaining %}hidden{% endif %}>Full · Game details</a>
-{% else %}<a class="accent" data-full href="/tournament/{{ e.pk }}" aria-label="Game details for {{ e.get_game_display }}">Game details</a><span class="entry-badge">Free entry · {{ e.registration_status }}</span>{% endif %}
+<a class="event-title" aria-label="Game details for {{ e.get_game_display }}" href="/tournament/{{ e.pk }}">Event details</a>
+<p>{% if e.mode == "tba" %}Format and team size to be announced{% elif e.game == "real-cricket" %}One player · No team required{% else %}Online qualifiers · Semi-finals · Grand finals{% endif %}</p>
+{% include "league/deadline.html" with event=e %}
+<div class="stock"><b>Free entry</b><span data-left>{{ e.slot_label }}</span></div>
+<progress max="{{ e.slots|default:1 }}" value="{{ e.allocated }}" {% if not e.slots %}hidden{% endif %} aria-label="Slots taken"></progress>
+{% include "league/join.html" with event=e %}
 </div></article>
 {% endfor %}</div></section>
 <section class="zone awards" id="prizes"><div><div class="eyebrow">02 &nbsp; / &nbsp; Rewards</div>
@@ -118,10 +117,10 @@
 </section>
 <section class="zone" id="faq">
 <div class="eyebrow">04 &nbsp; / &nbsp; Player guide</div><h2>Before you drop.</h2>
-<details><summary>What do I need to register?</summary><p>The captain enters the team name and each player’s name, email, phone number, in-game name, UID and date of birth. No account is required. A UID can only appear once per tournament.</p></details>
-<details><summary>How many players can join?</summary><p>Each squad has four starters, including the captain, and can include one substitute.</p></details>
+<details><summary>What do I need to register?</summary><p>Enter your name, email, phone number, in-game name and UID. For BGMI and Free Fire, the captain enters the team name and these details for each player. No account is required. A UID can only appear once per tournament.</p></details>
+<details><summary>How many players can join?</summary><p>Real Cricket is an individual event. BGMI and Free Fire squads have four starters, including the captain, and one optional substitute.</p></details>
 <details><summary>Where can I find the rules and scoring?</summary><p>Check your <a href="/tournament">event details</a> for tournament rules and scoring updates. <a href="/rules">General rules</a></p></details>
-<details><summary>How do I confirm my slot?</summary><p>Save the team ID shown after submission. Follow the <a href="/matches">match centre</a> for updates.</p></details>
+<details><summary>How do I confirm my slot?</summary><p>Save the registration ID shown after submission. Follow the <a href="/matches">match centre</a> for updates.</p></details>
 </section>
 <section class="zone enlist" id="registration"><h2>Enter the arena.</h2><a class="accent" href="#showcase">Choose your game</a></section>
 {% if content.community %}<section class="zone"><h2>Join the community.</h2>

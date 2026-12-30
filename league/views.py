@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import time
 import uuid
 from datetime import timedelta
@@ -11,7 +12,7 @@ from django.core.cache import cache, caches
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import connection, transaction
-from django.db.models import F, Prefetch
+from django.db.models import Prefetch, Q
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -19,11 +20,11 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_POST
 
-from . import organizer
+from . import console, organizer
 from .antispam import submission_error
 from .command import prepare_squad
 from .forms import PlayerEntry, TournamentForm
-from .models import Account, Audit, Job, Player, Registration, SquadProfile, Tournament
+from .models import Account, Audit, Job, Player, Registration, SheetPull, SquadProfile, Tournament
 from .presentation import published_content
 from .services import can_play, enqueue_sheet, save_squad
 
@@ -96,26 +97,28 @@ def admin(role):
 
 
 def entry_events():
-    from django.db.models import Q
-
     now = timezone.now()
     return (
         festival_events()
-        .filter(open=True, mode="squad", starts__gt=now)
+        .filter(open=True, paused=False, mode__in=("squad", "solo"), starts__gt=now)
+        .filter(Q(opens_at__isnull=True) | Q(opens_at__lte=now))
         .filter(Q(registration_deadline__isnull=True) | Q(registration_deadline__gt=now))
     )
 
 
+@never_cache
 def availability(request):
-    rows = entry_events().values_list("pk", "slots", "allocated")
-    response = JsonResponse({str(pk): total - used for pk, total, used in rows})
-    response["Cache-Control"] = "no-store"
-    return response
+    if request.GET.get("states") == "1":
+        return JsonResponse({str(e.pk): dict(
+            status=e.registration_status, slots=e.slot_label, allocated=e.allocated,
+            limit=e.slots, opening=e.opens_at, deadline=e.closes_at,
+        ) for e in festival_events()})
+    return JsonResponse({str(e.pk): e.capacity_left for e in entry_events()})
 
 
 def festival_events():
     return Tournament.objects.filter(
-        mode__in=("squad", "tba"), game__in=dict(Tournament.GAMES)
+        mode__in=("squad", "solo", "tba"), game__in=dict(Tournament.GAMES)
     ).order_by("game")
 
 
@@ -129,6 +132,7 @@ def home(request):
             return redirect("/admin")
         if organizer.returning_browser(request):
             return redirect("/login")
+    events = list(festival_events().defer("match_info", "announcement", "rules", "standings"))
     # Never share a session, account menu, flash message or CSRF token.
     anonymous = (
         settings.CACHE_LANDING
@@ -138,11 +142,17 @@ def home(request):
         and not request.user.is_authenticated
     )
     if anonymous:
-        key = f"{request.scheme}://{request.get_host()}/"
+        # A second worker may have changed the window or taken the last slot.
+        version = [
+            (e.pk, e.game, e.mode, e.registration_status, e.slots, e.allocated,
+             e.opens_at, e.closes_at, e.registration_deadline, e.public_notice, e.name, e.starts)
+            for e in events
+        ]
+        digest = hashlib.sha256(repr(version).encode()).hexdigest()
+        key = f"{request.scheme}://{request.get_host()}/{digest}"
         html = caches["landing"].get(key)
         if html is not None:
             return HttpResponse(html)
-    events = list(festival_events().defer("match_info", "announcement", "rules", "standings"))
     response = render(
         request,
         "league/home.html",
@@ -236,13 +246,20 @@ def receipt(request):
     reference = request.session.get("squad_receipt")
     if not reference:
         return redirect("/tournament")
-    return page(request, "Registration confirmed", receipt=reference)
+    entry = Registration.objects.select_related("tournament").filter(pk=reference).first()
+    if not entry:
+        return redirect("/tournament")
+    return page(request, "Registration confirmed", receipt=reference, solo=entry.tournament.individual)
 
 
 @sensitive_post_parameters()
 @never_cache
 def register(request, game, mode):
-    if mode != "squad" or game not in dict(Tournament.GAMES):
+    solo = game == "real-cricket"
+    if solo and mode == "squad" and request.method == "GET":
+        event = entry_events().filter(game=game).first()
+        return redirect(event.registration_url if event else "/tournament")
+    if mode != ("solo" if solo else "squad") or game not in dict(Tournament.GAMES):
         return not_found(request)
     post = request.POST if request.method == "POST" else None
     if post is not None and limited(request, "register", 30):
@@ -250,22 +267,26 @@ def register(request, game, mode):
     selected = request.GET.get("event") or request.POST.get("event")
     if selected and (not selected.isascii() or not selected.isdigit() or len(selected) > 18):
         return not_found(request)
-    events = entry_events().filter(game=game, allocated__lt=F("slots")).order_by("starts")
+    events = festival_events().filter(game=game).order_by("starts")
     if selected:
         events = events.filter(pk=selected)
-    event = events.first()
-    if not event or not event.remaining:
-        messages.error(request, "Registration is closed or full. Choose another tournament.")
+    available = list(events)
+    event = next((e for e in available if e.accepting_entries), None)
+    if not event:
+        if available:
+            messages.error(request, f"{available[0].get_game_display} registration · {available[0].registration_status}")
         return redirect("/tournament")
 
     team = request.POST.get("team", "").strip()
     players = [
         PlayerEntry(post, prefix=f"p{i}", empty_permitted=i == 5, use_required_attribute=i != 5)
-        for i in range(1, 6)
+        for i in range(1, 2 if solo else 6)
     ]
     if post is not None:
         valid = all([player.is_valid() for player in players])
-        if not team or len(team) > 100:
+        if solo and any(key.startswith(("p2-", "p3-", "p4-", "p5-")) for key in post):
+            messages.error(request, "Real Cricket requires exactly one player.")
+        elif not solo and (not team or len(team) > 100):
             messages.error(request, "Enter a team name of up to 100 characters.")
         elif post.get("event") != str(event.pk):
             messages.error(request, "Check the selected tournament and submit again.")
@@ -286,7 +307,7 @@ def register(request, game, mode):
                     request.session["squad_receipt"] = str(reg.pk)
                     return redirect("/register/confirmed")
     return page(
-        request, event.get_game_display() + " squad", registration=True,
+        request, event.get_game_display() + (" registration" if solo else " squad"), registration=True, solo=solo,
         game_slug=game, game_name=event.get_game_display(), tournament=event,
         players=players, team=team, challenge_action="register",
     )
@@ -410,13 +431,13 @@ def audit(user, action):
     Audit.objects.create(actor=user, action=action)
 
 
-@admin("view_tournament")
+@admin("view_registration")
+@never_cache
 def admin_home(request):
     return page(
         request,
         "Organizer console",
-        events=Tournament.objects.all(),
-        summary=f"{Registration.objects.count()} registrations",
+        **console.overview(festival_events()),
         jobs=Job.objects.exclude(state="done"),
         audits=Audit.objects.order_by("-created")[:20],
     )
@@ -446,7 +467,7 @@ def admin_regs(request):
         if status not in Registration.ADMIN_STATUSES:
             return HttpResponse(status=400)
         team = request.POST.get("team", "").strip()
-        if team:
+        if team and not reg.tournament.individual:
             reg.team = team[:100]
         if reg.tournament.ends <= timezone.now() and "certificate" in request.POST:
             SquadProfile.objects.update_or_create(
@@ -461,20 +482,29 @@ def admin_regs(request):
         audit(request.user, f"Registration {reg.pk}: {status}")
         enqueue_sheet(reg)
         return redirect("/admin/registrations")
-    regs = (
-        Registration.objects.select_related("tournament", "profile")
-        .defer("profile__logo")
-        .prefetch_related("players")
-        .filter(team__icontains=request.GET.get("q", ""))
-    )
-    return page(
-        request,
-        "Registrations",
-        regs=regs,
-        admin_regs=True,
-        statuses=Registration.ADMIN_STATUSES,
-        now=timezone.now(),
-    )
+    return page(request, "Registrations", **console.listing(request.GET))
+
+
+@admin("change_tournament")
+@require_POST
+@transaction.atomic
+def change_state(request):
+    if not request.POST.get("id", "").isascii() or not request.POST.get("id", "").isdigit():
+        return HttpResponse(status=400)
+    event = get_object_or_404(Tournament.objects.select_for_update(), pk=request.POST["id"])
+    action = request.POST.get("action")
+    if action not in ("pause", "stop", "resume"):
+        return HttpResponse(status=400)
+    if action == "resume" and (event.closes_at <= timezone.now() or event.slots == 0 or event.mode == "tba"):
+        messages.error(request, "Edit the tournament dates and limit before reopening.")
+    else:
+        event.open = action != "stop"
+        event.paused = action == "pause"
+        event.save(update_fields=["open", "paused"])
+        audit(request.user, f"{event.name} · {action}")
+        messages.success(request, f"{event.name} · {event.registration_status}")
+        transaction.on_commit(caches["landing"].clear)
+    return redirect("/admin")
 
 
 @admin("view_tournament")
@@ -511,15 +541,24 @@ def csv_cell(value):
 
 
 @admin("view_registration")
+@never_cache
 def export(request):
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = 'attachment; filename="registrations.csv"'
     writer = csv.writer(response)
-    writer.writerow(["ID", "Tournament", "Team", "Email", "Status"])
-    for r in Registration.objects.select_related("tournament"):
-        writer.writerow(
-            [r.pk, csv_cell(r.tournament.name), csv_cell(r.team), csv_cell(r.email), r.status]
-        )
+    writer.writerow(["ID", "Tournament", "Game", "Team or player", "Contact email", "Status",
+                     "Registered (IST)", "Position", "Role", "Full name", "Player email",
+                     "Phone", "In-game name", "UID"])
+    for r in console.registrations(request.GET):
+        base = [str(r.pk), r.tournament.name, r.tournament.get_game_display(), r.team, r.email,
+                r.status, r.created.astimezone(console.IST).strftime("%Y-%m-%d %H:%M:%S")]
+        for player in r.players.all() or [None]:
+            details = [""] * 7
+            if player:
+                role = "Individual" if r.tournament.individual else {1:"Captain",5:"Substitute"}.get(player.position, "Player")
+                details = [str(player.position or ""), role, player.full_name, player.email,
+                           player.phone, player.name, player.uid]
+            writer.writerow([csv_cell(cell) for cell in base + details])
     audit(request.user, "Registration CSV exported")
     return response
 
@@ -557,4 +596,8 @@ def sheet_snapshot(request):
 
     if not authorized_script(request):
         return HttpResponseForbidden()
-    return JsonResponse(snapshot())
+    data = snapshot()
+    SheetPull.objects.update_or_create(pk=1, defaults={
+        "registrations": len(data["Teams"])-1, "players": len(data["Players"])-1,
+    })
+    return JsonResponse(data)

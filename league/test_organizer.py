@@ -108,7 +108,10 @@ class SheetSyncTests(TestCase):
             self.assertEqual(self.client.get(self.path, **headers).status_code, 403)
         verify.return_value = claims
         result = self.client.get(self.path, **headers)
+        from .models import SheetPull
+
         self.assertEqual(set(result.json()), {"Teams", "Players"})
+        self.assertEqual(SheetPull.objects.get(pk=1).players, len(result.json()["Players"]) - 1)
         self.assertIn("no-store", result["Cache-Control"])
         verify.assert_called_with("test-token", "club-script")
         verify.side_effect = ValueError("expired")

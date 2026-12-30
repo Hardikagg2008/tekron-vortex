@@ -1,19 +1,42 @@
 {
-  "community": [],
+  "community": [
+    {
+      "name": "TEKRON Instagram",
+      "url": "https://www.instagram.com/tekronfest/"
+    },
+    {
+      "name": "Vortex Instagram",
+      "url": "https://www.instagram.com/vortex_nst/"
+    }
+  ],
   "coordinators": [
-    {"name": "Harvender Singh Rawat"},
-    {"name": "Prateek Jaiswal"},
-    {"name": "Mustafa"}
+    {
+      "name": "Harvender Singh Rawat",
+      "email": "harvendersinghrawat7336@gmail.com"
+    },
+    {
+      "name": "Prateek Jaiswal",
+      "email": "prateekwork27@gmail.com"
+    },
+    {
+      "name": "Mustafa",
+      "email": "Hero2zero786@gmail.com"
+    }
   ],
   "sponsors": [
     {
       "name": "KRAFTON",
-      "url": "https://krafton.in/",
-      "role": "Event sponsor"
+      "url": "https://kraftonindiaesports.com/",
+      "role": "Event sponsor",
+      "logo": "krafton-india-esports.svg"
     }
   ],
   "highlights": [],
-  "prize_split": {},
+  "prize_split": {
+    "BGMI": "₹60,000",
+    "Free Fire": "₹15,000",
+    "Real Cricket": "₹5,000"
+  },
   "scoring": {},
   "tournaments": {}
 }

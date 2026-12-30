@@ -1,13 +1,17 @@
-from zoneinfo import ZoneInfo
-
 from django import forms
-from django.utils import timezone
 from django.forms import DateTimeInput, ModelForm
 
 from .models import Tournament
 
 
 class TournamentForm(ModelForm):
+    unlimited = forms.BooleanField(required=False, label="Unlimited registrations")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["unlimited"].initial = bool(self.instance.pk and self.instance.slots is None)
+        self.order_fields(["game", "open", "paused", "opens_at", "registration_deadline", "slots", "unlimited"])
+
     class Meta:
         model = Tournament
         fields = [
@@ -17,6 +21,8 @@ class TournamentForm(ModelForm):
             "banner",
             "starts",
             "ends",
+            "opens_at",
+            "paused",
             "registration_deadline",
             "prize",
             "slots",
@@ -35,9 +41,13 @@ class TournamentForm(ModelForm):
             key: DateTimeInput(
                 format="%Y-%m-%dT%H:%M:%S", attrs={"type": "datetime-local", "step": 1}
             )
-            for key in ("starts", "ends", "registration_deadline")
+            for key in ("starts", "ends", "opens_at", "registration_deadline")
         }
         labels = {
+            "open": "Enable registrations",
+            "paused": "Temporarily pause registration",
+            "slots": "Maximum entries",
+            "opens_at": "Registration opens (IST)",
             "starts": "Starts (IST)",
             "ends": "Ends (IST)",
             "registration_deadline": "Registration deadline (IST)",
@@ -93,14 +103,19 @@ class TournamentForm(ModelForm):
             )
         if data.get("starts") and data.get("ends") and data["ends"] <= data["starts"]:
             self.add_error("ends", "End must follow start.")
-        if self.instance.pk and data.get("slots", 0) < self.instance.allocated:
+        end = data.get("registration_deadline") or data.get("starts")
+        if data.get("opens_at") and end and data["opens_at"] >= end:
+            self.add_error("opens_at", "Opening time must be before closing time.")
+        if data.get("unlimited"):
+            data["slots"] = None
+        elif data.get("slots") is None or (data["slots"] == 0 and data.get("open")):
+            self.add_error("slots", "Set a positive limit or choose unlimited.")
+        elif data["slots"] < self.instance.allocated:
             self.add_error("slots", "Below allocated slots.")
-        if data.get("open") and not data.get("slots"):
-            self.add_error("slots", "Set a squad capacity before opening registration.")
         if self.instance.pk and self.instance.game != data.get("game"):
             self.add_error("game", "The game cannot be changed for an existing event.")
-        if data.get("open") and self.instance.mode == "tba":
-            self.instance.mode = "squad"
+        if data.get("open") or self.instance.mode != "tba":
+            self.instance.mode = "solo" if data.get("game") == "real-cricket" else "squad"
         return data
 
 
@@ -122,21 +137,6 @@ class PlayerEntry(forms.Form):
         widget=forms.TextInput(attrs={"inputmode": "numeric", "pattern": "[0-9]{6,20}", "placeholder": "6–20 digits"}),
         error_messages={"invalid": "Enter 6–20 digits."},
     )
-    dob = forms.DateField(
-        label="Date of birth",
-        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
-    )
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.today = timezone.localdate(timezone=ZoneInfo("Asia/Kolkata"))
-        self.fields["dob"].widget.attrs["max"] = self.today.isoformat()
-
-    def clean_dob(self):
-        value = self.cleaned_data["dob"]
-        if value > self.today:
-            raise forms.ValidationError("Date of birth cannot be in the future.")
-        return value
 
     def clean_email(self):
         return self.cleaned_data["email"].lower()

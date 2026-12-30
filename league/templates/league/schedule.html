@@ -34,8 +34,8 @@
     {% endwith %}
     {% if e.game == 'bgmi' or e.game == 'free-fire' %}
     <ol class="rounds" aria-label="Tournament stages"><li>Online qualifiers</li><li>Semi-finals</li><li>Grand finals</li></ol>
-    {% elif e.mode == "squad" %}
-    <p>Four starters and one optional substitute. Match format and timings will be announced by Vortex Club.</p>
+    {% elif e.individual and e.mode != "tba" %}
+    <p>Individual entry. Match format and timings will be announced by Vortex Club.</p>
     {% else %}
     <p>Match format, team size and timings will be announced by Vortex Club.</p>
     {% endif %}

@@ -3,7 +3,7 @@ document.querySelectorAll('.squad-builder .roster').forEach(form => {
   const last = steps.length - 1;
   const team = form.elements.team;
   const players = [...form.querySelectorAll('[data-player]')];
-  const sub = players.at(-1);
+  const sub = form.querySelector('[data-substitute]');
   const poster = form.closest('.squad-builder').querySelector('.squad-poster');
   const slots = poster.querySelectorAll('[data-preview-player]');
   const back = form.querySelector('[data-back]');
@@ -16,21 +16,21 @@ document.querySelectorAll('.squad-builder .roster').forEach(form => {
   let current = 0;
 
   function update() {
-    poster.querySelector('[data-preview-team]').textContent = team.value.trim() || 'Your squad';
-    team.setCustomValidity(team.value.trim() ? '' : 'Enter a team name.');
+    poster.querySelector('[data-preview-team]').textContent = team ? team.value.trim() || 'Your squad' : form.elements['p1-full_name'].value.trim() || 'Your entry';
+    team?.setCustomValidity(team.value.trim() ? '' : 'Enter a team name.');
     const seen = new Set();
-    const hasSub = filled(sub);
-    fields(sub).forEach(input => { input.required = hasSub; });
+    const hasSub = sub && filled(sub);
+    if (sub) fields(sub).forEach(input => { input.required = hasSub; });
     players.forEach((page, i) => {
       const uid = page.querySelector('[name$="-uid"]');
       uid.setCustomValidity(uid.value && seen.has(uid.value) ? 'This UID is already on the team.' : '');
       seen.add(uid.value);
       const name = page.querySelector('[name$="-name"]').value.trim();
-      slots[i].textContent = name || ['Captain', 'Player 2', 'Player 3', 'Player 4', 'Optional substitute'][i];
+      slots[i].textContent = name || (!team ? 'In-game name' : ['Captain', 'Player 2', 'Player 3', 'Player 4', 'Optional substitute'][i]);
       const ready = filled(page) && fields(page).every(input => input.validity.valid && input.value.trim());
       slots[i].parentElement.classList.toggle('ready', Boolean(ready));
     });
-    skip.hidden = steps[current] !== sub || hasSub;
+    if (skip) skip.hidden = steps[current] !== sub || hasSub;
     next.hidden = current === last || (steps[current] === sub && !hasSub);
   }
 
@@ -75,7 +75,7 @@ document.querySelectorAll('.squad-builder .roster').forEach(form => {
   form.addEventListener('input', update);
   back.addEventListener('click', () => show(current - 1));
   next.addEventListener('click', advance);
-  skip.addEventListener('click', advance);
+  skip?.addEventListener('click', advance);
   form.addEventListener('submit', event => {
     update();
     if (current < last) {
@@ -91,5 +91,5 @@ document.querySelectorAll('.squad-builder .roster').forEach(form => {
     }
   }, true);
   const errorStep = steps.findIndex(page => page.querySelector('.errorlist'));
-  show(errorStep >= 0 ? errorStep : (team.value && filled(players[3]) ? last : 0), false);
+  show(errorStep >= 0 ? errorStep : ((team ? team.value && filled(players[3]) : filled(players[0])) ? last : 0), false);
 });

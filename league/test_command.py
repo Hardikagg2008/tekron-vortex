@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from .models import Account, Player, Registration, SquadProfile, Tournament
+from .models import Player, Registration, SquadProfile, Tournament
 from .test_organizer import sign_in_organizer
 
 
