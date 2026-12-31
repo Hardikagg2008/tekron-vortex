@@ -16,6 +16,7 @@ def share_meta(request):
         "/about",
         "/contact",
         "/matches",
+        "/privacy",
         "/rules",
         "/schedule",
         "/tournament",

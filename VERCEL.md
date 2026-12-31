@@ -48,3 +48,11 @@ python manage.py migrate
 Install the Vercel CLI (50.38.0 or later), run `vercel login` and `vercel link`, then configure environment variables in Vercel. Run `vercel deploy` for a preview and `vercel deploy --prod` for production after verifying the database and worker setup.
 
 Serverless instances can scale independently. Use a managed pooled database endpoint and load-test the actual deployment. The Vercel deployment and external services have not been validated in this workspace.
+
+## Recovery and retention
+
+Run `sh load/test-postgres.sh` before launch. It rehearses a PostgreSQL dump and restore inside a disposable container with synthetic registrations and compares every tournament, registration and player field. This drill does not back up production.
+
+For live recovery, pause registrations and the Sheets trigger. Preserve the current state. Restore the last good Neon point into a separate branch with restricted access. Compare registration IDs, player counts, game allocations and recent submissions before switching or merging. Reconcile legitimate entries received after the recovery point. Reapply any deletion requests and dispute holds before restarting sync. Verify the private sheet and public slot counts, then reopen registration.
+
+By 2 March 2027 the club must remove registration data from PostgreSQL, the private spreadsheet and any downloaded exports. Identify unresolved disputes first and keep only the required records until resolution. Check restricted copies and backup expiration. Confirm the spreadsheet has refreshed and that old exports and unnecessary copies are removed. This is an organizer task, not an automatic purge.

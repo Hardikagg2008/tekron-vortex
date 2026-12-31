@@ -651,6 +651,19 @@ class RegistrationJourney(TestCase):
         self.assertEqual(original.status, "approved")
         self.assertEqual(self.event.allocated, 2)
 
+    def test_registration_privacy_notice(self):
+        policy = self.client.get("/privacy")
+        for text in (
+            "2 March 2027",
+            "dispute",
+            "vortextekron@gmail.com",
+            "Google Sheet",
+            "Turnstile",
+        ):
+            self.assertContains(policy, text)
+        self.assertContains(self.client.get("/"), 'href="/privacy"')
+        self.assertContains(self.client.get(self.path), 'href="/privacy" target="_blank"', count=2)
+
     def test_ticket_required_and_bound_to_browser(self):
         data = self.entry()
         self.client.post(self.path, {**data, "ticket": ""})

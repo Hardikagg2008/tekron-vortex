@@ -46,6 +46,7 @@
 <section id="boards">{% include "league/boards.html" %}</section>
 {% endif %}
 {% if description and not public_page %}<p>{{ description }}</p>{% endif %}
+{% if request.path == '/privacy' %}{% include "league/privacy.html" %}{% endif %}
 {% if request.path == '/contact' %}
 {% include "league/team.html" %}
 <section class="help-links"><h2>Player support</h2>

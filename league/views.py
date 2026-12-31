@@ -222,6 +222,7 @@ def info(request, name):
         "tournament": "Compare games, formats and registration status.",
         "rules": "Use your own game account. One entry per player per tournament. Follow organizer instructions and fair-play rules.",
         "schedule": "All tournament times are in India Standard Time (IST).",
+        "privacy": "How Vortex Club handles your TEKRON 3.0 registration details.",
         "contact": "Meet the Vortex Club tournament coordinators.",
     }
     if name not in content:

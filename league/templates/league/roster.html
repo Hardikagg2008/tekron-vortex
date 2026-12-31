@@ -6,6 +6,7 @@
     {% include "league/deadline.html" with event=tournament %}
     <form method="post" class="panel roster" autocomplete="off">
       {% csrf_token %}
+      <p>Before entering player details, review the <a href="/privacy" target="_blank" rel="noopener"><u>privacy policy</u> (opens in a new tab)</a>.</p>
       <input type="hidden" name="event" value="{{ tournament.pk }}">
       <div class="wizard-meter" hidden><output aria-live="polite"></output><progress max="{% if solo %}2{% else %}7{% endif %}" value="1"></progress></div>
       {% if not solo %}
@@ -32,7 +33,7 @@
         <h2 tabindex="-1">Review your {% if solo %}details{% else %}squad{% endif %}</h2>
         <p>{{ tournament.name }} · Free entry</p>
         <div data-review></div>
-        <p>Organizers use these details to check eligibility, manage entries and contact players. Don’t enter government ID numbers.</p>
+        <p>Organizers use these details to check eligibility, manage entries and contact players. Don’t enter government ID numbers. <a href="/privacy" target="_blank" rel="noopener"><u>Read the privacy policy</u> (opens in a new tab)</a>.</p>
         <label class="captain-consent"><input type="checkbox" name="consent" required> {% if solo %}I confirm these are my details and agree to share them with the organizers for this tournament.{% else %}I’m the captain and have permission to share each player’s details for this tournament.{% endif %}</label>
         {% include "league/antispam.html" %}
       </section>
