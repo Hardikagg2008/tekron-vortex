@@ -9,8 +9,11 @@ class TournamentForm(ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["slots"].max_value = 2147483647
         self.fields["unlimited"].initial = bool(self.instance.pk and self.instance.slots is None)
-        self.order_fields(["game", "open", "paused", "opens_at", "registration_deadline", "slots", "unlimited"])
+        self.order_fields(
+            ["game", "open", "paused", "opens_at", "registration_deadline", "slots", "unlimited"]
+        )
 
     def setting_groups(self):
         sections = {
@@ -45,7 +48,7 @@ class TournamentForm(ModelForm):
         ]
         help_texts = {
             "opens_at": "Leave blank to allow immediate registration.",
-            "fixtures": "Public. Round | Match or lobby | Result or confirmed IST time. For calendar links use YYYY-MM-DD HH:MM-HH:MM on 29–31 January 2027. One match per line."
+            "fixtures": "Public. Round | Match or lobby | Result or confirmed IST time. For calendar links use YYYY-MM-DD HH:MM-HH:MM on 29–31 January 2027. One match per line.",
         }
         widgets = {
             key: DateTimeInput(
@@ -120,6 +123,8 @@ class TournamentForm(ModelForm):
             data["slots"] = None
         elif data.get("slots") is None or (data["slots"] == 0 and data.get("open")):
             self.add_error("slots", "Set a positive limit or choose unlimited.")
+        elif data["slots"] > 2147483647:
+            self.add_error("slots", "Choose a smaller limit or use unlimited registrations.")
         elif data["slots"] < self.instance.allocated:
             self.add_error("slots", "Below allocated slots.")
         if self.instance.pk and self.instance.game != data.get("game"):
@@ -136,7 +141,9 @@ class PlayerEntry(forms.Form):
         label="Phone number",
         regex=r"^\+?[0-9]{10,15}\Z",
         max_length=16,
-        widget=forms.TextInput(attrs={"type": "tel", "pattern": r"\+?[0-9]{10,15}", "placeholder": "10–15 digits"}),
+        widget=forms.TextInput(
+            attrs={"type": "tel", "pattern": r"\+?[0-9]{10,15}", "placeholder": "10–15 digits"}
+        ),
         error_messages={"invalid": "Enter 10–15 digits, optionally starting with +."},
     )
     name = forms.CharField(label="In-game name", max_length=80)
@@ -144,7 +151,9 @@ class PlayerEntry(forms.Form):
         label="UID",
         regex=r"^[0-9]{6,20}\Z",
         max_length=20,
-        widget=forms.TextInput(attrs={"inputmode": "numeric", "pattern": "[0-9]{6,20}", "placeholder": "6–20 digits"}),
+        widget=forms.TextInput(
+            attrs={"inputmode": "numeric", "pattern": "[0-9]{6,20}", "placeholder": "6–20 digits"}
+        ),
         error_messages={"invalid": "Enter 6–20 digits."},
     )
 

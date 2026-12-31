@@ -1,32 +1,29 @@
 import csv
 import hashlib
-import time
 import uuid
-from datetime import timedelta
 from functools import wraps
 from ipaddress import ip_address
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import auth, messages
 from django.core.cache import cache, caches
-from django.core.exceptions import ValidationError
-from django.core.validators import validate_email
 from django.db import connection, transaction
 from django.db.models import Prefetch, Q
-from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import console, organizer
-from .antispam import submission_error
+from .antispam import form_ticket, limited, submission_error
 from .command import prepare_squad
 from .forms import PlayerEntry, TournamentForm
-from .models import Account, Audit, Job, Player, Registration, SheetPull, SquadProfile, Tournament
+from .models import Audit, Job, Player, Registration, SheetPull, SquadProfile, Tournament
 from .presentation import published_content
-from .services import can_play, enqueue_sheet, save_squad
+from .services import enqueue_sheet, save_squad
 
 
 def page(request, title, **ctx):
@@ -55,18 +52,6 @@ def client_ip(request):
         return str(ip_address((address or "").strip()))
     except ValueError:
         return "unknown"
-
-
-def limited(request, key, limit=12):
-    if settings.LOAD_TEST_RATE_MULTIPLIER > 1:
-        limit *= settings.LOAD_TEST_RATE_MULTIPLIER
-    bucket = f"rate:{key}:{client_ip(request)}:{int(time.time()) // 60}"
-    if cache.add(bucket, 1, 65):
-        return False
-    try:
-        return cache.incr(bucket) > limit
-    except ValueError:
-        return True
 
 
 def authenticated(fn):
@@ -109,10 +94,19 @@ def entry_events():
 @never_cache
 def availability(request):
     if request.GET.get("states") == "1":
-        return JsonResponse({str(e.pk): dict(
-            status=e.registration_status, slots=e.slot_label, allocated=e.allocated,
-            limit=e.slots, opening=e.opens_at, deadline=e.closes_at,
-        ) for e in festival_events()})
+        return JsonResponse(
+            {
+                str(e.pk): dict(
+                    status=e.registration_status,
+                    slots=e.slot_label,
+                    allocated=e.allocated,
+                    limit=e.slots,
+                    opening=e.opens_at,
+                    deadline=e.closes_at,
+                )
+                for e in festival_events()
+            }
+        )
     return JsonResponse({str(e.pk): e.capacity_left for e in entry_events()})
 
 
@@ -144,8 +138,20 @@ def home(request):
     if anonymous:
         # A second worker may have changed the window or taken the last slot.
         version = [
-            (e.pk, e.game, e.mode, e.registration_status, e.slots, e.allocated,
-             e.opens_at, e.closes_at, e.registration_deadline, e.public_notice, e.name, e.starts)
+            (
+                e.pk,
+                e.game,
+                e.mode,
+                e.registration_status,
+                e.slots,
+                e.allocated,
+                e.opens_at,
+                e.closes_at,
+                e.registration_deadline,
+                e.public_notice,
+                e.name,
+                e.starts,
+            )
             for e in events
         ]
         digest = hashlib.sha256(repr(version).encode()).hexdigest()
@@ -249,7 +255,9 @@ def receipt(request):
     entry = Registration.objects.select_related("tournament").filter(pk=reference).first()
     if not entry:
         return redirect("/tournament")
-    return page(request, "Registration confirmed", receipt=reference, solo=entry.tournament.individual)
+    return page(
+        request, "Registration confirmed", receipt=reference, solo=entry.tournament.individual
+    )
 
 
 @sensitive_post_parameters()
@@ -262,7 +270,7 @@ def register(request, game, mode):
     if mode != ("solo" if solo else "squad") or game not in dict(Tournament.GAMES):
         return not_found(request)
     post = request.POST if request.method == "POST" else None
-    if post is not None and limited(request, "register", 30):
+    if post is not None and limited(client_ip(request)):
         return HttpResponse("Too many submissions. Please wait a minute.", status=429)
     selected = request.GET.get("event") or request.POST.get("event")
     if selected and (not selected.isascii() or not selected.isdigit() or len(selected) > 18):
@@ -274,7 +282,10 @@ def register(request, game, mode):
     event = next((e for e in available if e.accepting_entries), None)
     if not event:
         if available:
-            messages.error(request, f"{available[0].get_game_display} registration · {available[0].registration_status}")
+            messages.error(
+                request,
+                f"{available[0].get_game_display} registration · {available[0].registration_status}",
+            )
         return redirect("/tournament")
 
     team = request.POST.get("team", "").strip()
@@ -294,7 +305,7 @@ def register(request, game, mode):
             roster = [player.cleaned_data for player in players if player.cleaned_data]
             if not post.get("consent"):
                 messages.error(request, "Confirm permission to share player details.")
-            elif error := submission_error(request, "register"):
+            elif error := submission_error(request, "register", event.pk):
                 messages.error(request, error)
             else:
                 try:
@@ -307,9 +318,17 @@ def register(request, game, mode):
                     request.session["squad_receipt"] = str(reg.pk)
                     return redirect("/register/confirmed")
     return page(
-        request, event.get_game_display() + (" registration" if solo else " squad"), registration=True, solo=solo,
-        game_slug=game, game_name=event.get_game_display(), tournament=event,
-        players=players, team=team, challenge_action="register",
+        request,
+        event.get_game_display() + (" registration" if solo else " squad"),
+        registration=True,
+        solo=solo,
+        game_slug=game,
+        game_name=event.get_game_display(),
+        tournament=event,
+        players=players,
+        team=team,
+        challenge_action="register",
+        ticket=form_ticket(request, event.pk),
     )
 
 
@@ -329,102 +348,16 @@ def dashboard(request):
     )
     for squad in regs + [player.registration for player in memberships]:
         prepare_squad(squad)
-    for r in regs:
-        r.can_invite = r.ready and not r.ended
     ready = sum(r.ready for r in regs)
     return page(
         request,
         "Vortex Command Centre",
         vortex_id=f"VTX-{request.user.pk:06d}",
-        account=Account.objects.filter(user=request.user).first(),
         regs=regs,
         memberships=memberships,
         ready_count=ready,
         player_name=request.user.first_name or request.user.username.partition("@")[0],
     )
-
-
-@authenticated
-@require_POST
-@never_cache
-def manage_invite(request, pk):
-    if limited(request, "invite", 30):
-        return HttpResponse(status=429)
-    with transaction.atomic():
-        player = get_object_or_404(
-            Player.objects.select_for_update(),
-            pk=pk,
-            registration__user=request.user,
-            member__isnull=True,
-        )
-        if player.pk == player.registration.players.order_by("pk").first().pk:
-            return HttpResponseForbidden()
-        if request.POST.get("action") == "cancel":
-            player.invite_key = player.invite_expires = None
-            player.invite_email = ""
-        else:
-            if not player.registration.ready or player.tournament.ends <= timezone.now():
-                return HttpResponseForbidden()
-            email = request.POST.get("email", "").strip().lower()
-            try:
-                validate_email(email)
-            except ValidationError:
-                messages.error(request, "Enter a valid teammate email.")
-                return redirect("/dashboard")
-            if email == request.user.email.lower():
-                messages.error(request, "Use a teammate’s email, not your own.")
-                return redirect("/dashboard")
-            player.invite_email = email
-            player.invite_key = uuid.uuid4()
-            player.invite_expires = min(
-                timezone.now() + timedelta(hours=48), player.tournament.ends
-            )
-        player.save(update_fields=["invite_email", "invite_key", "invite_expires"])
-    return redirect(f"/dashboard#player-{pk}")
-
-
-@never_cache
-def accept_invite(request, key):
-    if not request.user.is_authenticated:
-        request.session["squad_invite"] = str(key)
-        return page(request, "Squad invitation", invite_login=True)
-    if not can_play(request.user):
-        return page(request, "Squad invitation", invite_verify=True)
-    if request.method == "POST" and limited(request, "accept-invite", 15):
-        return HttpResponse(status=429)
-    with transaction.atomic():
-        # Lock in the same order as registration so one account cannot join two squads.
-        candidates = Player.objects.filter(
-            invite_key=key,
-            invite_email__iexact=request.user.email,
-            member__isnull=True,
-            registration__status__in=Registration.READY_STATUSES,
-        )
-        event_id = get_object_or_404(candidates, invite_expires__gt=timezone.now()).tournament_id
-        event = get_object_or_404(
-            Tournament.objects.select_for_update(), pk=event_id, ends__gt=timezone.now()
-        )
-        player = get_object_or_404(
-            candidates.select_for_update(), tournament=event, invite_expires__gt=timezone.now()
-        )
-        if request.method == "POST":
-            if request.POST.get("uid", "").strip() != player.uid:
-                messages.error(request, "The game UID must match the invited roster slot.")
-            elif (
-                Registration.objects.filter(user=request.user, tournament=event).exists()
-                or Player.objects.filter(member=request.user, tournament=event).exists()
-            ):
-                messages.error(request, "You already belong to a squad in this tournament.")
-            else:
-                player.member = request.user
-                player.invite_key = player.invite_expires = None
-                player.invite_email = ""
-                player.save(
-                    update_fields=["member", "invite_key", "invite_expires", "invite_email"]
-                )
-                messages.success(request, "Squad joined.")
-                return redirect("/dashboard")
-    return page(request, "Join squad", invited_player=player)
 
 
 def audit(user, action):
@@ -457,46 +390,140 @@ def verify_pass(request, registration, player):
     return page(request, "Player pass", holder=person, pass_valid=ready)
 
 
+def event_id(value):
+    if (
+        not value
+        or len(value) > 19
+        or not value.isascii()
+        or not value.isdigit()
+        or not 0 < int(value) < 2**63
+    ):
+        raise Http404
+    return int(value)
+
+
+def search_params(request):
+    params = request.GET.copy()
+    params.pop("q", None)
+    if "search" in params:
+        term = request.session.get("registration_searches", {}).get(params["search"])
+        if not term:
+            # Never silently broaden an expired filtered export.
+            raise Http404
+        params["q"] = term
+    return params
+
+
+def start_search(request):
+    params = request.POST.copy()
+    filters = {
+        k: params[k]
+        for k, allowed in (
+            ("game", dict(Tournament.GAMES)),
+            ("sort", console.SORTS),
+            ("status", console.STATUSES),
+        )
+        if params.get(k) in allowed
+    }
+    term = params.get("q", "").strip()[:254]
+    if term:
+        searches = request.session.get("registration_searches", {})
+        key = uuid.uuid4().hex
+        searches[key] = term
+        request.session["registration_searches"] = dict(list(searches.items())[-8:])
+        filters["search"] = key
+    return redirect("/admin/registrations" + ("?" + urlencode(filters) if filters else ""))
+
+
+@transaction.atomic
+def update_registration(request):
+    if not request.user.has_perm("league.change_registration"):
+        return HttpResponseForbidden()
+    try:
+        reg_id = uuid.UUID(request.POST.get("id", ""))
+    except ValueError:
+        return HttpResponse(status=400)
+    status = request.POST.get("status")
+    team = request.POST.get("team", "").strip()
+    if (
+        status not in Registration.ADMIN_STATUSES
+        or len(team) > 100
+        or (
+            "certificate" in request.POST and request.POST["certificate"] not in ("hold", "release")
+        )
+    ):
+        return HttpResponse(status=400)
+    # Same lock order as signup. A repeated rejection must never free a second slot.
+    event_pk = get_object_or_404(
+        Registration.objects.only("tournament_id"), pk=reg_id
+    ).tournament_id
+    event = get_object_or_404(Tournament.objects.select_for_update(), pk=event_pk)
+    reg = get_object_or_404(Registration.objects.select_for_update(), pk=reg_id, tournament=event)
+    delta = int(status != "rejected") - int(reg.status != "rejected")
+    if delta:
+        if delta > 0 and event.capacity_left == 0:
+            messages.error(
+                request, "No slots left. Increase the limit or release a slot before reinstating."
+            )
+            return redirect("/admin/registrations")
+        if event.allocated + delta < 0:
+            return HttpResponse(
+                "Check the tournament slot count before changing status.", status=409
+            )
+        event.allocated += delta
+        event.save(update_fields=["allocated"])
+    if team and not event.individual:
+        reg.team = team
+    if event.ends <= timezone.now() and "certificate" in request.POST:
+        SquadProfile.objects.update_or_create(
+            registration=reg,
+            defaults={
+                "certificate_released": request.POST["certificate"] == "release"
+                and status in Registration.READY_STATUSES
+            },
+        )
+    reg.status = status
+    reg.save()
+    audit(request.user, f"Registration {reg.pk}: {status}")
+    enqueue_sheet(reg)
+    messages.success(request, "Registration updated.")
+    return redirect("/admin/registrations")
+
+
 @admin("view_registration")
 @never_cache
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
 def admin_regs(request):
     if request.method == "POST":
-        if not (request.user.is_superuser or request.user.has_perm("league.change_registration")):
-            return HttpResponseForbidden()
-        reg = get_object_or_404(Registration, pk=request.POST.get("id"))
-        status = request.POST.get("status")
-        if status not in Registration.ADMIN_STATUSES:
-            return HttpResponse(status=400)
-        team = request.POST.get("team", "").strip()
-        if team and not reg.tournament.individual:
-            reg.team = team[:100]
-        if reg.tournament.ends <= timezone.now() and "certificate" in request.POST:
-            SquadProfile.objects.update_or_create(
-                registration=reg,
-                defaults={
-                    "certificate_released": request.POST["certificate"] == "release"
-                    and status in Registration.READY_STATUSES
-                },
-            )
-        reg.status = status
-        reg.save()
-        audit(request.user, f"Registration {reg.pk}: {status}")
-        enqueue_sheet(reg)
+        if request.POST.get("action") == "search":
+            return start_search(request)
+        return update_registration(request)
+    if "q" in request.GET:
         return redirect("/admin/registrations")
-    return page(request, "Registrations", console_page="registrations", **console.listing(request.GET))
+    params = search_params(request)
+    return page(
+        request,
+        "Registrations",
+        console_page="registrations",
+        search_term=params.get("q", ""),
+        **console.listing(params),
+    )
 
 
 @admin("change_tournament")
 @require_POST
 @transaction.atomic
 def change_state(request):
-    if not request.POST.get("id", "").isascii() or not request.POST.get("id", "").isdigit():
-        return HttpResponse(status=400)
-    event = get_object_or_404(Tournament.objects.select_for_update(), pk=request.POST["id"])
+    event = get_object_or_404(
+        Tournament.objects.select_for_update(), pk=event_id(request.POST.get("id"))
+    )
     action = request.POST.get("action")
     if action not in ("pause", "stop", "resume"):
         return HttpResponse(status=400)
-    if action == "resume" and (event.closes_at <= timezone.now() or event.slots == 0 or event.mode == "tba"):
+    if action == "resume" and (
+        event.closes_at <= timezone.now() or event.slots == 0 or event.mode == "tba"
+    ):
         messages.error(request, "Edit the tournament dates and limit before reopening.")
     else:
         event.open = action != "stop"
@@ -509,6 +536,8 @@ def change_state(request):
 
 
 @admin("view_tournament")
+@never_cache
+@require_http_methods(["GET", "POST"])
 @timezone.override("Asia/Kolkata")
 @transaction.atomic
 def admin_tournaments(request):
@@ -517,7 +546,9 @@ def admin_tournaments(request):
         if not (request.user.is_superuser or request.user.has_perm("league.change_tournament")):
             return HttpResponseForbidden()
         obj = (
-            get_object_or_404(Tournament.objects.select_for_update(), pk=request.POST["id"])
+            get_object_or_404(
+                Tournament.objects.select_for_update(), pk=event_id(request.POST["id"])
+            )
             if request.POST.get("id")
             else None
         )
@@ -535,7 +566,7 @@ def admin_tournaments(request):
     else:
         obj = None
         if request.GET.get("id"):
-            obj = get_object_or_404(events, pk=request.GET["id"])
+            obj = get_object_or_404(events, pk=event_id(request.GET["id"]))
         elif "new" not in request.GET:
             obj = events.first()
         form = TournamentForm(instance=obj)
@@ -544,27 +575,63 @@ def admin_tournaments(request):
 
 def csv_cell(value):
     """Escape spreadsheet formula prefixes in user-supplied text."""
-    return "'" + value if value and value[0] in "=+-@\t\r" else value
+    return "'" + value if value and value.lstrip().startswith(("=", "+", "-", "@")) else value
 
 
 @admin("view_registration")
 @never_cache
+@require_GET
 def export(request):
+    if "q" in request.GET:
+        return HttpResponse(status=400)
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = 'attachment; filename="registrations.csv"'
     writer = csv.writer(response)
-    writer.writerow(["ID", "Tournament", "Game", "Team or player", "Contact email", "Status",
-                     "Registered (IST)", "Position", "Role", "Full name", "Player email",
-                     "Phone", "In-game name", "UID"])
-    for r in console.registrations(request.GET):
-        base = [str(r.pk), r.tournament.name, r.tournament.get_game_display(), r.team, r.email,
-                r.status, r.created.astimezone(console.IST).strftime("%Y-%m-%d %H:%M:%S")]
+    writer.writerow(
+        [
+            "ID",
+            "Tournament",
+            "Game",
+            "Team or player",
+            "Contact email",
+            "Status",
+            "Registered (IST)",
+            "Position",
+            "Role",
+            "Full name",
+            "Player email",
+            "Phone",
+            "In-game name",
+            "UID",
+        ]
+    )
+    for r in console.registrations(search_params(request)):
+        base = [
+            str(r.pk),
+            r.tournament.name,
+            r.tournament.get_game_display(),
+            r.team,
+            r.email,
+            r.status,
+            r.created.astimezone(console.IST).strftime("%Y-%m-%d %H:%M:%S"),
+        ]
         for player in r.players.all() or [None]:
             details = [""] * 7
             if player:
-                role = "Individual" if r.tournament.individual else {1:"Captain",5:"Substitute"}.get(player.position, "Player")
-                details = [str(player.position or ""), role, player.full_name, player.email,
-                           player.phone, player.name, player.uid]
+                role = (
+                    "Individual"
+                    if r.tournament.individual
+                    else {1: "Captain", 5: "Substitute"}.get(player.position, "Player")
+                )
+                details = [
+                    str(player.position or ""),
+                    role,
+                    player.full_name,
+                    player.email,
+                    player.phone,
+                    player.name,
+                    player.uid,
+                ]
             writer.writerow([csv_cell(cell) for cell in base + details])
     audit(request.user, "Registration CSV exported")
     return response
@@ -604,7 +671,11 @@ def sheet_snapshot(request):
     if not authorized_script(request):
         return HttpResponseForbidden()
     data = snapshot()
-    SheetPull.objects.update_or_create(pk=1, defaults={
-        "registrations": len(data["Teams"])-1, "players": len(data["Players"])-1,
-    })
+    SheetPull.objects.update_or_create(
+        pk=1,
+        defaults={
+            "registrations": len(data["Teams"]) - 1,
+            "players": len(data["Players"]) - 1,
+        },
+    )
     return JsonResponse(data)

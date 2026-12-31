@@ -11,8 +11,8 @@ from django.db import IntegrityError, connection, connections, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
-from .models import Account, Job, Player, Registration, Tournament
-from .services import consume_token, enqueue, issue_token, register_team, save_squad
+from .models import Job, Player, Registration, Tournament
+from .services import enqueue, register_team, save_squad
 from .tasks import drain_jobs
 from .test_organizer import sign_in_organizer
 
@@ -22,7 +22,6 @@ class PlatformTests(TestCase):
         self.user = User.objects.create_user(
             username="player@example.com", email="player@example.com", password="LongPassword!123"
         )
-        Account.objects.create(user=self.user, verified=True)
         now = timezone.now()
         self.event = Tournament.objects.create(
             name="Cup",
@@ -59,7 +58,6 @@ class PlatformTests(TestCase):
         players = [("P", str(123456 + j)) for j in range(4)]
         register_team(self.user, self.event.pk, "Team", players)
         other = User.objects.create_user(username="other", email="other@example.com")
-        Account.objects.create(user=other, verified=True)
         with self.assertRaisesMessage(ValueError, "A player UID is already registered"):
             register_team(other, self.event.pk, "Other", players)
         self.event.refresh_from_db()
@@ -78,27 +76,12 @@ class PlatformTests(TestCase):
             r,
         )
         other = User.objects.create_user(username="other", email="other@example.com")
-        Account.objects.create(user=other, verified=True)
         with self.assertRaises(ValueError):
             register_team(other, self.event.pk, "Other", [("P", str(123456 + j)) for j in range(4)])
         self.event.refresh_from_db()
         self.assertEqual(self.event.allocated, 1)
         with self.assertRaises(IntegrityError), transaction.atomic():
             Player.objects.create(registration=r, tournament=self.event, uid="123456", name="P")
-
-    @override_settings(EMAIL_ENABLED=True)
-    def test_unverified(self):
-        Account.objects.filter(user=self.user).update(verified=False)
-        with self.assertRaises(ValueError):
-            register_team(
-                self.user, self.event.pk, "Team", [("P", str(123456 + j)) for j in range(4)]
-            )
-
-    def test_token_single_use(self):
-        issue_token(self.user, "verify")
-        raw = Job.objects.get(kind="email").payload["url"].split("token=")[1]
-        self.assertIsNotNone(consume_token(raw, "verify"))
-        self.assertIsNone(consume_token(raw, "verify"))
 
     def test_public_accounts_disabled(self):
         for url in ["/signup", "/verify-email", "/forgot-password", "/reset-password"]:
@@ -107,9 +90,15 @@ class PlatformTests(TestCase):
         self.assertEqual(self.client.post("/login", {}).status_code, 405)
 
     def test_device_rules(self):
-        for path in ["/rules", f"/tournament/{self.event.pk}",
-                     f"/tournament/{self.event.pk}?download=rules"]:
-            self.assertContains(self.client.get(path), "Only mobile phones and tablets are allowed. No emulators or triggers.")
+        for path in [
+            "/rules",
+            f"/tournament/{self.event.pk}",
+            f"/tournament/{self.event.pk}?download=rules",
+        ]:
+            self.assertContains(
+                self.client.get(path),
+                "Only mobile phones and tablets are allowed. No emulators or triggers.",
+            )
 
     def test_closed_event_still_has_free_entry(self):
         self.event.open = False
@@ -127,7 +116,11 @@ class PlatformTests(TestCase):
             for name in ("Harvender Singh Rawat", "Prateek Jaiswal", "Mustafa"):
                 self.assertContains(response, name)
             self.assertNotContains(response, "noreply@localhost")
-            for email in ("harvendersinghrawat7336@gmail.com", "prateekwork27@gmail.com", "Hero2zero786@gmail.com"):
+            for email in (
+                "harvendersinghrawat7336@gmail.com",
+                "prateekwork27@gmail.com",
+                "Hero2zero786@gmail.com",
+            ):
                 self.assertContains(response, "mailto:" + email)
             self.assertContains(response, "https://www.instagram.com/tekronfest/")
 
@@ -254,69 +247,10 @@ class PlatformTests(TestCase):
         self.assertContains(ready, "My roster · 4 players")
         self.assertNotContains(ready, "Other Squad")
 
-    @override_settings(EMAIL_ENABLED=True)
-    def test_squad_invite_requires_email_uid_and_is_single_use(self):
-        self.client.force_login(self.user)
-        squad, _ = register_team(
-            self.user, self.event.pk, "Falcons", [("Pilot", str(123456 + j)) for j in range(4)]
-        )
-        captain, player, *rest = squad.players.order_by("pk")
-        path = f"/roster/{player.pk}/invite"
-        guest = User.objects.create_user(username="guest@example.org", email="guest@example.org")
-        account = Account.objects.create(user=guest, verified=False)
-        data = {"email": guest.email}
-        squad.status = "pending"
-        squad.save()
-        self.assertEqual(self.client.post(path, data).status_code, 403)
-        squad.status = "approved"
-        squad.save()
-        self.assertEqual(self.client.post(f"/roster/{captain.pk}/invite", data).status_code, 403)
-        self.assertEqual(self.client.post(path, data).status_code, 302)
-        player.refresh_from_db()
-        link = f"/invite/{player.invite_key}"
-        self.assertContains(self.client.get("/dashboard"), link)
-        self.assertEqual(self.client.get(link).status_code, 404)
-        self.client.logout()
-        self.assertContains(self.client.get(link), "Sign in with the email")
-        self.client.force_login(guest)
-        self.assertContains(self.client.get(link), "contact your team captain")
-        account.verified = True
-        account.save()
-        self.assertEqual(self.client.post(path, data).status_code, 404)
-        self.assertNotContains(self.client.get(link), player.uid)
-        self.assertContains(self.client.post(link, {"uid": "999999"}), "must match")
-        self.assertRedirects(self.client.post(link, {"uid": player.uid}), "/dashboard")
-        self.assertEqual(self.client.post(link, {"uid": player.uid}).status_code, 404)
-        page = self.client.get("/dashboard")
-        self.assertContains(page, "Falcons")
-        self.assertNotContains(page, captain.uid)
-        self.assertNotContains(page, "Create invite link")
-        with self.assertRaisesMessage(ValueError, "already joined"):
-            register_team(guest, self.event.pk, "Team", [])
-
-    def test_squad_invite_revoke_and_expiry(self):
-        self.client.force_login(self.user)
-        squad, _ = register_team(
-            self.user, self.event.pk, "Squad", [("Pilot", str(123456 + j)) for j in range(4)]
-        )
-        squad.status = "confirmed"
-        squad.save()
-        player = squad.players.order_by("pk")[1]
-        path = f"/roster/{player.pk}/invite"
-        guest = User.objects.create_user(username="member", email="member@example.org")
-        Account.objects.create(user=guest, verified=True)
-        for revoke in (False, True):
-            self.client.force_login(self.user)
-            self.client.post(path, {"email": guest.email})
-            player.refresh_from_db()
-            link = f"/invite/{player.invite_key}"
-            if revoke:
-                self.client.post(path, {"action": "cancel"})
-            else:
-                player.invite_expires = timezone.now() - timedelta(minutes=1)
-                player.save()
-            self.client.force_login(guest)
-            self.assertEqual(self.client.post(link, {"uid": player.uid}).status_code, 404)
+    def test_retired_invite_routes(self):
+        for url in ("/roster/1/invite", f"/invite/{uuid.uuid4()}"):
+            self.assertEqual(self.client.get(url).status_code, 404)
+            self.assertEqual(self.client.post(url).status_code, 404)
 
     def test_archive_and_sponsors(self):
         with patch("pathlib.Path.read_text", return_value="{}"):
@@ -575,6 +509,20 @@ class PlatformTests(TestCase):
 
 @skipUnless(connection.vendor == "postgresql", "Row-lock concurrency requires PostgreSQL")
 class ConcurrentSlotsTest(TransactionTestCase):
+    def test_atomic_submission_limit(self):
+        from .antispam import limited
+
+        def submit(_):
+            try:
+                return limited("192.0.2.2")
+            finally:
+                connections.close_all()
+
+        with patch("league.antispam.time") as clock:
+            clock.time.return_value = 600
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                self.assertEqual(sum(pool.map(submit, range(40))), 10)
+
     def test_last_slot(self):
         self.run_race(slots=1, shared_player=False, reason="Registration is closed or full.")
 
@@ -585,7 +533,12 @@ class ConcurrentSlotsTest(TransactionTestCase):
         self.run_race(slots=4, shared_player=False, reason="Registration is closed or full.")
 
     def test_captain_resubmits(self):
-        self.run_race(slots=8, shared_player=False, reason="Captain email is already registered for this tournament.", same_captain=True)
+        self.run_race(
+            slots=8,
+            shared_player=False,
+            reason="Captain email is already registered for this tournament.",
+            same_captain=True,
+        )
 
     def run_race(self, slots, shared_player, reason, same_captain=False):
         now = timezone.now()
@@ -610,7 +563,6 @@ class ConcurrentSlotsTest(TransactionTestCase):
                         "email": f"pilot{i}-{j}@example.com",
                         "uid": str(100000 + i * 4 + j),
                         "phone": "9000000000",
-                        "dob": "2004-01-01",
                     }
                     for j in range(4)
                 ]
@@ -637,12 +589,7 @@ class ConcurrentSlotsTest(TransactionTestCase):
 
 class RegistrationJourney(TestCase):
     def setUp(self):
-        # Each independent journey has its own rate-limit bucket.
-        from django.core.cache.backends.locmem import LocMemCache
-
-        test_cache = patch("league.views.cache", LocMemCache(self.id(), {}))
-        test_cache.start()
-        self.addCleanup(test_cache.stop)
+        self.enterContext(patch("league.antispam.MIN_FORM_SECONDS", 0))
         start = timezone.now() + timedelta(days=2)
         self.event = Tournament.objects.create(
             name="Squad Cup",
@@ -655,8 +602,14 @@ class RegistrationJourney(TestCase):
         self.path = f"/register/bgmi/squad?event={self.event.pk}"
         self.credentials = {"email": "roster@example.com", "password": "LongRoster!234"}
 
-    def entry(self, size=4, offset=0):
-        data = {"event": self.event.pk, "team": "Falcons", "consent": "on"}
+    def entry(self, size=4, offset=0, client=None):
+        form = (client or self.client).get(self.path)
+        data = {
+            "ticket": form.context["ticket"] if form.status_code == 200 else "",
+            "event": self.event.pk,
+            "team": "Falcons",
+            "consent": "on",
+        }
         for i in range(1, size + 1):
             fields = {
                 "full_name": f"Test Player {i}",
@@ -667,6 +620,56 @@ class RegistrationJourney(TestCase):
             }
             data.update({f"p{i}-{name}": value for name, value in fields.items()})
         return data
+
+    def test_rejection_releases_only_once_and_reinstatement_checks_capacity(self):
+        self.event.slots = 1
+        self.event.save()
+        self.client.post(self.path, self.entry())
+        original = Registration.objects.get()
+        sign_in_organizer(self)
+
+        def change(status):
+            return self.client.post("/admin/registrations", {"id": original.pk, "status": status})
+
+        for _ in range(2):
+            self.assertEqual(change("rejected").status_code, 302)
+            self.event.refresh_from_db()
+            self.assertEqual(self.event.allocated, 0)
+        visitor = Client()
+        visitor.post(self.path, {**self.entry(offset=10, client=visitor), "team": "Ravens"})
+        self.assertEqual(Registration.objects.count(), 2)
+        change("confirmed")
+        original.refresh_from_db()
+        self.assertEqual(original.status, "rejected")
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.allocated, 1)
+        self.event.slots = 2
+        self.event.save()
+        change("approved")
+        original.refresh_from_db()
+        self.event.refresh_from_db()
+        self.assertEqual(original.status, "approved")
+        self.assertEqual(self.event.allocated, 2)
+
+    def test_ticket_required_and_bound_to_browser(self):
+        data = self.entry()
+        self.client.post(self.path, {**data, "ticket": ""})
+        Client().post(self.path, data)
+        with patch("league.antispam.MIN_FORM_SECONDS", 60):
+            self.client.post(self.path, data)
+        self.assertFalse(Registration.objects.exists())
+
+    def test_shared_limit_and_minute_rollover(self):
+        from .antispam import limited
+        from .models import RegistrationBucket
+
+        with patch("league.antispam.time") as clock:
+            clock.time.return_value = 600
+            self.assertEqual([limited("192.0.2.1") for _ in range(31)], [False] * 30 + [True])
+            self.assertNotIn("192.0.2.1", RegistrationBucket.objects.get().pk)
+            clock.time.return_value = 720
+            self.assertFalse(limited("192.0.2.1"))
+            self.assertEqual(RegistrationBucket.objects.count(), 1)
 
     def test_console_settings_keep_fields_and_separate_navigation(self):
         sign_in_organizer(self)
@@ -689,7 +692,18 @@ class RegistrationJourney(TestCase):
         self.assertEqual(dashboard.context["total"], 1)
         self.assertEqual(dashboard.context["trend"][-1][1], 1)
         self.assertContains(dashboard, "4 slots left")
-        query = "?game=bgmi&q=pilot5&status=confirmed&sort=oldest"
+        redirected = self.client.post(
+            "/admin/registrations",
+            {
+                "action": "search",
+                "q": "pilot5",
+                "game": "bgmi",
+                "status": "confirmed",
+                "sort": "oldest",
+            },
+        )
+        self.assertNotIn("pilot5", redirected.url)
+        query = "?" + redirected.url.split("?", 1)[1]
         listing = self.client.get("/admin/registrations" + query)
         for text in ["Substitute", "Test Player 5", "pilot5@example.org", "9000000000", "120005"]:
             self.assertContains(listing, text)
@@ -704,37 +718,57 @@ class RegistrationJourney(TestCase):
         visitor = Client()
         sign_in_organizer(self)
         self.assertContains(visitor.get("/"), self.path)
-        for action, status in [("pause", "Temporarily paused"), ("stop", "Closed"), ("resume", "Open")]:
-            self.assertRedirects(self.client.post("/admin/state", {"id": self.event.pk, "action": action}),
-                                 "/admin", fetch_redirect_response=False)
+        for action, status in [
+            ("pause", "Temporarily paused"),
+            ("stop", "Closed"),
+            ("resume", "Open"),
+        ]:
+            self.assertRedirects(
+                self.client.post("/admin/state", {"id": self.event.pk, "action": action}),
+                "/admin",
+                fetch_redirect_response=False,
+            )
             state = visitor.get("/availability?states=1").json()[str(self.event.pk)]
             self.assertEqual(state["status"], status)
             self.assertContains(visitor.get("/"), "Registration · " + status)
             if status != "Open":
-                visitor.post(self.path, self.entry())
+                visitor.post(self.path, self.entry(client=visitor))
                 self.assertFalse(Registration.objects.exists())
-        visitor.post(self.path, self.entry())
+        visitor.post(self.path, self.entry(client=visitor))
         self.assertEqual(Registration.objects.count(), 1)
 
     def test_paging_and_filtered_export(self):
-        Registration.objects.bulk_create([
-            Registration(tournament=self.event, team=f"Team {i:02}", email=f"{i}@example.org")
-            for i in range(16)
-        ])
+        Registration.objects.bulk_create(
+            [
+                Registration(tournament=self.event, team=f"Team {i:02}", email=f"{i}@example.org")
+                for i in range(16)
+            ]
+        )
         sign_in_organizer(self)
         url = "/admin/registrations?sort=name&status=pending&game=bgmi&page=2"
         listing = self.client.get(url)
         self.assertContains(listing, "Team 15")
         self.assertNotContains(listing, "Team 14")
         self.assertContains(listing, "Page 2 of 2")
-        self.assertEqual(len(self.client.get(url.replace("/registrations", "/export")).content.splitlines()), 17)
+        self.assertEqual(
+            len(self.client.get(url.replace("/registrations", "/export")).content.splitlines()), 17
+        )
 
     def test_ist_schedule_and_unlimited(self):
         sign_in_organizer(self)
-        payload = dict(id=self.event.pk, game="bgmi", name="Cup", description="Test",
-                       prize="₹60,000", open="on", unlimited="on", opens_at="2030-01-20T12:30",
-                       registration_deadline="2030-01-24T23:59", starts="2030-01-29T12:30",
-                       ends="2030-01-31T12:30")
+        payload = dict(
+            id=self.event.pk,
+            game="bgmi",
+            name="Cup",
+            description="Test",
+            prize="₹60,000",
+            open="on",
+            unlimited="on",
+            opens_at="2030-01-20T12:30",
+            registration_deadline="2030-01-24T23:59",
+            starts="2030-01-29T12:30",
+            ends="2030-01-31T12:30",
+        )
         result = self.client.post("/admin/tournaments", payload)
         self.assertEqual(result.status_code, 302, result.context and result.context["form"].errors)
         self.event.refresh_from_db()
@@ -742,11 +776,11 @@ class RegistrationJourney(TestCase):
         self.assertEqual(self.event.registration_status, "Opening soon")
         self.assertIsNone(self.event.slots)
         visitor = Client()
-        visitor.post(self.path, self.entry())
+        visitor.post(self.path, self.entry(client=visitor))
         self.assertFalse(Registration.objects.exists())
         with patch("django.utils.timezone.now", return_value=self.event.opens_at):
             self.assertContains(visitor.get("/"), "Unlimited slots")
-            visitor.post(self.path, self.entry())
+            visitor.post(self.path, self.entry(client=visitor))
             self.assertEqual(Registration.objects.count(), 1)
         with patch("django.utils.timezone.now", return_value=self.event.closes_at):
             self.assertEqual(self.event.registration_status, "Closed")
@@ -765,25 +799,36 @@ class RegistrationJourney(TestCase):
     def test_open_real_cricket_and_register_individual(self):
         event = Tournament.objects.get(game="real-cricket")
         sign_in_organizer(self)
-        response = self.client.post("/admin/tournaments", {
-            "id": event.pk, "game": event.game, "name": event.name,
-            "description": "Individual entry.",
-            "rules": event.rules, "prize": event.prize, "slots": 100, "open": "on",
-            "starts": "2027-01-29T00:00", "ends": "2027-02-01T00:00",
-        })
+        response = self.client.post(
+            "/admin/tournaments",
+            {
+                "id": event.pk,
+                "game": event.game,
+                "name": event.name,
+                "description": "Individual entry.",
+                "rules": event.rules,
+                "prize": event.prize,
+                "slots": 100,
+                "open": "on",
+                "starts": "2027-01-29T00:00",
+                "ends": "2027-02-01T00:00",
+            },
+        )
         self.assertRedirects(response, f"/admin/tournaments?id={event.pk}")
         event.refresh_from_db()
         self.assertEqual(event.mode, "solo")
         visitor = Client()
         form = visitor.get(event.registration_url)
         self.assertContains(form, "data-player=", count=1)
-        for field in ('name="team"', 'name="p2-name"', 'data-substitute', 'p1-dob'):
+        for field in ('name="team"', 'name="p2-name"', "data-substitute", "p1-dob"):
             self.assertNotContains(form, field)
         self.assertRedirects(visitor.get("/register/real-cricket/squad"), event.registration_url)
-        data = {**self.entry(1), "event": event.pk}
+        data = {**self.entry(1), "event": event.pk, "ticket": form.context["ticket"]}
         data.pop("team")
         self.assertEqual(visitor.post("/register/real-cricket/squad", data).status_code, 404)
-        self.assertContains(visitor.post(event.registration_url, {**data, "p2-name":"Extra"}), "exactly one player")
+        self.assertContains(
+            visitor.post(event.registration_url, {**data, "p2-name": "Extra"}), "exactly one player"
+        )
         self.assertRedirects(visitor.post(event.registration_url, data), "/register/confirmed")
         self.assertContains(visitor.get("/register/confirmed"), "Player registered")
         self.assertEqual(Registration.objects.get(tournament=event).team, "Pilot 1")
@@ -791,6 +836,7 @@ class RegistrationJourney(TestCase):
         self.assertEqual(visitor.get("/availability").json()[str(event.pk)], 99)
         self.assertContains(visitor.post(event.registration_url, data), "already registered")
         from .registration_sheet import snapshot
+
         self.assertEqual(snapshot()["Players"][1][2], "Individual")
 
     def test_registration_sheet_snapshot(self):
@@ -834,7 +880,7 @@ class RegistrationJourney(TestCase):
         self.event.refresh_from_db()
         self.assertEqual(self.event.allocated, 1)
         fifth = Player.objects.get(position=5)
-        self.assertIsNone(fifth.dob)
+        self.assertFalse(hasattr(fifth, "dob"))
         self.assertEqual(fifth.phone, "9000000000")
         self.assertEqual(fifth.name, "Pilot 5")
         other = self.entry(offset=10)
@@ -844,10 +890,15 @@ class RegistrationJourney(TestCase):
 
     def test_invalid_entries_are_atomic(self):
         for replacement in [
-            {"team": " "}, {"consent": ""}, {"p5-uid": "234567"},
+            {"team": " "},
+            {"consent": ""},
+            {"p5-uid": "234567"},
             {"p2-phone": "abc"},
-            {"p3-email": "not-an-email"}, {"p4-name": ""},
-            {"p4-full_name": ""}, {"p4-uid": "120001"}, {"website_url": "spam"},
+            {"p3-email": "not-an-email"},
+            {"p4-name": ""},
+            {"p4-full_name": ""},
+            {"p4-uid": "120001"},
+            {"website_url": "spam"},
         ]:
             with self.subTest(replacement=replacement):
                 response = self.client.post(self.path, {**self.entry(), **replacement})
@@ -872,7 +923,9 @@ class RegistrationJourney(TestCase):
         self.assertEqual(self.client.get("/admin").status_code, 302)
 
     def test_database_failure_is_not_a_duplicate(self):
-        with patch.object(Player.objects, "bulk_create", side_effect=IntegrityError("private details")):
+        with patch.object(
+            Player.objects, "bulk_create", side_effect=IntegrityError("private details")
+        ):
             with self.assertLogs("league.services", level="ERROR") as logs:
                 response = self.client.post(self.path, self.entry())
         self.assertContains(response, "save your registration")
@@ -906,7 +959,9 @@ class RegistrationJourney(TestCase):
         data = {**self.entry(), "cf-turnstile-response": "example"}
         for action in ("login", "register"):
             verify.return_value.json.return_value = {
-                "success": True, "hostname": "testserver", "action": action,
+                "success": True,
+                "hostname": "testserver",
+                "action": action,
             }
             response = self.client.post(self.path, data)
             if action == "login":
@@ -933,7 +988,12 @@ class RegistrationJourney(TestCase):
         self.assertContains(self.client.get(path), "Free Fire")
         self.assertRedirects(self.client.post(self.path, self.entry()), "/tournament")
         self.assertFalse(Registration.objects.exists())
-        self.assertRedirects(self.client.post(path, self.entry()), "/register/confirmed")
+        self.assertRedirects(
+            self.client.post(
+                path, {**self.entry(), "ticket": self.client.get(path).context["ticket"]}
+            ),
+            "/register/confirmed",
+        )
         self.assertEqual(Registration.objects.get().tournament.game, "free-fire")
 
     def test_rules_without_placements(self):
@@ -949,7 +1009,6 @@ class RegistrationJourney(TestCase):
         from django.core import mail
 
         user = User.objects.create_user(username=self.credentials["email"], **self.credentials)
-        Account.objects.create(user=user, verified=True)
         players = [(str(i), str(123456 + i)) for i in range(4)]
         team, _ = register_team(user, self.event.pk, "Team", players)
         register_team(user, self.event.pk, "Team", players)

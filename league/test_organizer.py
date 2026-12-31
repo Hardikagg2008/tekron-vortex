@@ -19,9 +19,15 @@ def sign_in_organizer(case):
     with override_settings(GOOGLE_ADMIN_CLIENT_ID="client", GOOGLE_ADMIN_CLIENT_SECRET="secret"):
         case.client.get("/login")
         flow = case.client.session["google_flow"]
-        with patch("league.organizer.verified_claims", return_value={
-            "email": EMAIL, "email_verified": True, "sub": "club", "nonce": flow["nonce"],
-        }):
+        with patch(
+            "league.organizer.verified_claims",
+            return_value={
+                "email": EMAIL,
+                "email_verified": True,
+                "sub": "club",
+                "nonce": flow["nonce"],
+            },
+        ):
             result = case.client.get(CALLBACK, {"code": "example", "state": flow["state"]})
         case.assertRedirects(result, "/admin", fetch_redirect_response=False)
     return User.objects.get(pk=case.client.session["organizer_id"])
@@ -37,7 +43,9 @@ class OrganizerTests(TestCase):
         self.assertEqual(query["prompt"], ["none"])
         self.assertEqual(query["scope"], ["openid email"])
         self.assertNotIn("secret", url.query)
-        response = self.client.get(CALLBACK, {"state": query["state"][0], "error": "login_required"})
+        response = self.client.get(
+            CALLBACK, {"state": query["state"][0], "error": "login_required"}
+        )
         self.assertContains(response, "Continue with Google")
         self.assertIn("prompt=select_account", self.client.get("/login?choose=1").url)
         self.assertFalse(User.objects.exists())
@@ -49,7 +57,10 @@ class OrganizerTests(TestCase):
             self.client.get("/login")
             flow = self.client.session["google_flow"]
             verify.return_value = {
-                "email": EMAIL, "email_verified": True, "sub": "club", "nonce": flow["nonce"],
+                "email": EMAIL,
+                "email_verified": True,
+                "sub": "club",
+                "nonce": flow["nonce"],
                 **change,
             }
             result = self.client.get(CALLBACK, {"code": "sample", "state": flow["state"]})

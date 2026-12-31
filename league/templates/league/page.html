@@ -31,14 +31,6 @@
 {% else %}
 <div class="eyebrow">TEKRON 3.0 &nbsp; / &nbsp; Vortex Club</div><h1>{{ title }}</h1>
 {% endif %}
-{% if invite_login %}<p>Sign in with the email your captain invited.</p><a class="accent" href="/login">Sign in</a>
-{% elif invite_verify %}<p>Please contact your team captain.</p>
-{% elif invited_player %}
-<p>{{ invited_player.registration.team }} · {{ invited_player.tournament.name }}</p>
-<form method="post" class="panel">{% csrf_token %}
-<label>Your {{ invited_player.tournament.get_game_display }} UID<input type="text" inputmode="numeric" name="uid" required maxlength="20" pattern="[0-9]{6,20}"></label>
-<button class="accent">Join squad</button></form>
-{% endif %}
 {% if holder %}
 <article class="pass-check {{ holder.tournament.game }}">
   <strong>{% if pass_valid %}Valid registration{% else %}Not valid for entry{% endif %}</strong>

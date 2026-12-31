@@ -36,7 +36,7 @@ def drain_jobs():
         with transaction.atomic():
             jobs = Job.objects.select_for_update(skip_locked=True)
             if not settings.EMAIL_ENABLED:
-                jobs = jobs.exclude(kind__in=("email", "confirmation"))
+                jobs = jobs.exclude(kind="confirmation")
             job = (
                 jobs.filter(state__in=["pending", "running"], next_run__lte=timezone.now())
                 .order_by("pk")
@@ -50,13 +50,8 @@ def drain_jobs():
             job.save()
         try:
             if job.kind == "email":
-                send_mail(
-                    "Tekron Vortex account " + job.payload["purpose"],
-                    "Open this link within 30 minutes:\n" + job.payload["url"],
-                    settings.DEFAULT_FROM_EMAIL,
-                    [job.payload["to"]],
-                    fail_silently=False,
-                )
+                # Superseded login emails must never be delivered.
+                job.payload = {}
             elif job.kind == "confirmation":
                 reg = Registration.objects.select_related("tournament").get(
                     pk=job.payload["registration"]
@@ -81,6 +76,4 @@ def drain_jobs():
         else:
             job.state = "done"
             job.error = ""
-            if job.kind == "email":
-                job.payload = {}
         job.save()

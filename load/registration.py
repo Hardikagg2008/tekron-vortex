@@ -1,10 +1,12 @@
 """Isolated HTTP benchmark. Run with sh load/test-postgres.sh --load."""
 
+import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from math import ceil
 from time import perf_counter
+from unittest.mock import patch
 
 import requests
 from django.conf import settings
@@ -48,6 +50,7 @@ class RegistrationLoad(LiveServerTestCase):
                 return "closed", None
             self.assertEqual(form.status_code, 200)
             data = dict(
+                ticket=re.search(r'name="ticket" value="([^"]+)"', form.text).group(1),
                 event=event.pk,
                 team=f"Test {number}",
                 consent="on",
@@ -88,6 +91,7 @@ class RegistrationLoad(LiveServerTestCase):
             self.fail(f"Unexpected response for squad {number}")
 
     def test_bursts(self):
+        self.enterContext(patch("league.antispam.MIN_FORM_SECONDS", 0))
         self.assertEqual(
             settings.CACHES["default"]["BACKEND"], "django.core.cache.backends.locmem.LocMemCache"
         )
@@ -145,5 +149,10 @@ class RegistrationLoad(LiveServerTestCase):
         self.assertEqual(len(rows["Teams"]) - 1, 300)
         self.assertEqual(len(rows["Players"]) - 1, Player.objects.count())
         self.assertEqual(sum(team[3] for team in rows["Teams"][1:]), Player.objects.count())
-        self.assertTrue(all(team[3] in ((1,) if team[1] == "Real Cricket" else (4, 5)) for team in rows["Teams"][1:]))
+        self.assertTrue(
+            all(
+                team[3] in ((1,) if team[1] == "Real Cricket" else (4, 5))
+                for team in rows["Teams"][1:]
+            )
+        )
         print("Snapshot checked: 300 teams,", Player.objects.count(), "players", flush=True)

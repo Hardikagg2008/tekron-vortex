@@ -1,13 +1,10 @@
-import hashlib
 import logging
-import secrets
-from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from .models import Account, Job, Player, Registration, Token, Tournament
+from .models import Job, Player, Registration, Tournament
 
 logger = logging.getLogger(__name__)
 
@@ -21,47 +18,8 @@ def enqueue_sheet(registration):
         enqueue("sheets", {"registration": str(registration.pk)})
 
 
-def can_play(user):
-    return not settings.EMAIL_ENABLED or Account.objects.filter(user=user, verified=True).exists()
-
-
-def issue_token(user, purpose):
-    raw = secrets.token_urlsafe(32)
-    Token.objects.filter(user=user, purpose=purpose).delete()
-    Token.objects.create(
-        user=user,
-        purpose=purpose,
-        digest=hashlib.sha256(raw.encode()).hexdigest(),
-        expires=timezone.now() + timedelta(minutes=30),
-    )
-    route = "verify-email" if purpose == "verify" else "reset-password"
-    enqueue(
-        "email",
-        {"to": user.email, "url": f"{settings.PUBLIC_URL}/{route}?token={raw}", "purpose": purpose},
-    )
-
-
-def consume_token(raw, purpose):
-    digest = hashlib.sha256(raw.encode()).hexdigest()
-    with transaction.atomic():
-        token = (
-            Token.objects.select_for_update()
-            .filter(digest=digest, purpose=purpose, expires__gt=timezone.now())
-            .first()
-        )
-        if not token:
-            return None
-        user = token.user
-        token.delete()
-        if purpose == "verify":
-            Account.objects.update_or_create(user=user, defaults={"verified": True})
-        return user
-
-
 def register_team(user, event_id, team, players):
     """Existing account rosters and imports."""
-    if not can_play(user):
-        raise ValueError("Verify your email first.")
     return save_squad(event_id, team, [dict(name=n, uid=u) for n, u in players], user=user)
 
 
@@ -84,7 +42,9 @@ def save_squad(event_id, team, players, *, user=None, game=None):
         team = players[0]["name"]
     required = Registration.SQUAD_SIZE
     uids = [p["uid"] for p in players]
-    if not event.individual and (len(players) not in (required, required + 1) or len(set(uids)) != len(players)):
+    if not event.individual and (
+        len(players) not in (required, required + 1) or len(set(uids)) != len(players)
+    ):
         raise ValueError("Invalid team size or repeated UID.")
     if any(not uid.isascii() or not uid.isdigit() or not 6 <= len(uid) <= 20 for uid in uids):
         raise ValueError("Enter valid numeric UIDs.")
@@ -117,9 +77,12 @@ def save_squad(event_id, team, players, *, user=None, game=None):
         cause = exc.__cause__
         logger.error(
             "Squad save failed for event %s (SQLSTATE %s)",
-            event.pk, getattr(cause, "sqlstate", "unknown"),
+            event.pk,
+            getattr(cause, "sqlstate", "unknown"),
         )
-        raise ValueError("We couldn’t save your registration. Please try again or contact the organizers.") from exc
+        raise ValueError(
+            "We couldn’t save your registration. Please try again or contact the organizers."
+        ) from exc
     event.allocated += 1
     event.save(update_fields=["allocated"])
     if user and settings.EMAIL_ENABLED:

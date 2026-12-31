@@ -2,7 +2,7 @@
 
 The esports site for BGMI, Free Fire and Real Cricket at Newton School of Technology, Ajeenkya DY Patil University, Pune. The festival runs **29–31 January 2027**. Registration is free.
 
-Captains register four starters and an optional substitute without accounts. Player 1 is the captain. Save the team ID after submission. The Match Centre shows published fixtures, results and standings. Organizers manage tournaments and registrations through the staff console.
+Real Cricket takes individual entries. BGMI and Free Fire captains register four starters and an optional substitute without accounts. Player 1 is the captain. Save the team ID after submission. The Match Centre shows published fixtures, results and standings. Organizers manage tournaments and registrations through the staff console.
 
 ## Run locally
 
@@ -33,7 +33,7 @@ In the same local environment, install Ruff once with `.venv/bin/python -m pip i
 git diff --check
 ```
 
-Use `.venv/bin/ruff format .` to apply formatting. SQLite skips the registration races. Run `sh load/test-postgres.sh` with Docker to test against isolated PostgreSQL. For the account-free registration benchmark, start Docker Desktop and run `sh load/test-postgres.sh --load`. This creates a disposable PostgreSQL 17 container, runs the slot and duplicate race tests and sends synthetic rosters to a local Django test server. It disables email, Sheets and Turnstile. It raises the test-only IP limit because all clients use loopback. The legacy k6 login scripts do not exercise the current form.
+Use `.venv/bin/ruff format .` to apply formatting. SQLite skips the registration races. Run `sh load/test-postgres.sh` with Docker to test against isolated PostgreSQL. For the account-free registration benchmark, start Docker Desktop and run `sh load/test-postgres.sh --load`. This creates a disposable PostgreSQL 17 container, runs the slot and duplicate race tests and sends synthetic rosters to a local Django test server. It disables email, Sheets and Turnstile. It raises the test-only IP limit because all clients use loopback. The benchmark skips the minimum form completion time but still validates signed forms.
 
 The benchmark uses up to 20 concurrent clients across three games. It checks 300 confirmations, 18 duplicate rejections, 32 full-event responses and the local sheet export counts. Reported timings cover submission through the HTTP response headers. They exclude form loading, receipt rendering, cloud latency and the Google Sheets sync. Never point test tools at the live event.
 
@@ -58,13 +58,13 @@ Django serves the frontend directly without a JavaScript build step. Keep origin
 
 For Docker Compose, configure a private environment file using the template. Set the database service password separately and use its URL-encoded equivalent in the connection string. Run migrations and static collection with the web service before starting the application. Keep the database and Redis on private networks.
 
-Email delivery and Sheets sync need a worker and scheduler with a shared broker. Leave unused integrations unconfigured. Verify delivery in staging before relying on an integration.
+The private Google Apps Script reads registrations every five minutes. The optional worker-based export is separate. Leave unused integrations unconfigured. Verify delivery in staging before relying on an integration.
 
 ## Accounts and privacy
 
 - Public sign-up is disabled. Only enter details with each player’s permission. Do not collect government ID numbers. Limit access to roster data and set a deletion date before registration opens.
 - Organizer access is restricted to one verified Google identity. Password sign-in, password resets and public account creation are disabled. See [Google sign-in setup](VERCEL.md#google-sign-in). Enable two-step verification for the organizer’s Google account.
-- Keep player UIDs, registration exports, QR passes, invitation links, verification links and private match details out of public posts, logs and screenshots. Share invitations directly with the intended player.
+- Keep player UIDs, registration exports, QR passes and private match details out of public posts, logs and screenshots.
 - Before pushing, review `git status --short` and `git diff --cached` locally. Check for accidental exports, environment files, tokens and private keys. Ignore rules do not protect files already tracked by Git.
 
 ## Reporting a security issue
@@ -74,3 +74,6 @@ Contact the maintainers privately. Use GitHub’s **Report a vulnerability** opt
 If a real credential is exposed, revoke or rotate it immediately with its provider. Update affected deployments and review access logs. Removing the text from the latest commit alone leaves earlier copies accessible.
 
 Further reading — [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) and [GitHub secret scanning](https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning).
+
+- Rejection preserves the roster and releases one slot. Reinstatement requires free capacity. Existing UID and captain duplicate checks still apply.
+- Before a release, verify database recovery on an isolated copy. Keep backups private and agree on a retention date for database records, Sheets, exports and backups with the club. No automatic deletion is scheduled here.

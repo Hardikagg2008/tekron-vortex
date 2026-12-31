@@ -2,7 +2,7 @@
 <section class="player-strip" aria-label="Player profile">
   <div class="callsign" aria-hidden="true">{{ player_name|slice:":2"|upper }}</div>
   <div class="player-id"><strong>{{ player_name }}</strong><span class="vortex-id">Vortex ID · {{ vortex_id }}</span>
-    {% if account.verified %}<span>✓ Email verified</span>{% elif email_enabled %}<a href="/verify-email">Verify email →</a>{% endif %}
+
   </div>
   <dl>
     <div><dt>Captain</dt><dd>{{ regs|length }} squad{{ regs|length|pluralize }}</dd></div>
@@ -47,20 +47,6 @@
         <p>Team ID · {{ r.pk }}</p>
         <ol>{% for player in r.players.all %}
           <li id="player-{{ player.pk }}"><span>{{ player.name }} {% if forloop.first %}· Captain{% elif player.member_id %}· Joined{% endif %}</span> <code>{{ player.uid }}</code>
-          {% if not forloop.first and not player.member_id and r.can_invite %}
-            <form method="post" action="/roster/{{ player.pk }}/invite" class="invite-player">{% csrf_token %}
-            {% if player.invitation_url %}
-              <label>Share privately with {{ player.invite_email }} · expires {{ player.invite_expires|timezone:"Asia/Kolkata"|date:"j M, H:i" }} IST
-                <input readonly value="{{ player.invitation_url }}" aria-label="Invitation link for {{ player.name }}">
-              </label>
-              <button type="button" hidden data-copy-pass="{{ player.invitation_url }}">Copy link</button><span role="status"></span>
-              <button name="action" value="cancel">Revoke</button>
-            {% else %}
-              <label>Invite {{ player.name }}<input type="email" name="email" required placeholder="Teammate’s email" autocomplete="off"></label>
-              <button type="submit">Create invite link</button>
-            {% endif %}
-            </form>
-          {% endif %}
           </li>
         {% endfor %}</ol>
       </details>

@@ -24,13 +24,17 @@ RETURN_COOKIE = "tekron_organizer_browser"
 
 def returning_browser(request):
     # A hint to try Google again, never a credential or proof of access.
-    return configured() and request.get_signed_cookie(
-        RETURN_COOKIE, default="", max_age=30 * 86400
-    ) == "1"
+    return (
+        configured()
+        and request.get_signed_cookie(RETURN_COOKIE, default="", max_age=30 * 86400) == "1"
+    )
 
 
 def allowed_email(email):
-    return isinstance(email, str) and hashlib.sha256(email.lower().encode()).hexdigest() == OWNER_DIGEST
+    return (
+        isinstance(email, str)
+        and hashlib.sha256(email.lower().encode()).hexdigest() == OWNER_DIGEST
+    )
 
 
 def authorized(request):
@@ -50,11 +54,16 @@ def configured():
 
 
 def access_page(request, message, status=200):
-    response = render(request, "league/page.html", {
-        "title": "Organizer access",
-        "description": message,
-        "google_signin": configured(),
-    }, status=status)
+    response = render(
+        request,
+        "league/page.html",
+        {
+            "title": "Organizer access",
+            "description": message,
+            "google_signin": configured(),
+        },
+        status=status,
+    )
     response.delete_cookie(RETURN_COOKIE)
     response["Referrer-Policy"] = "no-referrer"
     return response
@@ -71,20 +80,25 @@ def signin(request):
     state = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(32)
     request.session["google_flow"] = {
-        "state": state, "nonce": nonce, "verifier": verifier, "started": time.time(),
-    }
-    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode()
-    query = urlencode({
-        "client_id": settings.GOOGLE_ADMIN_CLIENT_ID,
-        "redirect_uri": settings.PUBLIC_URL + CALLBACK,
-        "scope": "openid email",
-        "response_type": "code",
-        "prompt": "select_account" if request.GET.get("choose") == "1" else "none",
         "state": state,
         "nonce": nonce,
-        "code_challenge": challenge.rstrip("="),
-        "code_challenge_method": "S256",
-    })
+        "verifier": verifier,
+        "started": time.time(),
+    }
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode()
+    query = urlencode(
+        {
+            "client_id": settings.GOOGLE_ADMIN_CLIENT_ID,
+            "redirect_uri": settings.PUBLIC_URL + CALLBACK,
+            "scope": "openid email",
+            "response_type": "code",
+            "prompt": "select_account" if request.GET.get("choose") == "1" else "none",
+            "state": state,
+            "nonce": nonce,
+            "code_challenge": challenge.rstrip("="),
+            "code_challenge_method": "S256",
+        }
+    )
     return redirect("https://accounts.google.com/o/oauth2/v2/auth?" + query)
 
 
@@ -120,11 +134,18 @@ def organizer_user(claims):
     if created:
         user.set_unusable_password()
         user.save(update_fields=["password"])
-        user.user_permissions.set(Permission.objects.filter(
-            content_type__app_label="league",
-            codename__in=["view_tournament", "change_tournament", "add_tournament",
-                          "view_registration", "change_registration"],
-        ))
+        user.user_permissions.set(
+            Permission.objects.filter(
+                content_type__app_label="league",
+                codename__in=[
+                    "view_tournament",
+                    "change_tournament",
+                    "add_tournament",
+                    "view_registration",
+                    "change_registration",
+                ],
+            )
+        )
     if not user.is_active or not user.is_staff or not allowed_email(user.email):
         return None
     return user
@@ -135,7 +156,9 @@ def organizer_user(claims):
 def callback(request):
     flow = request.session.pop("google_flow", None)
     if (
-        not configured() or not flow or time.time() - flow["started"] > 600
+        not configured()
+        or not flow
+        or time.time() - flow["started"] > 600
         or flow["state"] != request.GET.get("state")
     ):
         return access_page(request, "This sign-in request expired. Please try again.", 403)
@@ -166,8 +189,12 @@ def callback(request):
     request.session.set_expiry(ACCESS_SECONDS)
     response = redirect("/admin")
     response.set_signed_cookie(
-        RETURN_COOKIE, "1", max_age=30 * 86400, secure=not settings.DEBUG,
-        httponly=True, samesite="Lax",
+        RETURN_COOKIE,
+        "1",
+        max_age=30 * 86400,
+        secure=not settings.DEBUG,
+        httponly=True,
+        samesite="Lax",
     )
     response["Referrer-Policy"] = "no-referrer"
     return response

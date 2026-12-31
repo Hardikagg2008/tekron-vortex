@@ -132,18 +132,6 @@ class Tournament(models.Model):
         ]
 
 
-class Account(models.Model):
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    verified = models.BooleanField(default=False)
-
-
-class Token(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    digest = models.CharField(max_length=64, unique=True)
-    purpose = models.CharField(max_length=12)
-    expires = models.DateTimeField()
-
-
 class Registration(models.Model):
     SQUAD_SIZE = 4
     READY_STATUSES = ("confirmed", "approved")
@@ -151,7 +139,9 @@ class Registration(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tournament = models.ForeignKey(Tournament, on_delete=models.PROTECT)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT
+    )
     email = models.EmailField()
     team = models.CharField(max_length=100)
     status = models.CharField(max_length=12, default="pending")
@@ -178,19 +168,9 @@ class Player(models.Model):
     full_name = models.CharField(max_length=120, blank=True)
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=16, blank=True)
-    dob = models.DateField(null=True, blank=True)
     member = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
     )
-    invite_key = models.UUIDField(null=True, blank=True, unique=True)
-    invite_email = models.EmailField(blank=True)
-    invite_expires = models.DateTimeField(null=True, blank=True)
-
-    @property
-    def invitation_url(self):
-        if self.invite_key and self.invite_expires and self.invite_expires > timezone.now():
-            return f"{settings.PUBLIC_URL}/invite/{self.invite_key}"
-        return ""
 
     class Meta:
         constraints = [
@@ -228,7 +208,16 @@ class SquadProfile(models.Model):
     logo = models.BinaryField(blank=True, default=bytes)
     certificate_released = models.BooleanField(default=False)
 
+
 class SheetPull(models.Model):
     fetched_at = models.DateTimeField(auto_now=True)
     registrations = models.PositiveIntegerField()
     players = models.PositiveIntegerField()
+
+
+class RegistrationBucket(models.Model):
+    """Short-lived, keyed fingerprints only. Never store visitor IPs."""
+
+    key = models.CharField(max_length=64, primary_key=True)
+    minute = models.BigIntegerField(db_index=True)
+    attempts = models.PositiveIntegerField()

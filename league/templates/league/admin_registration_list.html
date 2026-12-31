@@ -3,9 +3,9 @@
   {% for key,label in games %}<a {% if request.GET.game == key %}aria-current="page"{% endif %} href="{% querystring game=key page=None %}">{{ label }}</a>{% endfor %}
 </nav>
 <section class="panel list">
-  <form method="get" class="filters">
+  <form method="post" action="/admin/registrations" class="filters">{% csrf_token %}<input type="hidden" name="action" value="search">
     <input type="hidden" name="game" value="{{ request.GET.game }}">
-    <input name="q" type="search" value="{{ request.GET.q }}" aria-label="Search registrations" placeholder="Search team, player, contact or UID">
+    <input name="q" type="search" value="{{ search_term }}" aria-label="Search registrations" placeholder="Search team, player, contact or UID">
     <select name="status" aria-label="Filter status"><option value="">All statuses</option>{% for status in filters %}<option value="{{ status }}" {% if request.GET.status == status %}selected{% endif %}>{{ status|capfirst }}</option>{% endfor %}</select>
     <select name="sort" aria-label="Sort">{% for key,value in sorts %}<option value="{{ key }}" {% if request.GET.sort == key %}selected{% endif %}>{{ value.0 }}</option>{% endfor %}</select>
     <button>Search</button>
@@ -54,7 +54,7 @@
       </div>
     </details>
   {% empty %}
-    <div class="empty">{% if request.GET.q or request.GET.status %}No matching registrations.<a href="{% querystring q=None status=None page=None %}">Clear filters</a>{% else %}No registrations yet.{% endif %}</div>
+    <div class="empty">{% if search_term or request.GET.status %}No matching registrations.<a href="{% querystring search=None status=None page=None %}">Clear filters</a>{% else %}No registrations yet.{% endif %}</div>
   {% endfor %}
   <div class="line pagination">
     <span>{{ regs.paginator.count }} registration{{ regs.paginator.count|pluralize }}</span>

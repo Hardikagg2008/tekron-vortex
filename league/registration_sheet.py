@@ -10,35 +10,80 @@ IST = ZoneInfo("Asia/Kolkata")
 
 
 def snapshot():
-    teams = [[
-        "Team", "Game", "Status", "Players", "Captain", "Contact email", "Phone",
-        "Tournament", "Registered (IST)", "Team ID",
-    ]]
-    players = [[
-        "Team", "Game", "Role", "Full name", "Email", "Phone", "In-game name",
-        "UID", "Date of birth", "Status", "Team ID",
-    ]]
-    registrations = Registration.objects.select_related("tournament").prefetch_related(
-        Prefetch("players", queryset=Player.objects.order_by("position", "pk"), to_attr="roster")
-    ).order_by("-created", "pk")
+    teams = [
+        [
+            "Team",
+            "Game",
+            "Status",
+            "Players",
+            "Captain",
+            "Contact email",
+            "Phone",
+            "Tournament",
+            "Registered (IST)",
+            "Team ID",
+        ]
+    ]
+    players = [
+        [
+            "Team",
+            "Game",
+            "Role",
+            "Full name",
+            "Email",
+            "Phone",
+            "In-game name",
+            "UID",
+            "Date of birth",
+            "Status",
+            "Team ID",
+        ]
+    ]
+    registrations = (
+        Registration.objects.select_related("tournament")
+        .prefetch_related(
+            Prefetch(
+                "players", queryset=Player.objects.order_by("position", "pk"), to_attr="roster"
+            )
+        )
+        .order_by("-created", "pk")
+    )
     for entry in registrations:
         game = entry.tournament.get_game_display()
         captain = next((p for p in entry.roster if p.position == 1), None)
-        teams.append([
-            entry.team, game, entry.status, len(entry.roster),
-            captain.full_name if captain else "", entry.email, captain.phone if captain else "",
-            entry.tournament.name, entry.created.astimezone(IST).strftime("%Y-%m-%d %H:%M"),
-            str(entry.pk),
-        ])
+        teams.append(
+            [
+                entry.team,
+                game,
+                entry.status,
+                len(entry.roster),
+                captain.full_name if captain else "",
+                entry.email,
+                captain.phone if captain else "",
+                entry.tournament.name,
+                entry.created.astimezone(IST).strftime("%Y-%m-%d %H:%M"),
+                str(entry.pk),
+            ]
+        )
         for player in entry.roster:
             role = {1: "Captain", 5: "Substitute"}.get(player.position, "Player")
             if entry.tournament.individual:
                 role = "Individual"
-            players.append([
-                entry.team, game, role, player.full_name, player.email, player.phone,
-                player.name, player.uid, "",
-                entry.status, str(entry.pk),
-            ])
+            players.append(
+                [
+                    entry.team,
+                    game,
+                    role,
+                    player.full_name,
+                    player.email,
+                    player.phone,
+                    player.name,
+                    player.uid,
+                    "",
+                    entry.status,
+                    str(entry.pk),
+                ]
+            )
     return {"Teams": teams, "Players": players}
 
 

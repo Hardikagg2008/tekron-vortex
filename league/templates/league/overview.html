@@ -42,7 +42,7 @@
   </section>
   <section class="panel inset">
     <div class="line"><h2>Recent registrations</h2><a href="/admin/registrations">View all ↗</a></div>
-    {% for r in recent %}<a class="recent" href="/admin/registrations?q={{ r.pk }}"><b>{{ r.team }}</b><span>{{ r.tournament.get_game_display }}</span><time>{{ r.created|date:"j M, g:i A" }}</time></a>
+    {% for r in recent %}<form method="post" action="/admin/registrations">{% csrf_token %}<input type="hidden" name="action" value="search"><input type="hidden" name="q" value="{{ r.pk }}"><button class="recent"><b>{{ r.team }}</b><span>{{ r.tournament.get_game_display }}</span><time>{{ r.created|date:"j M, g:i A" }}</time></button></form>
     {% empty %}<div class="empty">No registrations yet.</div>{% endfor %}
   </section>
 </div>

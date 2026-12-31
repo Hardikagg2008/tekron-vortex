@@ -17,8 +17,6 @@ urlpatterns = [
     path("admin/google/callback", organizer.callback),
     path("logout", views.signout),
     path("dashboard", views.dashboard),
-    path("roster/<int:pk>/invite", views.manage_invite),
-    path("invite/<uuid:key>", views.accept_invite),
     path("register/confirmed", views.receipt),
     path("register/<str:game>/<str:mode>", views.register),
     path("register/real-cricket", views.modes),

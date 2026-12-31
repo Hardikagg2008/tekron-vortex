@@ -141,7 +141,9 @@ SHEET_ID = os.getenv("SHEET_ID", "")
 GOOGLE_APPLICATION_CREDENTIALS = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
 CELERY_BEAT_SCHEDULE = {"drain": {"task": "league.tasks.drain_jobs", "schedule": 5.0}}
 LOAD_TEST_RATE_MULTIPLIER = int(os.getenv("LOAD_TEST_RATE_MULTIPLIER", "1"))
-if LOAD_TEST_RATE_MULTIPLIER != 1 and os.getenv("ISOLATED_LOAD_TEST") != "1":
+if LOAD_TEST_RATE_MULTIPLIER != 1 and (
+    not DEBUG or VERCEL or os.getenv("ISOLATED_LOAD_TEST") != "1"
+):
     raise RuntimeError("Rate limit override requires ISOLATED_LOAD_TEST=1")
 # Optional paths relative to STATIC_URL. Leave empty to use the procedural scene.
 CINEMA_VIDEO_WEBM = os.getenv("CINEMA_VIDEO_WEBM", "")
@@ -159,5 +161,6 @@ GOOGLE_ADMIN_CLIENT_SECRET = os.getenv("GOOGLE_ADMIN_CLIENT_SECRET", "").strip()
 SHEET_SCRIPT_AUDIENCE = os.getenv(
     "SHEET_SCRIPT_AUDIENCE",
     "210877729731-nanv7p5dl9r18d4vcgjp7ruj2nhghbcj.apps.googleusercontent.com"
-    if os.getenv("VERCEL_ENV") == "production" else "",
+    if os.getenv("VERCEL_ENV") == "production"
+    else "",
 ).strip()

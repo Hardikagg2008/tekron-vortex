@@ -28,7 +28,7 @@ def share_meta(request):
         "public_page": public,
         "arena_page": public
         or request.path == "/dashboard"
-        or request.path.startswith(("/register", "/invite/")),
+        or request.path.startswith("/register"),
         "share_url": origin + (request.path if public else "/"),
         "share_image": origin + static("league/tekron-preview.jpg"),
     }

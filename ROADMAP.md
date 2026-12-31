@@ -11,8 +11,8 @@ Keep the black and gold palette, the Three.js introduction and continuous eight-
 5. [x] Scroll animations and micro-interactions — purposeful reveals, control feedback and reduced-motion alternatives.
 6. [x] Interactive festival timeline — selectable games, 29–31 January, round status and calendar links for confirmed times.
 7. [x] Previous edition gallery — photo viewer, replay links, team count and champion credits. Awaiting approved media and results before publication.
-8. [x] Gaming-style player dashboard — profiles, team identity, progress, invites, passes and notices.
-9. [x] Cinematic page transitions — consistent transitions across tournament, account and registration screens.
+8. [x] Account-free roster submission and confirmation.
+9. [x] Cinematic page transitions — consistent transitions across tournament, organizer and registration screens.
 10. [ ] Mobile performance and final polish — lazy portrait loading, lighter effects, touch controls and phone-width checks implemented. Physical low-end device profiling remains open.
 
 ## 1. Airdrop realism · implemented
@@ -91,13 +91,13 @@ Match centre at /matches refreshes published fixtures, results, notices and manu
 - [ ] Build brackets from the approved competition format for each game.
 - [ ] Publish live standings with organizer-approved scoring, penalties and tie rules per game.
 - [x] Add game-specific registration deadlines, countdowns and remaining slots.
-- [x] Let captains invite teammates with expiring links. Check roster membership before accepting.
+- [x] Let captains submit the complete squad without invitations.
 - [ ] Extend the existing squad pass with a downloadable version and QR verification that keeps private player data off the pass.
 - [x] Collect match updates, results and organizer notices in an announcement centre.
 
 ## Phase 6 — Production readiness
 
-- [ ] Add Google sign-in alongside existing account access.
+- [x] Restrict organizer sign-in to the club Google identity.
 - [ ] Verify the current confirmation and email flows with production settings.
 - [ ] Add registration analytics to the organizer console.
 - [ ] Test existing duplicate-entry and capacity protections under concurrent PostgreSQL requests.

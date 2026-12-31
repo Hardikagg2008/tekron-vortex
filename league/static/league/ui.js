@@ -60,42 +60,6 @@
   desktop.addEventListener('change', () => {
     if (desktop.matches && toggle?.getAttribute('aria-expanded') === 'true') toggle.click();
   });
-  const password = document.querySelector('.login-panel input[name="password"]');
-  if (password) {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'password-field';
-    const label = password.closest('label');
-    password.id = 'player-password';
-    label.htmlFor = password.id;
-    label.after(wrapper);
-    const show = document.createElement('button');
-    show.type = 'button';
-    show.textContent = 'Show';
-    show.setAttribute('aria-controls', password.id);
-    show.addEventListener('click', () => {
-      const hidden = password.type === 'password';
-      password.type = hidden ? 'text' : 'password';
-      show.textContent = hidden ? 'Hide' : 'Show';
-    });
-    wrapper.append(password, show);
-    const guide = document.querySelector('#password-guide');
-    if (guide) {
-      password.setAttribute('aria-describedby', guide.id);
-      guide.setAttribute('aria-live', 'polite');
-      const check = () => {
-        const remaining = password.minLength - password.value.length;
-        guide.classList.toggle('met', remaining <= 0);
-        guide.textContent =
-          remaining <= 0
-            ? 'Minimum length met.'
-            : password.value
-              ? remaining + ' more character' + (remaining === 1 ? '' : 's') + ' required.'
-              : 'Use at least 12 characters.';
-      };
-      password.addEventListener('input', check);
-      check();
-    }
-  }
   document.querySelectorAll('form[method="post"]').forEach((form) => {
     form.addEventListener('submit', (event) => {
       if (event.defaultPrevented) return;

@@ -99,7 +99,7 @@ progress::-moz-progress-bar { background:var(--gold) }
 .trend + .trend { margin-top:8px }
 .trend b { text-align:right }
 .trend progress { margin:0 }
-.recent { grid-template-columns:1.5fr 1fr auto; padding:8px 0; font-size:13px }
+.recent { width:100%; background:transparent; border:0; text-align:left; white-space:normal; grid-template-columns:1.5fr 1fr auto; padding:8px 0; font-size:13px }
 .audit { grid-template-columns:180px 1fr; padding-top:12px }
 .empty { display:grid; place-content:center; text-align:center; gap:8px; min-height:175px; color:var(--muted) }
 summary { cursor:pointer; list-style:none }
