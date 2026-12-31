@@ -4,9 +4,8 @@ from django.db.models import Q
 
 def require_empty_legacy_data(apps, schema_editor):
     alias = schema_editor.connection.alias
-    for name in ("Token", "Account"):
-        if apps.get_model("league", name).objects.using(alias).exists():
-            raise RuntimeError(f"Review existing {name} records before retiring this table.")
+    if apps.get_model("league", "Token").objects.using(alias).exists():
+        raise RuntimeError("Review existing tokens before retiring this table.")
     players = apps.get_model("league", "Player").objects.using(alias)
     if players.filter(
         Q(dob__isnull=False) | Q(invite_key__isnull=False)
@@ -38,9 +37,6 @@ class Migration(migrations.Migration):
         migrations.RemoveField(
             model_name='player',
             name='invite_key',
-        ),
-        migrations.DeleteModel(
-            name='Account',
         ),
         migrations.DeleteModel(
             name='Token',

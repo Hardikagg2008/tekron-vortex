@@ -132,6 +132,13 @@ class Tournament(models.Model):
         ]
 
 
+class Account(models.Model):
+    """Preserve legacy verification flags. These never grant organizer access."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    verified = models.BooleanField(default=False)
+
+
 class Registration(models.Model):
     SQUAD_SIZE = 4
     READY_STATUSES = ("confirmed", "approved")
