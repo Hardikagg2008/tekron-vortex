@@ -35,6 +35,20 @@ def sign_in_organizer(case):
 
 @override_settings(GOOGLE_ADMIN_CLIENT_ID="client", GOOGLE_ADMIN_CLIENT_SECRET="secret")
 class OrganizerTests(TestCase):
+    def test_custom_domain_preserves_oauth_session_and_canonical_links(self):
+        hosts = ("www.tekronesports.online", "tekron-vortex.vercel.app")
+        public = "https://" + hosts[0]
+        with self.settings(OAUTH_HOSTS=hosts, ALLOWED_HOSTS=list(hosts), PUBLIC_URL=public):
+            for host in hosts:
+                response = self.client.get("/login", HTTP_HOST=host, secure=True)
+                uri = "https://" + host + CALLBACK
+                self.assertEqual(parse_qs(urlsplit(response.url).query)["redirect_uri"], [uri])
+                self.assertEqual(self.client.session["google_flow"]["redirect_uri"], uri)
+                self.assertContains(
+                    self.client.get("/tournament", HTTP_HOST=host, secure=True),
+                    public + "/tournament",
+                )
+
     def test_silent_check_and_explicit_fallback(self):
         self.assertEqual(self.client.get("/admin").url, "/login")
         url = urlsplit(self.client.get("/login").url)

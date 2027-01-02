@@ -14,10 +14,12 @@ jobs:
       - name: Verify site, database, cache and Google sync
         run: |
           set -euo pipefail
-          site=https://tekron-vortex.vercel.app
+          site=https://www.tekronesports.online
           check() {
             curl --silent --show-error --fail --max-time 15 --retry 2 --retry-delay 4 --retry-all-errors "$site$1"
           }
           check /lookup | grep -F 'class="cf-turnstile"' >/dev/null
           check /health | jq -e '.status == "ok"' >/dev/null
           check '/health?check=sync' | jq -e '.status == "ok"' >/dev/null
+          site=https://tekron-vortex.vercel.app
+          check /health | jq -e '.status == "ok"' >/dev/null

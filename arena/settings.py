@@ -5,13 +5,18 @@ from urllib.parse import parse_qs, unquote, urlparse
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.getenv("DEBUG", "0") == "1"
 SECRET_KEY = os.getenv("SECRET_KEY", "")
-if os.getenv("VERCEL_ENV") == "production" and DEBUG:
+PRODUCTION = os.getenv("VERCEL_ENV") == "production"
+if PRODUCTION and DEBUG:
     raise RuntimeError("DEBUG is forbidden in production")
 if not SECRET_KEY:
     if not DEBUG:
         raise RuntimeError("Set SECRET_KEY or enable DEBUG locally")
     SECRET_KEY = "local-development-only"
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
+    if host.strip()
+]
 VERCEL = os.getenv("VERCEL") == "1"
 if VERCEL and os.getenv("VERCEL_URL"):
     ALLOWED_HOSTS.append(os.environ["VERCEL_URL"])
@@ -142,6 +147,14 @@ EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "1") == "1"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Tekron Vortex <noreply@localhost>")
 PUBLIC_URL = os.getenv("PUBLIC_URL", "http://localhost:8000").rstrip("/")
+# Keep the existing integration host available for the club's Apps Script.
+OAUTH_HOSTS = ()
+if PRODUCTION:
+    OAUTH_HOSTS = ("www.tekronesports.online", "tekron-vortex.vercel.app")
+    PUBLIC_URL = "https://" + OAUTH_HOSTS[0]
+    ALLOWED_HOSTS.extend((*OAUTH_HOSTS, "tekronesports.online"))
+    CSRF_TRUSTED_ORIGINS.extend([PUBLIC_URL, "https://tekronesports.online"])
+
 ADMIN_ALLOWED_IPS = [
     ip.strip() for ip in os.getenv("ADMIN_ALLOWED_IPS", "").split(",") if ip.strip()
 ]
@@ -160,7 +173,7 @@ CINEMA_POSTER = os.getenv("CINEMA_POSTER", "league/skyline.svg")
 
 TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "").strip()
 TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
-if os.getenv("VERCEL_ENV") == "production" and not TURNSTILE_SITE_KEY:
+if PRODUCTION and not TURNSTILE_SITE_KEY:
     raise RuntimeError("Production requires Turnstile keys")
 if bool(TURNSTILE_SITE_KEY) != bool(TURNSTILE_SECRET_KEY):
     raise RuntimeError("Configure both Turnstile keys or leave both unset.")

@@ -23,7 +23,16 @@ class HardeningTests(TestCase):
             with self.assertRaisesRegex(RuntimeError, "Turnstile"):
                 runpy.run_path("arena/settings.py")
             os.environ.update(TURNSTILE_SITE_KEY="site", TURNSTILE_SECRET_KEY="test")
-            db = runpy.run_path("arena/settings.py")["DATABASES"]["default"]
+            production = runpy.run_path("arena/settings.py")
+            db = production["DATABASES"]["default"]
+            self.assertEqual(production["PUBLIC_URL"], "https://www.tekronesports.online")
+            for host in [
+                "www.tekronesports.online",
+                "tekronesports.online",
+                "tekron-vortex.vercel.app",
+            ]:
+                self.assertIn(host, production["ALLOWED_HOSTS"])
+            self.assertIn(production["PUBLIC_URL"], production["CSRF_TRUSTED_ORIGINS"])
             self.assertEqual(db["OPTIONS"]["sslmode"], "require")
             os.environ["DATABASE_URL"] += "?sslmode=prefer"
             with self.assertRaisesRegex(RuntimeError, "TLS"):

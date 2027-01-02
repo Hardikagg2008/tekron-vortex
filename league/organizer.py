@@ -76,6 +76,13 @@ def signin(request):
         return redirect("/admin")
     if not configured():
         return access_page(request, "Organizer sign-in is not configured.")
+    # The OAuth state cookie belongs to the initiating host. Only use registered origins.
+    host = request.get_host()
+    origin = "https://" + host if host in settings.OAUTH_HOSTS else settings.PUBLIC_URL
+    if settings.OAUTH_HOSTS and host not in settings.OAUTH_HOSTS:
+        return redirect(
+            origin + ("/login?choose=1" if request.GET.get("choose") == "1" else "/login")
+        )
     verifier = secrets.token_urlsafe(48)
     state = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(32)
@@ -84,12 +91,13 @@ def signin(request):
         "nonce": nonce,
         "verifier": verifier,
         "started": time.time(),
+        "redirect_uri": origin + CALLBACK,
     }
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode()
     query = urlencode(
         {
             "client_id": settings.GOOGLE_ADMIN_CLIENT_ID,
-            "redirect_uri": settings.PUBLIC_URL + CALLBACK,
+            "redirect_uri": origin + CALLBACK,
             "scope": "openid email",
             "response_type": "code",
             "prompt": "select_account" if request.GET.get("choose") == "1" else "none",
@@ -112,7 +120,7 @@ def verified_claims(code, flow):
             "grant_type": "authorization_code",
             "client_id": settings.GOOGLE_ADMIN_CLIENT_ID,
             "client_secret": settings.GOOGLE_ADMIN_CLIENT_SECRET,
-            "redirect_uri": settings.PUBLIC_URL + CALLBACK,
+            "redirect_uri": flow.get("redirect_uri", settings.PUBLIC_URL + CALLBACK),
             "code_verifier": flow["verifier"],
             "code": code,
         },
