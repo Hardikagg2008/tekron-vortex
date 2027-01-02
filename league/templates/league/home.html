@@ -123,8 +123,23 @@
 <details><summary>How do I confirm my slot?</summary><p>Save the registration ID shown after submission. Lost it? <a href="/lookup">Find your registration</a>. Follow the <a href="/matches">match centre</a> for updates.</p></details>
 </section>
 <section class="zone enlist" id="registration"><h2>Enter the arena.</h2><a class="accent" href="#showcase">Choose your game</a></section>
-{% if content.community %}<section class="zone"><h2>Join the community.</h2>
-{% for item in content.community %}<a class="accent" href="{{ item.url }}">{{ item.name }}</a>{% endfor %}</section>{% endif %}
+{% if content.community %}
+<section class="zone community" aria-labelledby="community-title">
+  <h2 id="community-title">Join the community.</h2>
+  <div class="community-links">
+    {% for item in content.community %}
+    <a class="accent" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5"/>
+        <circle cx="12" cy="12" r="4"/>
+        <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/>
+      </svg>
+      {{ item.name }}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 </main>
 <a class="accent mobile-join" href="#showcase">Explore tournaments</a>
 </div>

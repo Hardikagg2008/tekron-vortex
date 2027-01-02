@@ -568,3 +568,24 @@ html:has(#intro-dialog[open]) {
   background: none;
   pointer-events: none;
 }
+
+.cinema-home .zone.community > h2 {
+  font-size: clamp(2rem, 4.6vw, 4rem);
+  margin-bottom: clamp(1.25rem, 2vw, 1.75rem);
+}
+.community-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  max-width: 30rem;
+  gap: 1rem;
+}
+.community-links .accent {
+  min-height: 3.25rem;
+  padding-inline: 0.75rem;
+  font-size: clamp(0.875rem, 1.2vw, 1rem);
+  white-space: nowrap;
+}
+.community-links .accent:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 4px;
+}
