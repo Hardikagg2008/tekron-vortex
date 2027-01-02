@@ -8,6 +8,7 @@ from django.conf import settings
 from django.templatetags.static import static
 
 from .organizer import authorized
+from .seo import build_json_ld, page_description
 
 
 def share_meta(request):
@@ -24,14 +25,24 @@ def share_meta(request):
     origin = settings.PUBLIC_URL
     if not origin.startswith("https://"):
         origin = request.build_absolute_uri("/").rstrip("/")
+    share_url = origin + (request.path if public else "/")
+    share_image = origin + static("league/tekron-preview.jpg")
+    seo_title = getattr(request, "_seo_title", "")
+    json_ld = ""
+    if public:
+        json_ld = build_json_ld(
+            request.path, seo_title, origin, share_url, share_image, published_content()
+        )
     return {
         "organizer_session": authorized(request),
         "public_page": public,
         "arena_page": public
         or request.path == "/dashboard"
         or request.path.startswith("/register"),
-        "share_url": origin + (request.path if public else "/"),
-        "share_image": origin + static("league/tekron-preview.jpg"),
+        "share_url": share_url,
+        "share_image": share_image,
+        "meta_description": page_description(request.path, seo_title),
+        "json_ld": json_ld,
     }
 
 

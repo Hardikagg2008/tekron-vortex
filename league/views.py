@@ -188,6 +188,7 @@ def tournament_detail(request, pk):
         )
         response["Content-Disposition"] = f'attachment; filename="tekron-rules-{event.pk}.txt"'
         return response
+    request._seo_title = event.name
     return render(
         request,
         "league/detail.html",

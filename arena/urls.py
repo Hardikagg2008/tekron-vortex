@@ -1,10 +1,13 @@
 from django.urls import path
 
-from league import command, monitoring, organizer, views
+from league import command, monitoring, organizer, seo, views
 
 handler404 = views.not_found
 
 urlpatterns = [
+    path("robots.txt", seo.robots_txt),
+    path("sitemap.xml", seo.sitemap_xml),
+    path("llms.txt", seo.llms_txt),
     path("worker.js", command.worker),
     path("notices", command.notices),
     path("", views.home),
