@@ -159,3 +159,20 @@ class PlayerEntry(forms.Form):
 
     def clean_email(self):
         return self.cleaned_data["email"].lower()
+
+
+class RegistrationLookup(forms.Form):
+    game = forms.ChoiceField(choices=[("", "Choose a game"), *Tournament.GAMES])
+    email = forms.EmailField(max_length=254)
+    phone = forms.RegexField(
+        label="Phone number",
+        regex=r"^\+?[0-9]{10,15}\Z",
+        max_length=16,
+        widget=forms.TextInput(attrs={"type": "tel", "pattern": r"\+?[0-9]{10,15}"}),
+    )
+    uid = forms.RegexField(
+        label="Game UID",
+        regex=r"^[0-9]{6,20}\Z",
+        max_length=20,
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "pattern": "[0-9]{6,20}"}),
+    )

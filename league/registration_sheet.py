@@ -114,3 +114,42 @@ def authorized_script(request):
         and allowed_email(claims.get("email"))
         and claims.get("aud") == audience
     )
+
+
+def backup_snapshot():
+    """One registration and its ordered roster per JSON record, including original IDs."""
+    from django.utils import timezone
+
+    rows = (
+        Registration.objects.select_related("tournament")
+        .prefetch_related(
+            Prefetch(
+                "players", queryset=Player.objects.order_by("position", "pk"), to_attr="roster"
+            )
+        )
+        .order_by("created", "pk")
+    )
+    return {
+        "version": 1,
+        "captured": timezone.now().isoformat(),
+        "records": [
+            {
+                "id": str(r.pk),
+                "game": r.tournament.game,
+                "tournament_id": r.tournament_id,
+                "tournament": r.tournament.name,
+                "created": r.created.isoformat(),
+                "status": r.status,
+                "team": r.team,
+                "email": r.email,
+                "players": [
+                    {
+                        key: getattr(p, key)
+                        for key in ("id", "position", "full_name", "email", "phone", "name", "uid")
+                    }
+                    for p in r.roster
+                ],
+            }
+            for r in rows
+        ],
+    }

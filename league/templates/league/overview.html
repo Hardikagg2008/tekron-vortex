@@ -3,11 +3,20 @@
   <div><small>Registrations</small><strong>{{ total }}</strong></div>
   <div><small>Players</small><strong>{{ people }}</strong></div>
   <div class="sync">
-    <div class="line"><small>Google Sheets</small><span class="badge {% if pull and not overdue %}good{% endif %}">{% if not pull %}Waiting{% elif overdue %}Delayed{% else %}Active{% endif %}</span></div>
+    <div class="line"><small>Google Sheets</small><span class="badge {% if not sheet_problem %}good{% endif %}">{% if sheet_problem %}Check sync{% else %}Verified{% endif %}</span></div>
     <p>{% if pull %}Last fetch {{ pull.fetched_at|date:"j M, g:i A" }} IST · {{ pull.registrations }} entr{{ pull.registrations|pluralize:"y,ies" }} / {{ pull.players }} player{{ pull.players|pluralize }}{% else %}Waiting for the first scheduled fetch{% endif %}</p>
-    <p>Checks every 5 minutes. Sheet writes aren’t reported.</p>
+    {% if sheet_written %}<p>Verified {{ sheet_written.updated|date:"j M, g:i A" }} IST</p>{% endif %}
   </div>
 </section>
+{% if sheet_problem %}<p class="notice error" role="alert"><strong>Google Sheets</strong> · {{ sheet_problem }}</p>{% endif %}
+<p class="notice{% if backup_problem %} error{% endif %}" {% if backup_problem %}role="alert"{% endif %}>
+  <strong>Daily registration backup</strong> · {% if backup_problem %}Needs attention. {% endif %}{% if backup %}Last verified {{ backup.updated|date:"j M, g:i A" }} IST{% else %}Waiting for the first verified copy{% endif %}
+</p>
+<details class="panel" {% if incidents %}open{% endif %}>
+  <summary>Server errors · {{ error_count }} in the last 24 hours</summary>
+  {% for incident in incidents %}<p><code>{{ incident.name|slice:"17:" }}</code> · {{ incident.count }} in this hour · Last seen {{ incident.updated|date:"j M, g:i A" }} IST</p>
+  {% empty %}<p>No server errors recorded in the last 24 hours.</p>{% endfor %}
+</details>
 <div class="section-title line"><h2>Registration controls</h2><span>All times in IST</span></div>
 <div class="games">
 {% for e in stats %}

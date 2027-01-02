@@ -20,6 +20,10 @@ class SecurityHeadersMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
+        if response.status_code >= 500:
+            from league.monitoring import report_error
+
+            report_error(request, response.status_code)
         policy = self.CSP
         if getattr(request, "turnstile_widget", False):
             origin = "https://challenges.cloudflare.com"

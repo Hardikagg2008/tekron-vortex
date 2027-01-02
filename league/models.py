@@ -228,3 +228,11 @@ class RegistrationBucket(models.Model):
     key = models.CharField(max_length=64, primary_key=True)
     minute = models.BigIntegerField(db_index=True)
     attempts = models.PositiveIntegerField()
+
+
+class OperationSignal(models.Model):
+    """Fixed, non-personal signal names. No paths, request data or exception messages."""
+
+    name = models.CharField(primary_key=True, max_length=80)
+    updated = models.DateTimeField()
+    count = models.PositiveBigIntegerField(default=1)

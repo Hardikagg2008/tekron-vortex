@@ -1,0 +1,19 @@
+<section class="panel lookup-panel">
+{% if lookup_entry %}
+  <div class="eyebrow">Latest matching registration</div>
+  <h2>{{ lookup_entry.status|capfirst }}</h2>
+  <p>Save this registration ID for check-in and support.</p>
+  <p><strong>{{ lookup_entry.id }}</strong></p>
+  <a href="/lookup">Look up another registration</a>
+{% else %}
+  <p>For BGMI and Free Fire, enter the captain’s details. For Real Cricket, use your own. Include the country code only if you entered it when registering.</p>
+  {% if lookup_error %}<p class="notice" role="alert">{{ lookup_error }}</p>{% endif %}
+  <form method="post" action="/lookup" autocomplete="off">
+    {% csrf_token %}
+    {% for field in lookup_form %}<label>{{ field.label }}{{ field }}</label>{% endfor %}
+    {% include "league/antispam.html" %}
+    <button class="accent" type="submit">Find registration</button>
+  </form>
+{% endif %}
+  <p>Need help? <a href="/contact">Contact the organizers</a></p>
+</section>

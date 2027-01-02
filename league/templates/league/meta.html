@@ -1,4 +1,5 @@
 {% load static %}
+{% if lookup_form %}<meta name="robots" content="noindex,nofollow,noarchive">{% endif %}
 <link rel="manifest" href="{% static 'league/manifest.webmanifest' %}">
 <link rel="apple-touch-icon" href="{% static 'league/icon-192.png' %}">
 <script defer src="{% static 'league/command.js' %}?v=2"></script>

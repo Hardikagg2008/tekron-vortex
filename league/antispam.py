@@ -18,11 +18,11 @@ TICKET_SALT = "league.registration.form"
 MIN_FORM_SECONDS = 2
 
 
-def limited(address):
+def limited(address, *, scope="registration", maximum=30):
     """One atomic counter across workers. PostgreSQL and SQLite support RETURNING."""
     minute = int(time.time()) // 60
-    key = salted_hmac("registration.limit", f"{minute}:{address}", algorithm="sha256").hexdigest()
-    limit = 30 * settings.LOAD_TEST_RATE_MULTIPLIER
+    key = salted_hmac(f"{scope}.limit", f"{minute}:{address}", algorithm="sha256").hexdigest()
+    limit = maximum * settings.LOAD_TEST_RATE_MULTIPLIER
     with connection.cursor() as cursor:
         cursor.execute(
             """

@@ -399,3 +399,10 @@ body.access .editorial .login-panel label {
     font-size: 36px;
   }
 }
+
+.lookup-panel{max-width:38rem;margin:1rem auto 3rem;overflow-wrap:anywhere}
+.lookup-panel form,.lookup-panel label{display:grid;gap:.55rem;min-width:0}
+.lookup-panel form{gap:1rem;margin:1.25rem 0}
+.lookup-panel input,.lookup-panel select{width:100%;min-width:0;padding:.8rem;background:#100f0e;color:inherit;border:1px solid #655548;border-radius:.45rem;font:inherit}
+.lookup-panel a,.lookup-link a{color:#ffc475;text-decoration:underline;text-underline-offset:.2em}
+.lookup-link{margin:1rem 0}

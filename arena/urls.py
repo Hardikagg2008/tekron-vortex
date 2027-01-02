@@ -1,6 +1,6 @@
 from django.urls import path
 
-from league import command, organizer, views
+from league import command, monitoring, organizer, views
 
 handler404 = views.not_found
 
@@ -29,8 +29,10 @@ urlpatterns = [
     path("admin/state", views.change_state),
     path("admin/tournaments", views.admin_tournaments),
     path("admin/export", views.export),
+    path("admin/sheet-check", monitoring.heartbeat),
     path("admin/sheet-snapshot", views.sheet_snapshot),
     path("admin/jobs/<int:pk>/retry", views.retry_job),
+    path("lookup", views.lookup),
     path("health", views.health),
     path("<str:name>", views.info),
 ]

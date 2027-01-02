@@ -651,6 +651,47 @@ class RegistrationJourney(TestCase):
         self.assertEqual(original.status, "approved")
         self.assertEqual(self.event.allocated, 2)
 
+    def test_private_lookup(self):
+        self.client.post(self.path, self.entry(5))
+        entry = Registration.objects.get()
+        visitor = Client()
+        data = dict(
+            ticket=visitor.get("/lookup").context["ticket"],
+            game="bgmi",
+            email="Pilot1@example.org",
+            phone="9000000000",
+            uid="120001",
+        )
+        for wrong in (
+            {"game": "free-fire"},
+            {"email": "other@example.org"},
+            {"phone": "9000000001"},
+            {"uid": "120005"},
+            {"ticket": ""},
+        ):
+            self.assertNotContains(visitor.post("/lookup", {**data, **wrong}), str(entry.pk))
+        result = visitor.post("/lookup", data)
+        self.assertContains(result, str(entry.pk))
+        self.assertContains(result, "Confirmed")
+        self.assertIn("no-store", result["Cache-Control"])
+        for secret in ("pilot1@example.org", "Test Player", "9000000000", "Falcons", "120001"):
+            self.assertNotContains(result, secret)
+        self.assertEqual(visitor.post("/lookup", data).status_code, 429)
+        self.assertNotContains(visitor.get("/lookup"), str(entry.pk))
+
+    def test_private_backup(self):
+        self.client.post(self.path, self.entry(5))
+        path = "/admin/sheet-snapshot?backup=1"
+        self.assertEqual(self.client.get(path).status_code, 403)
+        with patch("league.registration_sheet.authorized_script", return_value=True):
+            result = self.client.get(path)
+        self.assertIn("no-store", result["Cache-Control"])
+        row = result.json()["records"][0]
+        self.assertEqual(row["id"], str(Registration.objects.get().pk))
+        self.assertEqual(row["players"][4]["uid"], "120005")
+        self.assertEqual(row["players"][4]["position"], 5)
+        self.assertEqual(row["game"], "bgmi")
+
     def test_registration_privacy_notice(self):
         policy = self.client.get("/privacy")
         for text in (

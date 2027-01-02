@@ -16,7 +16,10 @@
 </section>
 {% else %}<p class="notice">{{ message }}</p>{% endif %}
 {% endfor %}
-{% if receipt %}
+{% if lookup_form %}
+<div class="eyebrow">TEKRON 3.0 / Player support</div><h1>{{ title }}</h1>
+{% include "league/lookup.html" %}
+{% elif receipt %}
 <section class="squad-success" role="status"><div>
   <div class="eyebrow">TEKRON 3.0 · Registration confirmed</div>
   <h1>{% if solo %}Player registered{% else %}Squad registered{% endif %}</h1>
@@ -46,6 +49,7 @@
 <section id="boards">{% include "league/boards.html" %}</section>
 {% endif %}
 {% if description and not public_page %}<p>{{ description }}</p>{% endif %}
+{% if request.path == '/tournament' %}<p class="lookup-link">Already registered? <a href="/lookup">Find your registration ID</a></p>{% endif %}
 {% if request.path == '/privacy' %}{% include "league/privacy.html" %}{% endif %}
 {% if request.path == '/contact' %}
 {% include "league/team.html" %}

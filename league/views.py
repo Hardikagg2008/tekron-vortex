@@ -17,10 +17,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import console, organizer
+from . import console, monitoring, organizer
 from .antispam import form_ticket, limited, submission_error
 from .command import prepare_squad
-from .forms import PlayerEntry, TournamentForm
+from .forms import PlayerEntry, RegistrationLookup, TournamentForm
 from .models import Audit, Job, Player, Registration, SheetPull, SquadProfile, Tournament
 from .presentation import published_content
 from .services import enqueue_sheet, save_squad
@@ -373,6 +373,7 @@ def admin_home(request):
         "Overview",
         console_page="overview",
         **console.overview(festival_events()),
+        **monitoring.overview(),
         jobs=Job.objects.exclude(state="done"),
         audits=Audit.objects.order_by("-created")[:20],
     )
@@ -667,10 +668,12 @@ def health(request):
 @never_cache
 @require_GET
 def sheet_snapshot(request):
-    from .registration_sheet import authorized_script, snapshot
+    from .registration_sheet import authorized_script, backup_snapshot, snapshot
 
     if not authorized_script(request):
         return HttpResponseForbidden()
+    if request.GET.get("backup") == "1":
+        return JsonResponse(backup_snapshot())
     data = snapshot()
     SheetPull.objects.update_or_create(
         pk=1,
@@ -680,3 +683,44 @@ def sheet_snapshot(request):
         },
     )
     return JsonResponse(data)
+
+
+@never_cache
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
+def lookup(request):
+    form = RegistrationLookup()
+    entry = error = None
+    if request.method == "POST":
+        if limited(client_ip(request), scope="lookup", maximum=6):
+            return HttpResponse("Too many attempts. Try again in a minute.", status=429)
+        error = submission_error(request, "lookup", "lookup")
+        if not error:
+            submitted = RegistrationLookup(request.POST)
+            if submitted.is_valid():
+                data = submitted.cleaned_data
+                entry = (
+                    Registration.objects.filter(
+                        tournament__game=data["game"],
+                        email=data["email"].lower(),
+                        players__position=1,
+                        players__uid=data["uid"],
+                        players__phone=data["phone"],
+                    )
+                    .order_by("-created")
+                    .values("id", "status")
+                    .first()
+                )
+            if not entry:
+                error = (
+                    "No matching entry. Check the game and the exact details used at registration."
+                )
+    return page(
+        request,
+        "Find your registration",
+        lookup_form=form,
+        lookup_entry=entry,
+        lookup_error=error,
+        challenge_action="lookup" if not entry else None,
+        ticket=form_ticket(request, "lookup") if not entry else None,
+    )
