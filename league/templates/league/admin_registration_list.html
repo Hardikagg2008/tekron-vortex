@@ -14,7 +14,7 @@
   {% for r in regs %}
     <details class="entry">
       <summary class="row">
-        <b>{{ r.team }}</b><span>{{ r.tournament.get_game_display }}</span>
+        <b>{{ r.team }}{% if r.pk in dispute_holds %} · Dispute hold{% endif %}</b><span>{{ r.tournament.get_game_display }}</span>
         <time>{{ r.created|date:"j M Y, g:i A" }}</time>
         <span class="badge {% if r.ready %}good{% endif %}">{{ r.status|capfirst }}</span>
       </summary>
@@ -31,6 +31,16 @@
         {% endfor %}
         {% if r.ready and r.tournament.match_info %}<p>{{ r.tournament.match_info }}</p>{% endif %}
         {% if r.tournament.announcement %}<p>{{ r.tournament.announcement }}</p>{% endif %}
+        <form method="post" data-confirm="Change this dispute hold? This only affects the retention preview.">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="dispute">
+          <input type="hidden" name="id" value="{{ r.pk }}">
+          {% if r.pk in dispute_holds %}
+            <input type="hidden" name="decision" value="release"><button>Release dispute hold</button>
+          {% else %}
+            <input type="hidden" name="decision" value="hold"><button>Hold for unresolved dispute</button>
+          {% endif %}
+        </form>
         <form class="update" method="post" data-confirm="Update this registration?">
         {% csrf_token %}
         <input type="hidden" name="id" value="{{ r.pk }}">
@@ -41,14 +51,6 @@
             <option {% if r.status == status %}selected{% endif %}>{{ status }}</option>
           {% endfor %}
         </select></label>
-        {% if r.tournament.ends <= now %}
-          <label>Participation certificate
-            <select name="certificate">
-              <option value="hold">Withhold</option>
-              <option value="release" {% if r.profile.certificate_released %}selected{% endif %}>Release to participants</option>
-            </select>
-          </label>
-        {% endif %}
         <button class="primary">Update</button>
       </form>
       </div>

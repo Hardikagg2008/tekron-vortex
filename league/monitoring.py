@@ -3,6 +3,7 @@
 import logging
 from datetime import timedelta
 
+from django.contrib.sessions.models import Session
 from django.db import DatabaseError, connection, transaction
 from django.http import HttpResponseForbidden, JsonResponse
 from django.utils import timezone
@@ -42,6 +43,30 @@ def report_error(request, status):
             ).delete()
     except DatabaseError:
         logger.error("TEKRON metrics store unavailable")
+
+
+@transaction.atomic
+def clean_sessions():
+    # Heartbeats share one daily lock across all Vercel workers.
+    signal, created = OperationSignal.objects.select_for_update().get_or_create(
+        name="sessions_cleaned", defaults={"updated": timezone.now()}
+    )
+    if created or timezone.now() - signal.updated >= timedelta(days=1):
+        Session.objects.filter(expire_date__lt=timezone.now()).delete()
+        record("sessions_cleaned")
+
+
+def sync_healthy():
+    signals = OperationSignal.objects.in_bulk(
+        ["sheet_ok", "sheet_failed", "backup_ok", "backup_failed"]
+    )
+    now = timezone.now()
+    for kind, lag in (("sheet", MAX_LAG), ("backup", timedelta(hours=26))):
+        ok = signals.get(kind + "_ok")
+        failed = signals.get(kind + "_failed")
+        if not ok or now - ok.updated > lag or (failed and failed.updated > ok.updated):
+            return False
+    return SheetPull.objects.filter(pk=1, fetched_at__gte=now - MAX_LAG).exists()
 
 
 def overview():
@@ -93,6 +118,8 @@ def heartbeat(request):
     kind = request.POST.get("kind", "sheet")
     if kind not in ("sheet", "backup") or state not in ("ok", "failed"):
         return JsonResponse({"error": "invalid state"}, status=400)
+    if kind == "sheet":
+        clean_sessions()
     record(kind + "_" + state)
     latest = (
         OperationSignal.objects.filter(

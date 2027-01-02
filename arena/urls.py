@@ -7,8 +7,6 @@ handler404 = views.not_found
 urlpatterns = [
     path("worker.js", command.worker),
     path("notices", command.notices),
-    path("squad/<uuid:registration>/customize", views.authenticated(command.customize)),
-    path("squad/<uuid:registration>/certificate", views.authenticated(command.certificate)),
     path("", views.home),
     path("matches", views.matches),
     path("availability", views.availability),
@@ -16,7 +14,6 @@ urlpatterns = [
     path("login", organizer.signin),
     path("admin/google/callback", organizer.callback),
     path("logout", views.signout),
-    path("dashboard", views.dashboard),
     path("register/confirmed", views.receipt),
     path("register/<str:game>/<str:mode>", views.register),
     path("register/real-cricket", views.modes),

@@ -6,7 +6,7 @@ The Django app is auto-detected from manage.py and arena.wsgi. Vercel serves sta
 
 1. In Vercel, choose **Add New → Project**, import `Hardikagg2008/tekron-vortex`, and select the `bgmi` branch. Choose the Django preset if detection does not select it automatically. Leave build and output overrides unset.
 2. Add environment variables in Project Settings. Set `DEBUG=0`, a random `SECRET_KEY`, `DATABASE_URL` to the provider's **pooled** PostgreSQL URL with `sslmode=require`, and `REDIS_URL` to a TLS Redis URL supported by redis-py (usually `rediss://...`). Set `PUBLIC_URL=https://your-domain`, `ALLOWED_HOSTS=your-domain`, and `CSRF_TRUSTED_ORIGINS=https://your-domain`. Include your preview host in trusted origins if using custom preview domains. Vercel's deployment hostname is added to ALLOWED_HOSTS automatically.
-3. Registration is account-free. Keep EMAIL_ENABLED=0. Set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY together to enable Cloudflare verification on registration. Configure Sheets using the variables in .env.example if needed. Keep all secrets server-side.
+3. Registration is account-free. Keep EMAIL_ENABLED=0. Production requires TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY for registration and lookup. Configure Sheets using the variables in .env.example if needed. Keep all secrets server-side.
 4. For an upgrade from 0011, run `python manage.py migrate league 0012` before switching builds. After the new build serves traffic and old requests have drained, run `python manage.py migrate`. Migration 0013 stops if it finds legacy records. Review them privately before proceeding. To roll back code, restore schema 0012 first.
 5. Deploy. Visit /health and /tournament. On an isolated preview database, submit an individual entry, a four-player squad and a five-player squad. Check the receipt and staff roster.
 
@@ -56,3 +56,11 @@ Run `sh load/test-postgres.sh` before launch. It rehearses a PostgreSQL dump and
 For live recovery, pause registrations and the Sheets trigger. Preserve the current state. Restore the last good Neon point into a separate branch with restricted access. Compare registration IDs, player counts, game allocations and recent submissions before switching or merging. Reconcile legitimate entries received after the recovery point. Reapply any deletion requests and dispute holds before restarting sync. Verify the private sheet and public slot counts, then reopen registration.
 
 By 2 March 2027 the club must remove registration data from PostgreSQL, the private spreadsheet and any downloaded exports. Identify unresolved disputes first and keep only the required records until resolution. Check restricted copies and backup expiration. Confirm the spreadsheet has refreshed and that old exports and unnecessary copies are removed. This is an organizer task, not an automatic purge.
+
+## Security operations
+
+Production on Vercel requires both Turnstile keys and DEBUG=0. Production PostgreSQL connections default to sslmode=require and reject weaker modes. Use verify-full with a trusted CA where supported. Public registration and lookup POST bodies are limited to 64 KiB. The application does not accept uploads.
+
+The authenticated Google Sheets heartbeat clears expired Django sessions once per day. If the script stops, run manage.py clearsessions with the correct production settings. The independent GitHub availability workflow checks the lookup widget, /health and /health?check=sync every 15 minutes. It uses GitHub Actions failure notifications. Maintain a subscription to failed workflow runs and update its site URL when switching domains.
+
+The organizer retention preview covers TEKRON 3.0 tournaments starting 29–31 January 2027 IST. Use Registrations to place or release an unresolved dispute hold. This never changes entry status or slot counts. Review excluded entries separately. There is no automatic deletion of registrations or backup data. Before the deadline, review Google Sheets version history, the seven backup tabs, downloaded files and provider recovery windows. Copies in version history can survive clearing visible cells.

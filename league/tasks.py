@@ -60,7 +60,7 @@ def drain_jobs():
                     send_mail(
                         "Tekron Vortex registration confirmed",
                         f"{reg.team} is registered for {reg.tournament.name}.\nTeam ID: {reg.pk}\n"
-                        f"Match updates: {settings.PUBLIC_URL}/dashboard",
+                        f"Match updates: {settings.PUBLIC_URL}/lookup",
                         settings.DEFAULT_FROM_EMAIL,
                         [reg.email],
                         fail_silently=False,

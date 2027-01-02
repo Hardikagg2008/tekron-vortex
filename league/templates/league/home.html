@@ -18,7 +18,7 @@
 {% if video_webm %}<source data-src="{% static video_webm %}" type="video/webm">{% endif %}
 {% if video_mp4 %}<source data-src="{% static video_mp4 %}" type="video/mp4">{% endif %}
 </video>{% endif %}
-<div class="sky-layer" aria-hidden="true" {% if video_webm or video_mp4 %}style="background-image:url('{% static cinema_poster %}')"{% endif %}></div>
+<div class="sky-layer" aria-hidden="true"> {% if video_webm or video_mp4 %}<img src="{% static cinema_poster %}" alt="">{% endif %}</div>
 <div class="scenery coast" aria-hidden="true"></div>
 <div class="scenery stadium" aria-hidden="true"></div>
 <div class="time-shift" aria-hidden="true"></div>

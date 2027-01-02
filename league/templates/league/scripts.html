@@ -8,10 +8,6 @@
 {% if registration %}
   <script defer src="{% static 'league/roster.js' %}?v=3"></script>
 {% endif %}
-{% if request.path == '/dashboard' %}
-  <script type="module" src="{% static 'league/cards.js' %}?v=2"></script>
-  <script defer src="{% static 'league/passes.js' %}"></script>
-{% endif %}
 {% if landing or event or boards != None or request.path == '/schedule' %}
   <script type="module" src="{% static 'league/matches.js' %}?v=62"></script>
 {% endif %}

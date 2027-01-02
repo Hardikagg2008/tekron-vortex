@@ -4,7 +4,7 @@ class SecurityHeadersMiddleware:
     CSP = (
         "default-src 'self'; "
         "script-src 'self'; "
-        "style-src 'self' 'unsafe-inline'; "
+        "style-src 'self'; "
         "img-src 'self' https: data:; "
         "media-src 'self' https:; "
         "connect-src 'self'; "
@@ -19,6 +19,17 @@ class SecurityHeadersMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        from django.http import HttpResponse
+
+        if request.method == "POST" and (
+            request.path_info.startswith("/register/") or request.path_info == "/lookup"
+        ):
+            try:
+                size = int(request.META.get("CONTENT_LENGTH") or 0)
+            except ValueError:
+                return HttpResponse(status=400)
+            if not 0 <= size <= 65536:
+                return HttpResponse("Submission too large.", status=413)
         response = self.get_response(request)
         if response.status_code >= 500:
             from league.monitoring import report_error

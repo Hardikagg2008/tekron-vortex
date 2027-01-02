@@ -12,6 +12,12 @@
 <p class="notice{% if backup_problem %} error{% endif %}" {% if backup_problem %}role="alert"{% endif %}>
   <strong>Daily registration backup</strong> · {% if backup_problem %}Needs attention. {% endif %}{% if backup %}Last verified {{ backup.updated|date:"j M, g:i A" }} IST{% else %}Waiting for the first verified copy{% endif %}
 </p>
+<details class="panel" {% if retention.due %}open{% endif %}>
+  <summary>Retention preview · {{ retention.eligible }} eligible · {{ retention.held }} on hold</summary>
+  <p>Deadline {{ retention.cutoff|date:"j F Y" }} IST. {% if retention.due %}Review overdue. {% endif %}Automatic registration deletion is off.</p>
+  <p>Only TEKRON 3.0 events starting 29–31 January 2027 are included. {{ retention.excluded }} other entries require separate review.</p>
+  <p>Mark unresolved disputes under <a href="/admin/registrations">Registrations</a>. Review database rows, Sheet history, Drive backups and downloaded copies before removal.</p>
+</details>
 <details class="panel" {% if incidents %}open{% endif %}>
   <summary>Server errors · {{ error_count }} in the last 24 hours</summary>
   {% for incident in incidents %}<p><code>{{ incident.name|slice:"17:" }}</code> · {{ incident.count }} in this hour · Last seen {{ incident.updated|date:"j M, g:i A" }} IST</p>

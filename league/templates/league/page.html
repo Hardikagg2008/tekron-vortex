@@ -3,10 +3,10 @@
 <title>{{ title }} | Tekron Vortex</title><link rel="icon" type="image/jpeg" href="{% static 'league/tekron-clock.jpg' %}">
 {% include 'league/styles.html' with interior=True %}
 <script defer src="{% static 'league/festival.js' %}?v=43"></script>
-</head><body class="{% if request.path == '/dashboard' %}command-centre{% elif request.path == '/rules' %}rulebook{% endif %}">
+</head><body class="{% if request.path == '/rules' %}rulebook{% endif %}">
 {% include "league/header.html" %}
 <main class="editorial{% if arena_page %} arena-page{% endif %}">
-{% if public_page and request.path != "/matches" or request.path == "/dashboard" %}<aside class="live-feed" aria-label="Public announcements" aria-live="polite" hidden></aside>{% endif %}
+{% if public_page and request.path != "/matches" %}<aside class="live-feed" aria-label="Public announcements" aria-live="polite" hidden></aside>{% endif %}
 {% for message in messages %}
 {% if message.extra_tags == "squad-created" %}
 <section class="squad-success" role="status">
@@ -24,7 +24,7 @@
   <div class="eyebrow">TEKRON 3.0 · Registration confirmed</div>
   <h1>{% if solo %}Player registered{% else %}Squad registered{% endif %}</h1>
   <p>Save your {% if solo %}registration{% else %}team{% endif %} ID for check-in and support.</p>
-  <p style="overflow-wrap:anywhere"><strong>{{ receipt }}</strong></p>
+  <p class="receipt-id"><strong>{{ receipt }}</strong></p>
   <a class="accent" href="/matches">Match centre</a> <a href="/contact">Contact organizers</a>
 </div></section>
 {% elif registration %}
@@ -68,14 +68,6 @@
 {% endif %}
 {% if google_signin %}<a class="accent" href="/login?choose=1">Continue with Google</a>{% endif %}
 {% if request.path == "/schedule" %}{% include "league/schedule.html" %}{% elif not registration %}<section class="grid">{% for e in events %}<article class="card event-summary {{ e.game }}">{% if e.banner %}<img loading="lazy" src="{{ e.banner }}" alt="">{% elif arena_page and e.game %}<img loading="lazy" decoding="async" src="{% static 'league/artwork/' %}{{ e.game }}.webp" alt="">{% endif %}<div class="eyebrow">{% if arena_page %}TEKRON 3.0 / {% if e.mode == "tba" %}Format pending{% else %}{{ e.get_mode_display }}{% endif %}{% else %}{{ e.get_mode_display }} / {{ e.get_game_display }}{% endif %}</div><h2>{% if arena_page %}{{ e.name|cut:"TEKRON 3.0 · " }}{% else %}{{ e.name }}{% endif %}</h2><p>{{ e.description }}</p>{% include "league/deadline.html" with event=e %}<div class="event-actions"><p>29–31 Jan 2027 · Free entry</p><a href="/tournament/{{ e.pk }}" aria-label="Event details for {{ e.name }}">Event details</a>{% include "league/join.html" with event=e %}</div></article>{% endfor %}</section>
-{% endif %}{% if request.path == "/dashboard" %}
-{% include "league/passes.html" %}
-<dialog id="card-preview" aria-labelledby="preview-title">
-  <div><h2 id="preview-title">Squad reveal</h2><form method="dialog"><button>Close</button></form></div>
-  <p role="status"></p>
-  <img hidden alt="">
-  <a class="accent" hidden download>Download PNG</a>
-</dialog>
 {% endif %}
 </main>{% include "league/footer.html" %}
 {% include 'league/scripts.html' %}

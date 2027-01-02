@@ -135,19 +135,14 @@ class PlatformTests(TestCase):
         path = f"/admin/pass/{squad.pk}/{player.pk}"
         self.assertRedirects(self.client.get(path), "/login")
         self.client.force_login(self.user)
-        dashboard = self.client.get("/dashboard")
-        self.assertContains(dashboard, 'data-pass="', count=4)
-        self.assertContains(dashboard, 'data-team="Silver &lt;Stars&gt;"')
-        self.assertContains(dashboard, path)
+        self.assertEqual(self.client.get("/dashboard").status_code, 404)
         self.assertEqual(self.client.get(path).status_code, 403)
 
         member = User.objects.create_user(username="teammate")
         player.member = member
         player.save()
         self.client.force_login(member)
-        dashboard = self.client.get("/dashboard")
-        self.assertContains(dashboard, 'data-pass="', count=1)
-        self.assertContains(dashboard, path)
+        self.assertEqual(self.client.get("/dashboard").status_code, 404)
         sign_in_organizer(self)
         scan = self.client.get(path)
         self.assertContains(scan, "Valid registration")
@@ -161,7 +156,7 @@ class PlatformTests(TestCase):
         squad.save()
         self.assertContains(self.client.get(path), "Not valid for entry")
         self.client.force_login(self.user)
-        self.assertNotContains(self.client.get("/dashboard"), "data-pass=")
+        self.assertEqual(self.client.get("/dashboard").status_code, 404)
 
     def test_bracket_groups_published_lobbies(self):
         self.event.fixtures = (
@@ -221,31 +216,10 @@ class PlatformTests(TestCase):
             self.assertContains(response, 'href="/#showcase"', status_code=404)
 
     def test_pass_privacy_and_access(self):
-        self.assertRedirects(self.client.get("/dashboard"), "/login")
+        self.assertEqual(self.client.get("/dashboard").status_code, 404)
         self.client.force_login(self.user)
-        self.assertContains(self.client.get("/dashboard"), "No registrations yet")
-        self.event.match_info = "Private room 921"
-        self.event.save()
-        squad, _ = register_team(
-            self.user, self.event.pk, "Test Squad", [("Player", str(123456 + j)) for j in range(4)]
-        )
-        squad.status = "pending"
-        squad.save()
-        other = User.objects.create_user(username="other")
-        Registration.objects.create(
-            user=other, tournament=self.event, team="Other Squad", email="other@example.org"
-        )
-        pending = self.client.get("/dashboard")
-        self.assertNotContains(pending, "Private room 921")
-        self.assertNotContains(pending, "data-copy-pass")
-        squad.status = "approved"
-        squad.save()
-        ready = self.client.get("/dashboard")
-        self.assertIn("no-store", ready["Cache-Control"])
-        self.assertContains(ready, "Private room 921")
-        self.assertContains(ready, 'data-copy-pass="Test Squad · Cup · Approved"')
-        self.assertContains(ready, "My roster · 4 players")
-        self.assertNotContains(ready, "Other Squad")
+        self.assertEqual(self.client.get("/dashboard").status_code, 404)
+        self.assertEqual(self.client.get("/admin/export").status_code, 403)
 
     def test_retired_invite_routes(self):
         for url in ("/roster/1/invite", f"/invite/{uuid.uuid4()}"):
@@ -461,7 +435,7 @@ class PlatformTests(TestCase):
     def test_account_dropdown(self):
         self.assertNotContains(self.client.get("/"), 'class="account-menu"')
         self.client.force_login(self.user)
-        response = self.client.get("/dashboard")
+        response = self.client.get("/")
         self.assertContains(response, '<details class="account-menu">')
         self.assertContains(response, 'method="post" action="/logout"')
         self.assertNotContains(response, 'href="/admin"')

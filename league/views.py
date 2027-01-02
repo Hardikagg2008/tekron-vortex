@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib import auth, messages
 from django.core.cache import cache, caches
 from django.db import connection, transaction
-from django.db.models import Prefetch, Q
+from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -17,11 +17,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import console, monitoring, organizer
+from . import console, monitoring, organizer, retention
 from .antispam import form_ticket, limited, submission_error
-from .command import prepare_squad
 from .forms import PlayerEntry, RegistrationLookup, TournamentForm
-from .models import Audit, Job, Player, Registration, SheetPull, SquadProfile, Tournament
+from .models import Audit, Job, Player, Registration, SheetPull, Tournament
 from .presentation import published_content
 from .services import enqueue_sheet, save_squad
 
@@ -52,16 +51,6 @@ def client_ip(request):
         return str(ip_address((address or "").strip()))
     except ValueError:
         return "unknown"
-
-
-def authenticated(fn):
-    @wraps(fn)
-    def inner(request, *a, **kw):
-        if not request.user.is_authenticated:
-            return redirect("/login")
-        return fn(request, *a, **kw)
-
-    return inner
 
 
 def admin(role):
@@ -333,34 +322,6 @@ def register(request, game, mode):
     )
 
 
-@authenticated
-@never_cache
-def dashboard(request):
-    regs = list(
-        Registration.objects.filter(user=request.user)
-        .select_related("tournament", "profile")
-        .prefetch_related(Prefetch("players", queryset=Player.objects.order_by("pk")))
-        .order_by("-created")
-    )
-    memberships = list(
-        Player.objects.filter(member=request.user)
-        .select_related("registration__profile", "registration__tournament", "tournament")
-        .prefetch_related(Prefetch("registration__players", queryset=Player.objects.order_by("pk")))
-    )
-    for squad in regs + [player.registration for player in memberships]:
-        prepare_squad(squad)
-    ready = sum(r.ready for r in regs)
-    return page(
-        request,
-        "Vortex Command Centre",
-        vortex_id=f"VTX-{request.user.pk:06d}",
-        regs=regs,
-        memberships=memberships,
-        ready_count=ready,
-        player_name=request.user.first_name or request.user.username.partition("@")[0],
-    )
-
-
 def audit(user, action):
     Audit.objects.create(actor=user, action=action)
 
@@ -374,6 +335,7 @@ def admin_home(request):
         console_page="overview",
         **console.overview(festival_events()),
         **monitoring.overview(),
+        retention=retention.preview(),
         jobs=Job.objects.exclude(state="done"),
         audits=Audit.objects.order_by("-created")[:20],
     )
@@ -445,15 +407,17 @@ def update_registration(request):
         reg_id = uuid.UUID(request.POST.get("id", ""))
     except ValueError:
         return HttpResponse(status=400)
+    if request.POST.get("action") == "dispute":
+        decision = request.POST.get("decision")
+        if decision not in ("hold", "release"):
+            return HttpResponse(status=400)
+        reg = get_object_or_404(Registration.objects.select_for_update(), pk=reg_id)
+        audit(request.user, f"Dispute {reg.pk} {decision}")
+        messages.success(request, "Dispute hold updated. No data was deleted.")
+        return redirect("/admin/registrations")
     status = request.POST.get("status")
     team = request.POST.get("team", "").strip()
-    if (
-        status not in Registration.ADMIN_STATUSES
-        or len(team) > 100
-        or (
-            "certificate" in request.POST and request.POST["certificate"] not in ("hold", "release")
-        )
-    ):
+    if status not in Registration.ADMIN_STATUSES or len(team) > 100:
         return HttpResponse(status=400)
     # Same lock order as signup. A repeated rejection must never free a second slot.
     event_pk = get_object_or_404(
@@ -476,14 +440,6 @@ def update_registration(request):
         event.save(update_fields=["allocated"])
     if team and not event.individual:
         reg.team = team
-    if event.ends <= timezone.now() and "certificate" in request.POST:
-        SquadProfile.objects.update_or_create(
-            registration=reg,
-            defaults={
-                "certificate_released": request.POST["certificate"] == "release"
-                and status in Registration.READY_STATUSES
-            },
-        )
     reg.status = status
     reg.save()
     audit(request.user, f"Registration {reg.pk}: {status}")
@@ -509,6 +465,7 @@ def admin_regs(request):
         "Registrations",
         console_page="registrations",
         search_term=params.get("q", ""),
+        dispute_holds=retention.holds(),
         **console.listing(params),
     )
 
@@ -659,6 +616,8 @@ def health(request):
         key = f"health:{probe}"
         cache.set(key, probe, 10)
         if cache.get(key) != probe:
+            return JsonResponse({"status": "unavailable"}, status=503)
+        if request.GET.get("check") == "sync" and not monitoring.sync_healthy():
             return JsonResponse({"status": "unavailable"}, status=503)
         return JsonResponse({"status": "ok"})
     except Exception:

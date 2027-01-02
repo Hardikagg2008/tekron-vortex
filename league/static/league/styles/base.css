@@ -870,3 +870,19 @@ dialog::backdrop {
 [hidden] {
   display: none !important;
 }
+
+.receipt-id { overflow-wrap: anywhere; }
+.sky-layer > img, .event-banner > .custom-banner {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.event-banner:has(> .custom-banner) { position: relative; isolation: isolate; overflow: hidden; }
+.event-banner > .custom-banner { position: absolute; inset: 0; z-index: -2; }
+.event-banner:has(> .custom-banner)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #08060de8, transparent);
+  z-index: -1;
+}

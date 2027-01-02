@@ -5,6 +5,8 @@ from urllib.parse import parse_qs, unquote, urlparse
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.getenv("DEBUG", "0") == "1"
 SECRET_KEY = os.getenv("SECRET_KEY", "")
+if os.getenv("VERCEL_ENV") == "production" and DEBUG:
+    raise RuntimeError("DEBUG is forbidden in production")
 if not SECRET_KEY:
     if not DEBUG:
         raise RuntimeError("Set SECRET_KEY or enable DEBUG locally")
@@ -69,6 +71,10 @@ if url.scheme in ("postgres", "postgresql"):
         options["prepare_threshold"] = None
     if "sslmode" in parse_qs(url.query):
         options["sslmode"] = parse_qs(url.query)["sslmode"][0]
+    if not DEBUG:
+        mode = options.setdefault("sslmode", "require")
+        if mode not in ("require", "verify-ca", "verify-full"):
+            raise RuntimeError("Production PostgreSQL must use TLS")
 elif DEBUG:
     DATABASES = {
         "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "dev.sqlite3"}
@@ -110,6 +116,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
 TIME_ZONE = "UTC"
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 100
+DATA_UPLOAD_MAX_NUMBER_FILES = 0
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True
@@ -152,6 +160,8 @@ CINEMA_POSTER = os.getenv("CINEMA_POSTER", "league/skyline.svg")
 
 TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "").strip()
 TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+if os.getenv("VERCEL_ENV") == "production" and not TURNSTILE_SITE_KEY:
+    raise RuntimeError("Production requires Turnstile keys")
 if bool(TURNSTILE_SITE_KEY) != bool(TURNSTILE_SECRET_KEY):
     raise RuntimeError("Configure both Turnstile keys or leave both unset.")
 
